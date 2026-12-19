@@ -39,7 +39,7 @@ export function Footer() {
                         }}
                         ta={"center"}
                     >
-                        Petit site vibe-codé pour calculer la capacité d'emprunt immobilier. À but éducatif uniquement, ne pas utiliser pour des demandes
+                        Petit site vibe-codé pour calculer la capacité d’emprunt immobilier. À but éducatif uniquement, ne pas utiliser pour des demandes
                         réelles.
                     </Text>
                     <Group className={classes.links}>

@@ -8,6 +8,7 @@ const inputFormat = new Intl.NumberFormat("fr-FR", { useGrouping: false, maximum
 // A native edit keeps the selection, the caret and the undo history, unlike a change of the React state.
 const insertNumber = (text: string) => {
     const value = parseFrenchNumber(text);
+    // oxlint-disable-next-line typescript/no-deprecated -- no replacement keeps the undo history
     if (value !== undefined) document.execCommand("insertText", false, inputFormat.format(value));
 };
 

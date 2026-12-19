@@ -38,8 +38,12 @@ npm run dev
 ## Qualité
 
 ```bash
+npm run lint
+npm run format:check
 npm run build
 ```
+
+Avant chaque commit, un hook (husky et lint-staged) formate les fichiers indexés avec Prettier et contrôle le code avec oxlint. Une erreur oxlint bloque le commit. Pour corriger le format de tout le dépôt, lance `npm run format`.
 
 ## Tests (unitaires)
 
