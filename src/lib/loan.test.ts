@@ -20,6 +20,9 @@ import {
     getInterestRateWarning,
     calculateTotalCostWithFees,
     calculateTotalPaid,
+    calculateMonthlyInsurance,
+    calculateLoanTotals,
+    type AmortizationRow,
 } from "./loan";
 
 describe("loan math", () => {
@@ -461,5 +464,124 @@ describe("total cost with fees", () => {
     it("matches the anonymous bank reference: 94 336", () => {
         const total = calculateTotalCostWithFees({ totalInterest: 86337.05, totalInsurance: 4129.92, applicationFee: 1000, guaranteeFee: 2869 });
         expect(Math.round(total)).toBe(94336);
+    });
+});
+
+describe("monthly insurance", () => {
+    // Loan of 1 200 over 3 months at 0 %: the capital before each month is 1 200, 800 and 400.
+    const table = buildAmortizationTable(1200, 400, buildMonthlyRatesArray(0, 3), 3);
+
+    it("repeats a flat premium on every month", () => {
+        expect(calculateMonthlyInsurance(table, { mode: "flat", monthlyPremium: 25 })).toEqual([25, 25, 25]);
+    });
+
+    it("applies the monthly rate to the initial capital on every month", () => {
+        // 1.2 % a year = 0.1 % a month. 1 200 x 0.1 % = 1.2.
+        const insurance = calculateMonthlyInsurance(table, { mode: "rate", annualRate: 1.2, basis: "initial" });
+        expect(insurance).toHaveLength(3);
+        insurance.forEach((value) => expect(value).toBeCloseTo(1.2, 10));
+    });
+
+    it("applies the monthly rate to the remaining capital when the basis is remaining", () => {
+        // 1 200 x 0.1 % = 1.2, 800 x 0.1 % = 0.8, 400 x 0.1 % = 0.4.
+        const insurance = calculateMonthlyInsurance(table, { mode: "rate", annualRate: 1.2, basis: "remaining" });
+        expect(insurance[0]).toBeCloseTo(1.2, 10);
+        expect(insurance[1]).toBeCloseTo(0.8, 10);
+        expect(insurance[2]).toBeCloseTo(0.4, 10);
+    });
+
+    it("gives zero on every month when the insurance rate is 0", () => {
+        expect(calculateMonthlyInsurance(table, { mode: "rate", annualRate: 0, basis: "initial" })).toEqual([0, 0, 0]);
+        expect(calculateMonthlyInsurance(table, { mode: "rate", annualRate: 0, basis: "remaining" })).toEqual([0, 0, 0]);
+    });
+
+    it("gives an empty list for an empty table", () => {
+        expect(calculateMonthlyInsurance([], { mode: "flat", monthlyPremium: 25 })).toEqual([]);
+        expect(calculateMonthlyInsurance([], { mode: "rate", annualRate: 0.3, basis: "initial" })).toEqual([]);
+    });
+});
+
+describe("loan totals", () => {
+    const noFees = { applicationFee: 0, guaranteeFee: 0, isGuaranteeFinanced: false };
+
+    // Budget of 910 EUR (2 600 income), 3.8 %, 25 years.
+    const capacityTable = () => {
+        const principal = calculateLoanPrincipalWithSingleRate(910, 3.8, 300);
+        return buildAmortizationTable(principal, 910, buildMonthlyRatesArray(3.8, 300), 300);
+    };
+
+    it("matches the example without insurance: interest 96 935.68 and total repaid 273 000", () => {
+        const amortizationTable = capacityTable();
+        const monthlyInsurance = calculateMonthlyInsurance(amortizationTable, { mode: "flat", monthlyPremium: 0 });
+        const totals = calculateLoanTotals({ amortizationTable, monthlyInsurance, ...noFees });
+
+        expect(totals.totalInterest).toBeCloseTo(96935.68, 2);
+        expect(totals.totalInsurance).toBe(0);
+        expect(totals.totalRepaid).toBeCloseTo(273000, 2);
+        expect(totals.totalCost).toBeCloseTo(96935.68, 2);
+    });
+
+    it("matches the example with 0.30 % insurance: insurance 12 595.58 and interest 92 463.29", () => {
+        // Budget 910 shared between the credit installment and the insurance.
+        const principal = calculateMaxPrincipalWithInsuranceRate(910, 3.8, 0.3, 300, "initial");
+        const installment = calculateMonthlyInstallmentForPrincipal(principal, 3.8, 300);
+        const amortizationTable = buildAmortizationTable(principal, installment, buildMonthlyRatesArray(3.8, 300), 300);
+        const monthlyInsurance = calculateMonthlyInsurance(amortizationTable, { mode: "rate", annualRate: 0.3, basis: "initial" });
+        const totals = calculateLoanTotals({ amortizationTable, monthlyInsurance, ...noFees });
+
+        expect(principal).toBeCloseTo(167941.12, 2);
+        expect(totals.totalInsurance).toBeCloseTo(12595.58, 2);
+        expect(totals.totalInterest).toBeCloseTo(92463.29, 2);
+        expect(totals.totalRepaid).toBeCloseTo(273000, 2);
+        // Total repaid 273 000 minus the borrowed capital 167 941.12.
+        expect(totals.totalCost).toBeCloseTo(105058.88, 1);
+    });
+
+    // Hand-written table: 1 000 over 2 months at 1 % a month. Interest 10 then 5.10.
+    const smallTable: AmortizationRow[] = [
+        { month: 1, capitalBefore: 1000, interest: 10, amortization: 490, installment: 500, capitalAfter: 510 },
+        { month: 2, capitalBefore: 510, interest: 5.1, amortization: 510, installment: 515.1, capitalAfter: 0 },
+    ];
+    const smallInsurance = [1, 0.5];
+
+    it("adds the fees to the cost and counts a guarantee paid upfront in the total paid", () => {
+        const totals = calculateLoanTotals({
+            amortizationTable: smallTable,
+            monthlyInsurance: smallInsurance,
+            applicationFee: 100,
+            guaranteeFee: 200,
+            isGuaranteeFinanced: false,
+        });
+
+        expect(totals.totalInterest).toBeCloseTo(15.1, 10);
+        expect(totals.totalInsurance).toBeCloseTo(1.5, 10);
+        expect(totals.totalRepaid).toBeCloseTo(1016.6, 10);
+        expect(totals.totalCost).toBeCloseTo(16.6, 10);
+        expect(totals.totalCostIncludingFees).toBeCloseTo(316.6, 10);
+        expect(totals.totalPaidIncludingFees).toBeCloseTo(1316.6, 10);
+    });
+
+    it("does not add a financed guarantee to the total paid", () => {
+        const totals = calculateLoanTotals({
+            amortizationTable: smallTable,
+            monthlyInsurance: smallInsurance,
+            applicationFee: 100,
+            guaranteeFee: 200,
+            isGuaranteeFinanced: true,
+        });
+
+        expect(totals.totalCostIncludingFees).toBeCloseTo(316.6, 10);
+        expect(totals.totalPaidIncludingFees).toBeCloseTo(1116.6, 10);
+    });
+
+    it("gives zero totals for an empty table", () => {
+        expect(calculateLoanTotals({ amortizationTable: [], monthlyInsurance: [], ...noFees })).toEqual({
+            totalInterest: 0,
+            totalInsurance: 0,
+            totalRepaid: 0,
+            totalCost: 0,
+            totalCostIncludingFees: 0,
+            totalPaidIncludingFees: 0,
+        });
     });
 });
