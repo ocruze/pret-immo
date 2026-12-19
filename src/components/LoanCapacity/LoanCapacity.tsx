@@ -10,11 +10,9 @@ import {
     Flex,
     Group,
     InputLabel,
-    NumberInput,
     Paper,
     Radio,
     SimpleGrid,
-    Slider,
     Stack,
     Table,
     Text,
@@ -41,6 +39,7 @@ import {
     DEBT_TO_INCOME_RATIO,
     findBudgetBlocker,
     getAnnualEffectiveRateLabel,
+    getInterestRateWarning,
     toMonthlyRate,
     validateApplicationFee,
     validateBudgetInputs,
@@ -52,10 +51,13 @@ import {
     type InsuranceBasis,
     type InsuranceMode,
 } from "../../lib/loan";
+import { formatCurrency, formatFlooredCurrency, formatRate, formatWholeCurrency, formatYears } from "../../lib/number";
+import FrenchNumberInput from "./FrenchNumberInput";
 
 type GuaranteePayment = "upfront" | "financed";
 
 // Constants
+const MIN_LOAN_DURATION_YEARS = 1;
 const MAX_LOAN_DURATION_YEARS = 25;
 const BLOCKED_TITLE = "Aucune capacité d’emprunt calculable";
 const DEFAULT_RATE = 3.8;
@@ -95,14 +97,6 @@ const loanCapacitySchema = z.object({
     ),
 });
 
-const formatCurrency = (value: number): string =>
-    new Intl.NumberFormat("fr-FR", {
-        style: "currency",
-        currency: "EUR",
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    }).format(value);
-
 const formatPercent = (value: number): string =>
     new Intl.NumberFormat("fr-FR", {
         style: "percent",
@@ -116,6 +110,8 @@ export default function LoanCapacity() {
 
     const insuranceHelpId = "insurance-help";
     const guaranteeHelpId = "guarantee-help";
+    const durationInputId = "duration-years";
+    const durationHelpId = "duration-help";
 
     const form = useForm({
         mode: "controlled",
@@ -173,6 +169,7 @@ export default function LoanCapacity() {
     });
     const guaranteeFeeError = validateGuaranteeFee(guaranteeType, numberFromInput(values.guaranteeFee));
     const interestRateError = validateInterestRate(numberFromInput(values.interestRate));
+    const interestRateWarning = getInterestRateWarning(numberFromInput(values.interestRate));
     const hasInputErrors = hasBudgetErrors || [applicationFeeError, insuranceError, guaranteeFeeError, interestRateError].some((error) => error !== undefined);
     const budgetBlocker = hasInputErrors
         ? null
@@ -308,7 +305,9 @@ export default function LoanCapacity() {
     const getResultStatus = (): string => {
         if (hasInputErrors) return "Résultat non calculé : corrigez les champs en erreur.";
         if (blockerMessage !== null) return `${BLOCKED_TITLE}. ${blockerMessage}`;
-        return maxLoanPrincipal > 0 ? `Capacité d’emprunt : ${formatCurrency(maxLoanPrincipal)}` : "";
+        if (maxLoanPrincipal <= 0) return "";
+        const capacityStatus = `Capacité d’emprunt : ${formatFlooredCurrency(maxLoanPrincipal)}`;
+        return interestRateWarning === undefined ? capacityStatus : `${capacityStatus}. ${interestRateWarning}`;
     };
     const resultStatus = getResultStatus();
 
@@ -343,7 +342,7 @@ export default function LoanCapacity() {
                             <Group align="flex-start" justify="flex-start" grow>
                                 {inputMode === "income" && (
                                     <>
-                                        <NumberInput
+                                        <FrenchNumberInput
                                             withAsterisk
                                             label="Revenu mensuel net avant impôt (€)"
                                             description="Revenu net avant impôt, sans les revenus exceptionnels. La banque ne retient qu’une partie des loyers."
@@ -352,10 +351,9 @@ export default function LoanCapacity() {
                                             error={budgetErrors.monthlyIncome}
                                         />
 
-                                        <NumberInput
+                                        <FrenchNumberInput
                                             label="Mensualités des crédits en cours (€)"
                                             description="Tous les crédits, assurance comprise : auto, consommation, immobilier. Un prêt relais ne compte pas s’il finance au plus 80 % de la valeur nette du bien vendu."
-                                            placeholder="0"
                                             key={form.key("currentLoanInstallments")}
                                             {...form.getInputProps("currentLoanInstallments")}
                                             error={budgetErrors.currentLoanInstallments}
@@ -363,12 +361,10 @@ export default function LoanCapacity() {
                                     </>
                                 )}
 
-                                <NumberInput
+                                <FrenchNumberInput
                                     withAsterisk
                                     label="Budget mensuel (€)"
                                     decimalScale={2}
-                                    // A comma separator would turn a pasted "1000.5" into 10005, so only the read-only field uses it.
-                                    decimalSeparator={inputMode === "income" ? "," : "."}
                                     fixedDecimalScale={inputMode === "income"}
                                     key={form.key("monthlyBudget")}
                                     disabled={inputMode === "income"}
@@ -419,22 +415,20 @@ export default function LoanCapacity() {
                                 </Collapse>
 
                                 {insuranceMode === "flat" ? (
-                                    <NumberInput
+                                    <FrenchNumberInput
                                         mt={8}
                                         label="Prime mensuelle (€/mois)"
                                         description="Montant fixe ajouté chaque mois (en plus de la mensualité de crédit)."
-                                        placeholder="0"
                                         key={form.key("insuranceMonthly")}
                                         {...form.getInputProps("insuranceMonthly")}
                                         error={insuranceError}
                                     />
                                 ) : (
                                     <Flex direction={{ base: "column", sm: "row" }} gap={"md"} mt={8}>
-                                        <NumberInput
+                                        <FrenchNumberInput
                                             withAsterisk
                                             label="Taux d’assurance (% / an)"
                                             description="Ex: 0,30 = 0,30%/an (pas 30%)."
-                                            placeholder="0.30"
                                             step={0.05}
                                             key={form.key("insuranceRateAnnual")}
                                             {...form.getInputProps("insuranceRateAnnual")}
@@ -502,10 +496,9 @@ export default function LoanCapacity() {
 
                                 {guaranteeType !== "none" && (
                                     <Flex direction={{ base: "column", sm: "row" }} gap={"md"} mt={8}>
-                                        <NumberInput
+                                        <FrenchNumberInput
                                             label="Frais de garantie (€)"
                                             description="Estimation des frais liés à la garantie (impacte le TAEG)."
-                                            placeholder="0"
                                             key={form.key("guaranteeFee")}
                                             {...form.getInputProps("guaranteeFee")}
                                             error={guaranteeFeeError}
@@ -530,10 +523,9 @@ export default function LoanCapacity() {
                             </Box>
 
                             <Box>
-                                <NumberInput
+                                <FrenchNumberInput
                                     label="Frais de dossier (€)"
                                     description="Payés au départ, hors prêt. Ils entrent dans le TAEG."
-                                    placeholder="0"
                                     key={form.key("applicationFee")}
                                     {...form.getInputProps("applicationFee")}
                                     error={applicationFeeError}
@@ -544,34 +536,50 @@ export default function LoanCapacity() {
                             </Box>
 
                             <Flex direction="column" w="100%">
-                                <InputLabel size="sm">Durée (années)</InputLabel>
-                                <Slider
-                                    thumbLabel="Durée (années)"
-                                    restrictToMarks
-                                    min={1}
-                                    max={25}
-                                    marks={[5, 10, 15, 20, 25].map((v) => ({ value: v, label: v }))}
-                                    key={form.key("durationYears")}
-                                    {...form.getInputProps("durationYears")}
+                                <Group justify="space-between" gap="xs">
+                                    <InputLabel htmlFor={durationInputId} size="sm">
+                                        Durée du prêt
+                                    </InputLabel>
+                                    <Text component="span" size="sm" fw={600}>
+                                        {formatYears(durationYears)}
+                                    </Text>
+                                </Group>
+                                <input
+                                    type="range"
+                                    id={durationInputId}
+                                    min={MIN_LOAN_DURATION_YEARS}
+                                    max={MAX_LOAN_DURATION_YEARS}
+                                    step={1}
+                                    value={durationYears}
+                                    onChange={(event) => setFieldValue("durationYears", Number(event.currentTarget.value))}
+                                    aria-valuetext={formatYears(durationYears)}
+                                    aria-describedby={durationHelpId}
+                                    style={{ width: "100%", accentColor: "var(--mantine-primary-color-filled)" }}
                                 />
-                                <Text size="sm" c="dimmed" mt={"lg"}>
-                                    Plus la durée est longue, plus la mensualité baisse, mais le coût total augmente.
+                                <Text id={durationHelpId} size="sm" c="dimmed" mt="xs">
+                                    Un prêt plus long augmente la capacité, mais aussi le coût total.
                                 </Text>
                             </Flex>
 
                             <Box>
-                                <NumberInput
+                                <FrenchNumberInput
                                     withAsterisk
                                     label="Taux d’intérêt (%)"
                                     description={
-                                        <Text component="span" style={{ display: "block" }} size="sm" c="dimmed">
-                                            Taux nominal annuel du prêt (hors assurance). Le TAEG inclut aussi l’assurance et les frais.{" "}
-                                            <Anchor href="https://www.service-public.gouv.fr/particuliers/vosdroits/F2456" target="_blank" rel="noreferrer">
-                                                En savoir plus
-                                            </Anchor>
-                                        </Text>
+                                        <>
+                                            <Text component="span" style={{ display: "block" }} size="sm" c="dimmed">
+                                                Taux nominal annuel du prêt (hors assurance). Le TAEG inclut aussi l’assurance et les frais.{" "}
+                                                <Anchor href="https://www.service-public.gouv.fr/particuliers/vosdroits/F2456" target="_blank" rel="noreferrer">
+                                                    En savoir plus
+                                                </Anchor>
+                                            </Text>
+                                            {interestRateWarning !== undefined && (
+                                                <Text component="span" style={{ display: "block" }} size="sm" fw={600} c="red.9">
+                                                    Attention : {interestRateWarning}
+                                                </Text>
+                                            )}
+                                        </>
                                     }
-                                    placeholder="3.8"
                                     key={form.key("interestRate")}
                                     step={0.1}
                                     {...form.getInputProps("interestRate")}
@@ -602,8 +610,8 @@ export default function LoanCapacity() {
                             <Group justify="space-between" align="flex-end" gap="xs">
                                 <Title order={2}>Résultats</Title>
                                 <Text size="sm" c="dimmed">
-                                    Durée : {durationYears} ans • Taux : {interestRate}%
-                                    {insuranceMode === "rate" ? ` • Assurance : ${insuranceRateAnnual}%/an` : ""}
+                                    Durée : {formatYears(durationYears)} • Taux : {formatRate(interestRate)}
+                                    {insuranceMode === "rate" ? ` • Assurance : ${formatRate(insuranceRateAnnual)}/an` : ""}
                                 </Text>
                             </Group>
 
@@ -616,7 +624,7 @@ export default function LoanCapacity() {
                                             Capacité d’emprunt maximale
                                         </Text>
                                         <Text fw={700} size="xl">
-                                            {formatCurrency(maxLoanPrincipal)}
+                                            {formatFlooredCurrency(maxLoanPrincipal)}
                                         </Text>
                                     </Stack>
                                 </Paper>
@@ -676,7 +684,7 @@ export default function LoanCapacity() {
                                                 Montant net disponible
                                             </Text>
                                             <Text fw={600} size="lg">
-                                                {formatCurrency(netProjectAmount)}
+                                                {formatFlooredCurrency(netProjectAmount)}
                                             </Text>
                                         </Stack>
                                     </Paper>
@@ -733,7 +741,7 @@ export default function LoanCapacity() {
                                                                     </Table.Td>
                                                                     <Table.Td align="right">
                                                                         <Text size="sm" fw={600}>
-                                                                            {formatCurrency(netProjectAmount)}
+                                                                            {formatFlooredCurrency(netProjectAmount)}
                                                                         </Text>
                                                                     </Table.Td>
                                                                 </Table.Tr>
@@ -759,7 +767,7 @@ export default function LoanCapacity() {
                                                     </Table.Td>
                                                     <Table.Td align="right">
                                                         <Text size="sm" fw={600}>
-                                                            {formatCurrency(totals.totalRepaid)}
+                                                            {formatWholeCurrency(totals.totalRepaid)}
                                                         </Text>
                                                     </Table.Td>
                                                 </Table.Tr>
@@ -770,7 +778,7 @@ export default function LoanCapacity() {
                                                         </Table.Td>
                                                         <Table.Td align="right">
                                                             <Text size="sm" fw={600}>
-                                                                {formatCurrency(totals.totalPaidIncludingFees)}
+                                                                {formatWholeCurrency(totals.totalPaidIncludingFees)}
                                                             </Text>
                                                         </Table.Td>
                                                     </Table.Tr>
@@ -781,7 +789,7 @@ export default function LoanCapacity() {
                                                     </Table.Td>
                                                     <Table.Td align="right">
                                                         <Text size="sm" fw={600}>
-                                                            {formatCurrency(totals.totalInterest)}
+                                                            {formatWholeCurrency(totals.totalInterest)}
                                                         </Text>
                                                     </Table.Td>
                                                 </Table.Tr>
@@ -791,7 +799,7 @@ export default function LoanCapacity() {
                                                     </Table.Td>
                                                     <Table.Td align="right">
                                                         <Text size="sm" fw={600}>
-                                                            {formatCurrency(totals.totalInsurance)}
+                                                            {formatWholeCurrency(totals.totalInsurance)}
                                                         </Text>
                                                     </Table.Td>
                                                 </Table.Tr>
@@ -801,7 +809,7 @@ export default function LoanCapacity() {
                                                     </Table.Td>
                                                     <Table.Td align="right">
                                                         <Text size="sm" fw={600}>
-                                                            {formatCurrency(totals.totalCost)}
+                                                            {formatWholeCurrency(totals.totalCost)}
                                                         </Text>
                                                     </Table.Td>
                                                 </Table.Tr>
@@ -812,7 +820,7 @@ export default function LoanCapacity() {
                                                         </Table.Td>
                                                         <Table.Td align="right">
                                                             <Text size="sm" fw={600}>
-                                                                {formatCurrency(totals.totalCostIncludingFees)}
+                                                                {formatWholeCurrency(totals.totalCostIncludingFees)}
                                                             </Text>
                                                         </Table.Td>
                                                     </Table.Tr>
@@ -857,7 +865,7 @@ export default function LoanCapacity() {
                                             restant dû. TAEG estimé via un calcul d’IRR sur des flux mensuels, avec les frais de dossier et de garantie
                                             modélisés comme payés au départ. Les frais de notaire de l’achat ne sont pas dans le TAEG. Le TAEG
                                             compte toute l’assurance saisie, même la part que la banque n’exige pas. Il ne compte pas les frais de
-                                            courtier, de compte bancaire et d’évaluation du bien.
+                                            courtier, de compte bancaire et d’évaluation du bien. La capacité d’emprunt est affichée à l’euro inférieur, pour ne jamais dépasser le budget mensuel.
                                         </Text>
                                     </Accordion.Panel>
                                 </Accordion.Item>

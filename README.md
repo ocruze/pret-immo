@@ -23,6 +23,7 @@ Les règles officielles et leurs sources sont dans [docs/reglementation.md](docs
 - Toute l’assurance saisie compte dans le TAEG, même la part que la banque n’exige pas
 - Taux d’endettement : 35 % du revenu net avant impôt, crédits en cours et assurance compris (si saisie par revenu)
 - Le mois le plus élevé sert de limite, alors que le HCSF retient l’année la plus élevée
+- La capacité d’emprunt est affichée à l’euro inférieur, pour ne jamais dépasser le budget mensuel
 
 ## Développement
 

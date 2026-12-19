@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCurrency, formatFlooredCurrency, formatRate, formatWholeCurrency, parseFrenchNumber } from "./number";
+import { formatCurrency, formatFlooredCurrency, formatRate, formatWholeCurrency, formatYears, parseFrenchNumber } from "./number";
 
 describe("parseFrenchNumber", () => {
     it.each([
@@ -83,5 +83,16 @@ describe("formatRate", () => {
         [100, "100"],
     ])("shows %s as a percentage", (value, text) => {
         expect(formatRate(value)).toBe(`${text}${NBSP}%`);
+    });
+});
+
+describe("formatYears", () => {
+    it.each([
+        [1, "1 an"],
+        [2, "2 ans"],
+        [22, "22 ans"],
+        [25, "25 ans"],
+    ])("shows %s as a duration", (years, text) => {
+        expect(formatYears(years)).toBe(text);
     });
 });

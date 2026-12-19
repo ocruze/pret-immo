@@ -56,3 +56,5 @@ const rateFormat = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 0, ma
 
 // The rate is already a percentage (3.8 for 3.8 %). A no-break space keeps the number and the sign together.
 export const formatRate = (value: number): string => `${rateFormat.format(value)}\u00A0%`;
+
+export const formatYears = (years: number): string => `${years} ${years === 1 ? "an" : "ans"}`;
