@@ -28,6 +28,8 @@ Les règles officielles et leurs sources sont dans [docs/reglementation.md](docs
 
 ## Développement
 
+Le projet demande Node 26 (voir `.nvmrc`).
+
 ```bash
 npm install
 npm run dev
@@ -36,7 +38,6 @@ npm run dev
 ## Qualité
 
 ```bash
-npm run lint
 npm run build
 ```
 
