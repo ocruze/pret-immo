@@ -53,7 +53,7 @@ Petit : le plan tient en deux phrases. Moyen ou grand : écris le plan complet.
 
 Si la taille est moyenne ou grande, ou si le plan touche une formule, lance un sous-agent `relecteur` sur l'axe « Plan » (voir « Sous-agents » dans `AGENTS.md`). Corrige le plan, puis montre à l'utilisateur les remarques que tu as écartées.
 
-**Fini quand** l'utilisateur a validé le plan explicitement. Cette validation autorise aussi la création des traces listées. Écris-les maintenant.
+**Fini quand** l'utilisateur a validé le plan explicitement. Écris ensuite l'ADR et le glossaire. Montre le texte complet de chaque issue et attends l'accord de l'utilisateur avant de la créer.
 
 Si la taille est grande, arrête-toi ici : donne la liste des issues et la première à traiter.
 
@@ -78,4 +78,4 @@ Suis la skill `revue` avec le plan ou l'issue comme spécification. Corrige les 
 
 ## 6. Conclure
 
-Résume : ce qui change, ce qui reste ouvert, ce que tu n'as pas vérifié. Fais le commit et ouvre la PR selon la section « Git » d'`AGENTS.md`. Si le changement crée un écran ou refait un formulaire, propose un audit complet avec la skill `rgaa`, si elle est installée.
+Résume : ce qui change, ce qui reste ouvert, ce que tu n'as pas vérifié. Fais le commit local. Montre le titre et la description de la PR, puis attends l'accord de l'utilisateur avant de pousser et de la créer. Si le changement crée un écran ou refait un formulaire, propose un audit complet avec la skill `rgaa`, si elle est installée.

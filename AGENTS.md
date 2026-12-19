@@ -23,8 +23,8 @@ Le simulateur montre ce que les sites publics et les banques ne montrent pas. Ch
 
 ## Git
 
-- Ne fais jamais de commit ni de push sur `main`. Travaille sur une branche, puis ouvre une PR. Seul l'utilisateur fusionne.
-- Demande l'accord de l'utilisateur avant de créer une issue.
+- Ne fais jamais de commit ni de push sur `main`. Travaille sur une branche : les commits locaux y sont libres. Seul l'utilisateur fusionne.
+- Avant de pousser une branche ou de créer une PR ou une issue, montre le titre et la description complets, puis attends l'accord de l'utilisateur.
 - Commits : Conventional Commits, sur une ligne, avec l'issue si elle existe : `feat: include application fees in APR (#12)`. Écris `(closes #12)` pour terminer l'issue. Ajoute un corps seulement s'il est indispensable.
 - Branches : `feat/12-application-fees`, `fix/zero-rate`.
 
