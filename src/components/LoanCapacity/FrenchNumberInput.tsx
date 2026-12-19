@@ -1,5 +1,5 @@
 import { NumberInput, type NumberInputProps } from "@mantine/core";
-import type { ClipboardEvent, DragEvent, InputEvent } from "react";
+import type { ClipboardEvent, DragEvent, InputEvent, KeyboardEvent } from "react";
 
 import { parseFrenchNumber } from "../../lib/number";
 
@@ -14,8 +14,10 @@ const insertNumber = (text: string) => {
 
 // Number field for French users. NumberInput handles the typed keys, but it removes the dot of an inserted "3.8".
 export default function FrenchNumberInput(props: NumberInputProps) {
-    const handlePaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    // NumberInput inserts the pasted text too. Stop the event before it, or the number is inserted twice.
+    const handlePasteCapture = (event: ClipboardEvent<HTMLInputElement>) => {
         event.preventDefault();
+        event.stopPropagation();
         insertNumber(event.clipboardData.getData("text"));
     };
 
@@ -36,13 +38,19 @@ export default function FrenchNumberInput(props: NumberInputProps) {
         insertNumber(event.data);
     };
 
+    // NumberInput changes the value with Page Up and Page Down. Keep these keys to scroll the page.
+    const handleKeyDownCapture = (event: KeyboardEvent<HTMLInputElement>) => {
+        if (event.key === "PageUp" || event.key === "PageDown") event.stopPropagation();
+    };
+
     return (
         <NumberInput
             decimalSeparator=","
             // Mantine stores strings like "3." or "3.50" with a dot while the user types.
             valueIsNumericString
             {...props}
-            onPaste={handlePaste}
+            onPasteCapture={handlePasteCapture}
+            onKeyDownCapture={handleKeyDownCapture}
             onDrop={handleDrop}
             onBeforeInput={handleBeforeInput}
         />

@@ -17,7 +17,8 @@ export default defineConfig({
     projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
     webServer: {
         // Always build first, so the tests never run against an old `dist`.
-        command: `npm run build && npm run preview -- --host 127.0.0.1 --port ${PORT} --strictPort`,
+        // Without `--bypass-lock`, Vite refuses to start when another preview of the project runs.
+        command: `npm run build && npm run preview -- --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
         url: BASE_URL,
         reuseExistingServer: false,
         timeout: 180_000,
