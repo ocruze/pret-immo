@@ -56,6 +56,35 @@ export const validateBudgetInputs = (params: {
 export const validateApplicationFee = (applicationFee: number | undefined): string | undefined =>
     applicationFee !== undefined && !(applicationFee >= 0) ? "Les frais de dossier ne peuvent pas être négatifs" : undefined;
 
+// A value of undefined means an empty field. A rate of 0 % must be entered explicitly.
+export const validateInterestRate = (interestRate: number | undefined): string | undefined => {
+    if (interestRate === undefined) return "Veuillez saisir le taux d’intérêt";
+    return interestRate >= 0 ? undefined : "Le taux d’intérêt ne peut pas être négatif";
+};
+
+export type InsuranceMode = "flat" | "rate";
+
+// Only the visible field is checked. An empty premium counts as no insurance, but an empty rate is an error.
+export const validateInsurance = (params: {
+    insuranceMode: InsuranceMode;
+    insuranceMonthly: number | undefined;
+    insuranceRateAnnual: number | undefined;
+}): string | undefined => {
+    const { insuranceMode, insuranceMonthly, insuranceRateAnnual } = params;
+
+    if (insuranceMode === "flat") {
+        return insuranceMonthly !== undefined && !(insuranceMonthly >= 0) ? "La prime d’assurance ne peut pas être négative" : undefined;
+    }
+    if (insuranceRateAnnual === undefined) return "Veuillez saisir le taux d’assurance";
+    return insuranceRateAnnual >= 0 ? undefined : "Le taux d’assurance ne peut pas être négatif";
+};
+
+export type GuaranteeType = "none" | "caution" | "mortgage";
+
+// An empty field counts as no fee. The field is hidden without a guarantee.
+export const validateGuaranteeFee = (guaranteeType: GuaranteeType, guaranteeFee: number | undefined): string | undefined =>
+    guaranteeType !== "none" && guaranteeFee !== undefined && !(guaranteeFee >= 0) ? "Les frais de garantie ne peuvent pas être négatifs" : undefined;
+
 export type BudgetBlocker = "currentLoans" | "insurance";
 
 // Explains why no result can be computed although the inputs are valid.

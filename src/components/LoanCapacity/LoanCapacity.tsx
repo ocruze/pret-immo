@@ -44,12 +44,15 @@ import {
     toMonthlyRate,
     validateApplicationFee,
     validateBudgetInputs,
+    validateGuaranteeFee,
+    validateInsurance,
+    validateInterestRate,
+    type GuaranteeType,
     type InputMode,
+    type InsuranceBasis,
+    type InsuranceMode,
 } from "../../lib/loan";
 
-type InsuranceMode = "flat" | "rate";
-type InsuranceBasis = "initial" | "remaining";
-type GuaranteeType = "none" | "caution" | "mortgage";
 type GuaranteePayment = "upfront" | "financed";
 
 // Constants
@@ -64,24 +67,6 @@ const numberFromInput = (value: unknown): number | undefined => {
     return Number.isFinite(numeric) ? numeric : undefined;
 };
 
-const requiredNumberMin = (invalidTypeMessage: string, minValue: number, minMessage: string) =>
-    z.preprocess(
-        (value) => {
-            const numeric = numberFromInput(value);
-            return numeric === undefined ? NaN : numeric;
-        },
-        z.number({ message: invalidTypeMessage }).min(minValue, { message: minMessage })
-    );
-
-const optionalNumberMinDefault0 = (invalidTypeMessage: string, minValue: number, minMessage: string) =>
-    z.preprocess(
-        (value) => {
-            const numeric = numberFromInput(value);
-            return numeric === undefined ? 0 : numeric;
-        },
-        z.number({ message: invalidTypeMessage }).min(minValue, { message: minMessage })
-    );
-
 const requiredIntNumberInRange = (invalidTypeMessage: string, minValue: number, maxValue: number, rangeMessage: string) =>
     z.preprocess(
         (value) => {
@@ -95,41 +80,20 @@ const requiredIntNumberInRange = (invalidTypeMessage: string, minValue: number, 
             .max(maxValue, { message: rangeMessage })
     );
 
-const loanCapacitySchema = z
-    .object({
-        inputMode: z.enum(["income", "installment"], { message: "Veuillez choisir une méthode de saisie" }),
-        insuranceMode: z.enum(["flat", "rate"], { message: "Veuillez choisir un mode d’assurance" }),
-        insuranceMonthly: optionalNumberMinDefault0("L’assurance mensuelle doit être un nombre", 0, "L’assurance mensuelle ne peut pas être négative"),
-        insuranceRateAnnual: optionalNumberMinDefault0("Le taux d’assurance doit être un nombre", 0, "Le taux d’assurance ne peut pas être négatif"),
-        insuranceBasis: z.enum(["initial", "remaining"], { message: "Veuillez choisir une base de calcul" }),
-        guaranteeType: z.enum(["none", "caution", "mortgage"], { message: "Veuillez choisir un type de garantie" }),
-        guaranteeFee: optionalNumberMinDefault0("Les frais de garantie doivent être un nombre", 0, "Les frais de garantie ne peuvent pas être négatifs"),
-        guaranteePayment: z.enum(["upfront", "financed"], { message: "Veuillez choisir un mode de paiement" }),
-        interestRate: requiredNumberMin("Le taux d’intérêt doit être un nombre", 0, "Le taux d’intérêt ne peut pas être négatif"),
-        durationYears: requiredIntNumberInRange(
-            "La durée doit être un nombre",
-            1,
-            MAX_LOAN_DURATION_YEARS,
-            `La durée doit être comprise entre 1 et ${MAX_LOAN_DURATION_YEARS} ans`
-        ),
-    })
-    .superRefine((values, ctx) => {
-        if (values.insuranceMode === "rate" && values.insuranceRateAnnual <= 0) {
-            ctx.addIssue({
-                code: "custom",
-                path: ["insuranceRateAnnual"],
-                message: "Le taux d’assurance est requis dans ce mode",
-            });
-        }
-
-        if (values.guaranteeType !== "none" && values.guaranteeFee <= 0) {
-            ctx.addIssue({
-                code: "custom",
-                path: ["guaranteeFee"],
-                message: "Veuillez renseigner les frais de garantie",
-            });
-        }
-    });
+// The typed number fields are validated live, outside this schema.
+const loanCapacitySchema = z.object({
+    inputMode: z.enum(["income", "installment"], { message: "Veuillez choisir une méthode de saisie" }),
+    insuranceMode: z.enum(["flat", "rate"], { message: "Veuillez choisir un mode d’assurance" }),
+    insuranceBasis: z.enum(["initial", "remaining"], { message: "Veuillez choisir une base de calcul" }),
+    guaranteeType: z.enum(["none", "caution", "mortgage"], { message: "Veuillez choisir un type de garantie" }),
+    guaranteePayment: z.enum(["upfront", "financed"], { message: "Veuillez choisir un mode de paiement" }),
+    durationYears: requiredIntNumberInRange(
+        "La durée doit être un nombre",
+        1,
+        MAX_LOAN_DURATION_YEARS,
+        `La durée doit être comprise entre 1 et ${MAX_LOAN_DURATION_YEARS} ans`
+    ),
+});
 
 const formatCurrency = (value: number): string =>
     new Intl.NumberFormat("fr-FR", {
@@ -202,7 +166,14 @@ export default function LoanCapacity() {
     const requestedBudget = inputMode === "income" ? calculateMonthlyBudget(monthlyIncome, currentLoanInstallments) : Number(values.monthlyBudget) || 0;
     const monthlyBudget = hasBudgetErrors ? 0 : requestedBudget;
     const applicationFeeError = validateApplicationFee(numberFromInput(values.applicationFee));
-    const hasInputErrors = hasBudgetErrors || applicationFeeError !== undefined;
+    const insuranceError = validateInsurance({
+        insuranceMode,
+        insuranceMonthly: numberFromInput(values.insuranceMonthly),
+        insuranceRateAnnual: numberFromInput(values.insuranceRateAnnual),
+    });
+    const guaranteeFeeError = validateGuaranteeFee(guaranteeType, numberFromInput(values.guaranteeFee));
+    const interestRateError = validateInterestRate(numberFromInput(values.interestRate));
+    const hasInputErrors = hasBudgetErrors || [applicationFeeError, insuranceError, guaranteeFeeError, interestRateError].some((error) => error !== undefined);
     const budgetBlocker = hasInputErrors
         ? null
         : findBudgetBlocker({ monthlyBudget, currentLoanInstallments, monthlyInsurance: insuranceMode === "flat" ? insuranceMonthly : 0 });
@@ -453,9 +424,9 @@ export default function LoanCapacity() {
                                         label="Prime mensuelle (€/mois)"
                                         description="Montant fixe ajouté chaque mois (en plus de la mensualité de crédit)."
                                         placeholder="0"
-                                        min={0}
                                         key={form.key("insuranceMonthly")}
                                         {...form.getInputProps("insuranceMonthly")}
+                                        error={insuranceError}
                                     />
                                 ) : (
                                     <Flex direction={{ base: "column", sm: "row" }} gap={"md"} mt={8}>
@@ -464,10 +435,10 @@ export default function LoanCapacity() {
                                             label="Taux d’assurance (% / an)"
                                             description="Ex: 0,30 = 0,30%/an (pas 30%)."
                                             placeholder="0.30"
-                                            min={0}
                                             step={0.05}
                                             key={form.key("insuranceRateAnnual")}
                                             {...form.getInputProps("insuranceRateAnnual")}
+                                            error={insuranceError}
                                         />
 
                                         <Radio.Group label="Base" key={form.key("insuranceBasis")} {...form.getInputProps("insuranceBasis")}>
@@ -535,9 +506,9 @@ export default function LoanCapacity() {
                                             label="Frais de garantie (€)"
                                             description="Estimation des frais liés à la garantie (impacte le TAEG)."
                                             placeholder="0"
-                                            min={0}
                                             key={form.key("guaranteeFee")}
                                             {...form.getInputProps("guaranteeFee")}
+                                            error={guaranteeFeeError}
                                         />
 
                                         <Radio.Group label="Paiement" key={form.key("guaranteePayment")} {...form.getInputProps("guaranteePayment")}>
@@ -563,7 +534,6 @@ export default function LoanCapacity() {
                                     label="Frais de dossier (€)"
                                     description="Payés au départ, hors prêt. Ils entrent dans le TAEG."
                                     placeholder="0"
-                                    min={0}
                                     key={form.key("applicationFee")}
                                     {...form.getInputProps("applicationFee")}
                                     error={applicationFeeError}
@@ -605,6 +575,7 @@ export default function LoanCapacity() {
                                     key={form.key("interestRate")}
                                     step={0.1}
                                     {...form.getInputProps("interestRate")}
+                                    error={interestRateError}
                                 />
                             </Box>
 
