@@ -12,8 +12,13 @@ export type InsuranceBasis = "initial" | "remaining";
 // HCSF: all loans together may not exceed 35 % of net income (decision D-HCSF-2021-7).
 export const DEBT_TO_INCOME_RATIO = 0.35;
 
-export const calculateMonthlyBudget = (monthlyIncome: number, currentLoanInstallments: number): number =>
-    Math.max(monthlyIncome * DEBT_TO_INCOME_RATIO - currentLoanInstallments, 0);
+// Floating-point subtraction can leave a tiny residue. Less than half a cent is not a payable amount.
+const HALF_CENT = 0.005;
+
+export const calculateMonthlyBudget = (monthlyIncome: number, currentLoanInstallments: number): number => {
+    const budget = monthlyIncome * DEBT_TO_INCOME_RATIO - currentLoanInstallments;
+    return budget < HALF_CENT ? 0 : budget;
+};
 
 export type InputMode = "income" | "installment";
 
@@ -58,7 +63,7 @@ export const findBudgetBlocker = (params: { monthlyBudget: number; currentLoanIn
     const { monthlyBudget, currentLoanInstallments, monthlyInsurance } = params;
 
     if (monthlyBudget <= 0 && currentLoanInstallments > 0) return "currentLoans";
-    if (monthlyBudget > 0 && monthlyInsurance > 0 && monthlyInsurance >= monthlyBudget) return "insurance";
+    if (monthlyBudget > 0 && monthlyInsurance > 0 && monthlyBudget - monthlyInsurance < HALF_CENT) return "insurance";
     return null;
 };
 
@@ -239,6 +244,13 @@ export const getAnnualEffectiveRateLabel = (params: { hasInsurance: boolean; has
 
     return `TAEG partiel : ${missing.join(" et ")} ${missing.length === 1 && !hasInsurance ? "non saisie" : "non saisis"}`;
 };
+
+export const calculateTotalCostWithFees = (params: {
+    totalInterest: number;
+    totalInsurance: number;
+    applicationFee: number;
+    guaranteeFee: number;
+}): number => params.totalInterest + params.totalInsurance + params.applicationFee + params.guaranteeFee;
 
 // A financed guarantee fee is part of the principal, so the repayments already include it.
 export const calculateTotalPaid = (params: { totalRepaid: number; applicationFee: number; guaranteeFee: number; isGuaranteeFinanced: boolean }): number => {

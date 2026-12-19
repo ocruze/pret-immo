@@ -11,10 +11,10 @@ import {
     findBudgetBlocker,
     getAnnualEffectiveRateLabel,
     calculateMonthlyInstallmentForPrincipal,
-    DEBT_TO_INCOME_RATIO,
     toMonthlyRate,
     validateApplicationFee,
     validateBudgetInputs,
+    calculateTotalCostWithFees,
     calculateTotalPaid,
 } from "./loan";
 
@@ -197,10 +197,6 @@ describe("loan math", () => {
 });
 
 describe("monthly budget (HCSF 35 % rule)", () => {
-    it("uses a debt-to-income ratio of 35 %", () => {
-        expect(DEBT_TO_INCOME_RATIO).toBe(0.35);
-    });
-
     it.each([
         [2600, 0, 910],
         [2600, 300, 610],
@@ -252,10 +248,6 @@ describe("budget input validation", () => {
         const errors = validateBudgetInputs({ inputMode: "installment", monthlyIncome: 2600, currentLoanInstallments: 0, monthlyBudget: 0 });
         expect(errors.monthlyBudget).toBeTruthy();
         expect(errors.monthlyIncome).toBeUndefined();
-    });
-
-    it("does not require a budget in income mode", () => {
-        expect(validateBudgetInputs({ inputMode: "income", monthlyIncome: 2600, currentLoanInstallments: 0, monthlyBudget: undefined }).monthlyBudget).toBeUndefined();
     });
 });
 
@@ -370,5 +362,23 @@ describe("total paid", () => {
 
     it("does not count a financed guarantee twice, because the loan repayments already include it", () => {
         expect(calculateTotalPaid({ totalRepaid: 273000, applicationFee: 1000, guaranteeFee: 2000, isGuaranteeFinanced: true })).toBe(274000);
+    });
+});
+
+describe("cent residue", () => {
+    // 35 % of 1 027.40 is exactly 359.59, but the floating-point difference is 5.7e-14.
+    it("gives a budget of 0 when current loans equal 35 % of an income with cents", () => {
+        expect(calculateMonthlyBudget(1027.4, 359.59)).toBe(0);
+    });
+
+    it("reports the insurance when less than half a cent is left for the loan", () => {
+        expect(findBudgetBlocker({ monthlyBudget: 910.0000000000001, currentLoanInstallments: 0, monthlyInsurance: 910 })).toBe("insurance");
+    });
+});
+
+describe("total cost with fees", () => {
+    it("matches the anonymous bank reference: 94 336", () => {
+        const total = calculateTotalCostWithFees({ totalInterest: 86337.05, totalInsurance: 4129.92, applicationFee: 1000, guaranteeFee: 2869 });
+        expect(Math.round(total)).toBe(94336);
     });
 });

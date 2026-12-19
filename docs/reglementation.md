@@ -24,16 +24,16 @@ Choix du simulateur : il retient le mois le plus élevé, pas l'année. Il n'app
 | Règle | Référence | Source lue | Vérifié le |
 | --- | --- | --- | --- |
 | Le TAEG est un taux actuariel annuel, en intérêts composés. Un mois normalisé vaut 1/12 d'année. | Code de la consommation, R314-3 et son annexe | [codes.droit.org](https://codes.droit.org/) | 2026-12-19 |
-| Le TAEG comprend les frais de dossier, l'assurance obligatoire et la garantie obligatoire. | Code de la consommation, L314-1 et R314-4 | codes.droit.org | 2026-12-19 |
-| Le TAEG ne comprend pas les taxes ni les frais de notaire de l'achat. | Code de la consommation, R314-5 | codes.droit.org | 2026-12-19 |
+| Le TAEG comprend les frais nécessaires pour obtenir le crédit : dossier, assurance et garantie obligatoires, courtier, compte bancaire, évaluation du bien. | Code de la consommation, L314-1 et R314-4 | codes.droit.org | 2026-12-19 |
+| Le TAEG ne comprend pas les frais de l'achat : taxes de l'achat et frais de notaire. | Code de la consommation, R314-5 | codes.droit.org | 2026-12-19 |
 
-Choix du simulateur : il compte dans le TAEG toute l'assurance saisie, même la part que la banque n'exige pas.
+Choix du simulateur : il compte dans le TAEG toute l'assurance saisie, même la part que la banque n'exige pas. Il ne compte pas les frais de courtier, de compte bancaire et d'évaluation du bien.
 
 ## Garantie
 
 | Règle | Référence | Source lue | Vérifié le |
 | --- | --- | --- | --- |
-| L'hypothèque légale spéciale du prêteur de deniers remplace le privilège de prêteur de deniers (PPD) depuis le 1er janvier 2022. | Code civil, art. 2402, 2° | codes.droit.org | 2026-12-19 |
+| L'hypothèque légale spéciale du prêteur de deniers remplace le privilège de prêteur de deniers (PPD) depuis le 1er janvier 2022. | Code civil, art. 2402, 2°, issu de l'ordonnance n° 2021-1192 du 15 septembre 2021 | codes.droit.org | 2026-12-19 |
 
 ## Site
 
@@ -48,4 +48,5 @@ L'affiliation, la publicité pour une banque ou un partenariat peuvent changer l
 
 - economie.gouv.fr refuse `curl`. Ouvre ses pages avec Playwright.
 - Légifrance refuse la lecture automatique, même avec Playwright. codes.droit.org est une copie non officielle, mise à jour depuis Légifrance.
+- La date du 1er janvier 2022 vient de résultats de recherche. L'ordonnance n'a pas été lue.
 - Le texte lu au Sénat n'a pas été comparé avec la version publiée au Journal officiel.

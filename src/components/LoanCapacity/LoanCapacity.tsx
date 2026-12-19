@@ -20,6 +20,7 @@ import {
     Text,
     Title,
     UnstyledButton,
+    VisuallyHidden,
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { IconInfoCircle } from "@tabler/icons-react";
@@ -35,6 +36,7 @@ import {
     calculateMaxPrincipalWithInsuranceRate,
     calculateMonthlyBudget,
     calculateMonthlyInstallmentForPrincipal,
+    calculateTotalCostWithFees,
     calculateTotalPaid,
     DEBT_TO_INCOME_RATIO,
     findBudgetBlocker,
@@ -52,6 +54,7 @@ type GuaranteePayment = "upfront" | "financed";
 
 // Constants
 const MAX_LOAN_DURATION_YEARS = 25;
+const BLOCKED_TITLE = "Aucune capacité d’emprunt calculable";
 const DEFAULT_RATE = 3.8;
 const DEFAULT_INSURANCE_RATE = 0.3;
 
@@ -95,12 +98,6 @@ const requiredIntNumberInRange = (invalidTypeMessage: string, minValue: number, 
 const loanCapacitySchema = z
     .object({
         inputMode: z.enum(["income", "installment"], { message: "Veuillez choisir une méthode de saisie" }),
-        // Budget fields are validated together in superRefine (see validateBudgetInputs).
-        monthlyIncome: z.unknown(),
-        currentLoanInstallments: z.unknown(),
-        monthlyBudget: z.unknown(),
-        // Validated in superRefine (see validateApplicationFee).
-        applicationFee: z.unknown(),
         insuranceMode: z.enum(["flat", "rate"], { message: "Veuillez choisir un mode d’assurance" }),
         insuranceMonthly: optionalNumberMinDefault0("L’assurance mensuelle doit être un nombre", 0, "L’assurance mensuelle ne peut pas être négative"),
         insuranceRateAnnual: optionalNumberMinDefault0("Le taux d’assurance doit être un nombre", 0, "Le taux d’assurance ne peut pas être négatif"),
@@ -117,21 +114,6 @@ const loanCapacitySchema = z
         ),
     })
     .superRefine((values, ctx) => {
-        const budgetErrors = validateBudgetInputs({
-            inputMode: values.inputMode,
-            monthlyIncome: numberFromInput(values.monthlyIncome),
-            currentLoanInstallments: numberFromInput(values.currentLoanInstallments),
-            monthlyBudget: numberFromInput(values.monthlyBudget),
-        });
-        for (const [field, message] of Object.entries(budgetErrors)) {
-            ctx.addIssue({ code: "custom", path: [field], message });
-        }
-
-        const applicationFeeError = validateApplicationFee(numberFromInput(values.applicationFee));
-        if (applicationFeeError) {
-            ctx.addIssue({ code: "custom", path: ["applicationFee"], message: applicationFeeError });
-        }
-
         if (values.insuranceMode === "rate" && values.insuranceRateAnnual <= 0) {
             ctx.addIssue({
                 code: "custom",
@@ -148,11 +130,6 @@ const loanCapacitySchema = z
             });
         }
     });
-
-const pickMonthlyBudget = (hasErrors: boolean, inputMode: InputMode, incomeBudget: number, manualBudget: number): number => {
-    if (hasErrors) return 0;
-    return inputMode === "income" ? incomeBudget : manualBudget;
-};
 
 const formatCurrency = (value: number): string =>
     new Intl.NumberFormat("fr-FR", {
@@ -175,7 +152,6 @@ export default function LoanCapacity() {
 
     const insuranceHelpId = "insurance-help";
     const guaranteeHelpId = "guarantee-help";
-    const durationLabelId = "duration-label";
 
     const form = useForm({
         mode: "controlled",
@@ -183,7 +159,7 @@ export default function LoanCapacity() {
             inputMode: "income" as InputMode,
             monthlyIncome: 2600,
             currentLoanInstallments: 0,
-            monthlyBudget: calculateMonthlyBudget(2600, 0),
+            monthlyBudget: calculateMonthlyBudget(2600, 0) as number | "",
             applicationFee: 0,
             insuranceMode: "flat" as InsuranceMode,
             insuranceMonthly: 0,
@@ -223,9 +199,8 @@ export default function LoanCapacity() {
     const hasBudgetErrors = Object.keys(budgetErrors).length > 0;
     const currentLoanInstallments = inputMode === "income" ? Number(values.currentLoanInstallments) || 0 : 0;
     const monthlyIncome = Number(values.monthlyIncome) || 0;
-    const incomeBudget = monthlyIncome > 0 && currentLoanInstallments >= 0 ? calculateMonthlyBudget(monthlyIncome, currentLoanInstallments) : 0;
-    const manualBudget = Number(values.monthlyBudget) || 0;
-    const monthlyBudget = pickMonthlyBudget(hasBudgetErrors, inputMode, incomeBudget, manualBudget);
+    const requestedBudget = inputMode === "income" ? calculateMonthlyBudget(monthlyIncome, currentLoanInstallments) : Number(values.monthlyBudget) || 0;
+    const monthlyBudget = hasBudgetErrors ? 0 : requestedBudget;
     const applicationFeeError = validateApplicationFee(numberFromInput(values.applicationFee));
     const hasInputErrors = hasBudgetErrors || applicationFeeError !== undefined;
     const budgetBlocker = hasInputErrors
@@ -233,11 +208,9 @@ export default function LoanCapacity() {
         : findBudgetBlocker({ monthlyBudget, currentLoanInstallments, monthlyInsurance: insuranceMode === "flat" ? insuranceMonthly : 0 });
 
     const handleInputModeChange = (value: string) => {
-        // Start the manual budget from the budget computed from the income.
-        const current = form.getValues();
-        const startBudget = calculateMonthlyBudget(numberFromInput(current.monthlyIncome) ?? 0, numberFromInput(current.currentLoanInstallments) ?? 0);
-        if (value === "installment" && current.inputMode === "income" && startBudget > 0) {
-            setFieldValue("monthlyBudget", startBudget);
+        // Start the manual budget from the computed one. Without a valid computed budget, leave the field empty.
+        if (value === "installment" && inputMode === "income") {
+            setFieldValue("monthlyBudget", monthlyBudget > 0 ? monthlyBudget : "");
         }
         setFieldValue("inputMode", value as InputMode);
     };
@@ -312,7 +285,7 @@ export default function LoanCapacity() {
         const totalInsurance = insurancePerMonth.reduce((sum, value) => sum + value, 0);
         const totalRepaid = totalCreditRepaid + totalInsurance;
         const totalCost = totalInterest + totalInsurance;
-        const totalCostIncludingFees = totalCost + totalFees;
+        const totalCostIncludingFees = calculateTotalCostWithFees({ totalInterest, totalInsurance, applicationFee, guaranteeFee: guaranteeFeeApplied });
         const totalPaidIncludingFees = calculateTotalPaid({
             totalRepaid,
             applicationFee,
@@ -331,7 +304,7 @@ export default function LoanCapacity() {
             totalCostIncludingFees,
             totalPaidIncludingFees,
         };
-    }, [amortizationTable, insurancePerMonth, totalFees, applicationFee, guaranteeFeeApplied, guaranteePayment]);
+    }, [amortizationTable, insurancePerMonth, applicationFee, guaranteeFeeApplied, guaranteePayment]);
 
     const annualEffectiveRate = useMemo(() => {
         const payments = amortizationTable.map((row, index) => row.installment + (insurancePerMonth[index] || 0));
@@ -353,6 +326,20 @@ export default function LoanCapacity() {
         hasApplicationFee: applicationFee > 0,
         hasGuaranteeFee: guaranteeFeeApplied > 0,
     });
+
+    const blockerMessages = {
+        currentLoans: `Vos crédits en cours (${formatCurrency(currentLoanInstallments)} par mois) atteignent ou dépassent 35 % de votre revenu (${formatCurrency(monthlyIncome * DEBT_TO_INCOME_RATIO)}). Le budget mensuel vaut 0 €.`,
+        insurance: `La prime d’assurance (${formatCurrency(insuranceMonthly)} par mois) atteint ou dépasse le budget mensuel (${formatCurrency(monthlyBudget)}). Il ne reste rien pour rembourser le crédit.`,
+    };
+    const blockerMessage = budgetBlocker === null ? null : blockerMessages[budgetBlocker];
+
+    // One short message for screen readers, always mounted so that every change is announced.
+    const getResultStatus = (): string => {
+        if (hasInputErrors) return "Résultat non calculé : corrigez les champs en erreur.";
+        if (blockerMessage !== null) return `${BLOCKED_TITLE}. ${blockerMessage}`;
+        return maxLoanPrincipal > 0 ? `Capacité d’emprunt : ${formatCurrency(maxLoanPrincipal)}` : "";
+    };
+    const resultStatus = getResultStatus();
 
     return (
         <Container size={"md"} id="loan-capacity">
@@ -387,7 +374,7 @@ export default function LoanCapacity() {
                                     <>
                                         <NumberInput
                                             withAsterisk
-                                            label="Revenu mensuel net avant impôt"
+                                            label="Revenu mensuel net avant impôt (€)"
                                             description="Revenu net avant impôt, sans les revenus exceptionnels. La banque ne retient qu’une partie des loyers."
                                             key={form.key("monthlyIncome")}
                                             {...form.getInputProps("monthlyIncome")}
@@ -395,8 +382,8 @@ export default function LoanCapacity() {
                                         />
 
                                         <NumberInput
-                                            label="Mensualités des crédits en cours"
-                                            description="Tous les crédits : auto, consommation, immobilier. Un prêt relais ne compte pas s’il finance au plus 80 % de la valeur nette du bien vendu."
+                                            label="Mensualités des crédits en cours (€)"
+                                            description="Tous les crédits, assurance comprise : auto, consommation, immobilier. Un prêt relais ne compte pas s’il finance au plus 80 % de la valeur nette du bien vendu."
                                             placeholder="0"
                                             key={form.key("currentLoanInstallments")}
                                             {...form.getInputProps("currentLoanInstallments")}
@@ -407,12 +394,15 @@ export default function LoanCapacity() {
 
                                 <NumberInput
                                     withAsterisk
-                                    label="Budget mensuel"
+                                    label="Budget mensuel (€)"
                                     decimalScale={2}
+                                    // A comma separator would turn a pasted "1000.5" into 10005, so only the read-only field uses it.
+                                    decimalSeparator={inputMode === "income" ? "," : "."}
+                                    fixedDecimalScale={inputMode === "income"}
                                     key={form.key("monthlyBudget")}
                                     disabled={inputMode === "income"}
                                     {...form.getInputProps("monthlyBudget")}
-                                    value={inputMode === "income" ? (hasBudgetErrors ? "" : monthlyBudget) : form.getInputProps("monthlyBudget").value}
+                                    value={inputMode === "income" ? (hasBudgetErrors ? "" : monthlyBudget) : values.monthlyBudget}
                                     error={budgetErrors.monthlyBudget}
                                 />
                             </Group>
@@ -584,11 +574,9 @@ export default function LoanCapacity() {
                             </Box>
 
                             <Flex direction="column" w="100%">
-                                <InputLabel id={durationLabelId} size="sm">
-                                    Durée (années)
-                                </InputLabel>
+                                <InputLabel size="sm">Durée (années)</InputLabel>
                                 <Slider
-                                    thumbProps={{ "aria-labelledby": durationLabelId }}
+                                    thumbLabel="Durée (années)"
                                     restrictToMarks
                                     min={1}
                                     max={25}
@@ -627,19 +615,19 @@ export default function LoanCapacity() {
                     </form>
                 </Box>
 
-                {budgetBlocker !== null && (
+                <VisuallyHidden role="status">{resultStatus}</VisuallyHidden>
+
+                {blockerMessage !== null && (
                     <Box w={{ base: "100%", sm: "90%" }} px={{ base: "md", sm: 0 }}>
-                        <Alert color="orange" title="Aucune capacité d’emprunt calculable" role="alert">
-                            {budgetBlocker === "currentLoans"
-                                ? `Vos crédits en cours (${formatCurrency(currentLoanInstallments)} par mois) atteignent ou dépassent 35 % de votre revenu (${formatCurrency(monthlyIncome * DEBT_TO_INCOME_RATIO)}). Le budget mensuel vaut 0 €.`
-                                : `La prime d’assurance (${formatCurrency(insuranceMonthly)} par mois) atteint ou dépasse le budget mensuel (${formatCurrency(monthlyBudget)}). Il ne reste rien pour rembourser le crédit.`}
+                        <Alert color="orange" title={BLOCKED_TITLE} role="group" styles={{ title: { color: "var(--mantine-color-black)" } }}>
+                            {blockerMessage}
                         </Alert>
                     </Box>
                 )}
 
                 {!hasInputErrors && budgetBlocker === null && maxLoanPrincipal > 0 && (
                     <Box w={{ base: "100%", sm: "90%" }} px={{ base: "md", sm: 0 }}>
-                        <Paper withBorder radius="md" p="lg" component="section" aria-label="Résultats" aria-live="polite">
+                        <Paper withBorder radius="md" p="lg" component="section" aria-label="Résultats">
                             <Group justify="space-between" align="flex-end" gap="xs">
                                 <Title order={2}>Résultats</Title>
                                 <Text size="sm" c="dimmed">
@@ -891,12 +879,14 @@ export default function LoanCapacity() {
                                     </Accordion.Control>
                                     <Accordion.Panel>
                                         <Text size="sm" c="dimmed">
-                                            Budget mensuel : 35 % du revenu net avant impôt, moins les mensualités des crédits en cours (règle du HCSF,
-                                            assurance comprise). Mensualités constantes, taux nominal annuel converti en taux mensuel par division par 12,
+                                            Budget mensuel : 35 % du revenu net avant impôt, moins les mensualités des crédits en cours (règle du Haut
+                                            Conseil de stabilité financière, HCSF, assurance comprise). Mensualités constantes, taux nominal annuel converti en taux mensuel par division par 12,
                                             budget mensuel traité comme un plafond (mensualité crédit + assurance). L’application retient le mois le plus
                                             élevé, le HCSF l’année la plus élevée. Le résultat est un peu plus prudent si l’assurance porte sur le capital
                                             restant dû. TAEG estimé via un calcul d’IRR sur des flux mensuels, avec les frais de dossier et de garantie
-                                            modélisés comme payés au départ. Les frais de notaire de l’achat ne sont pas dans le TAEG.
+                                            modélisés comme payés au départ. Les frais de notaire de l’achat ne sont pas dans le TAEG. Le TAEG
+                                            compte toute l’assurance saisie, même la part que la banque n’exige pas. Il ne compte pas les frais de
+                                            courtier, de compte bancaire et d’évaluation du bien.
                                         </Text>
                                     </Accordion.Panel>
                                 </Accordion.Item>
