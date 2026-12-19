@@ -3,7 +3,6 @@ import {
     Alert,
     Anchor,
     Box,
-    Button,
     Collapse,
     Container,
     Divider,
@@ -23,9 +22,7 @@ import {
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { IconInfoCircle } from "@tabler/icons-react";
-import { zod4Resolver } from "mantine-form-zod-resolver";
 import { useMemo, useState } from "react";
-import { z } from "zod/v4";
 
 import {
     buildAmortizationTable,
@@ -81,34 +78,6 @@ const numberFromInput = (value: unknown): number | undefined => {
     return Number.isFinite(numeric) ? numeric : undefined;
 };
 
-const requiredIntNumberInRange = (invalidTypeMessage: string, minValue: number, maxValue: number, rangeMessage: string) =>
-    z.preprocess(
-        (value) => {
-            const numeric = numberFromInput(value);
-            return numeric === undefined ? NaN : numeric;
-        },
-        z
-            .number({ message: invalidTypeMessage })
-            .int({ message: invalidTypeMessage })
-            .min(minValue, { message: rangeMessage })
-            .max(maxValue, { message: rangeMessage })
-    );
-
-// The typed number fields are validated live, outside this schema.
-const loanCapacitySchema = z.object({
-    inputMode: z.enum(["income", "installment"], { message: "Veuillez choisir une méthode de saisie" }),
-    insuranceMode: z.enum(["flat", "rate"], { message: "Veuillez choisir un mode d’assurance" }),
-    insuranceBasis: z.enum(["initial", "remaining"], { message: "Veuillez choisir une base de calcul" }),
-    guaranteeType: z.enum(["none", "caution", "mortgage"], { message: "Veuillez choisir un type de garantie" }),
-    guaranteePayment: z.enum(["upfront", "financed"], { message: "Veuillez choisir un mode de paiement" }),
-    durationYears: requiredIntNumberInRange(
-        "La durée doit être un nombre",
-        1,
-        MAX_LOAN_DURATION_YEARS,
-        `La durée doit être comprise entre 1 et ${MAX_LOAN_DURATION_YEARS} ans`
-    ),
-});
-
 const formatPercent = (value: number): string =>
     new Intl.NumberFormat("fr-FR", {
         style: "percent",
@@ -145,7 +114,6 @@ export default function LoanCapacity() {
             interestRate: DEFAULT_RATE,
             durationYears: 25,
         },
-        validate: zod4Resolver(loanCapacitySchema),
     });
 
     const { values, setFieldValue } = form;
@@ -610,10 +578,6 @@ export default function LoanCapacity() {
                                     error={interestRateError}
                                 />
                             </Box>
-
-                            <Group justify="flex-end" mt="md">
-                                <Button type="submit">Valider</Button>
-                            </Group>
                         </Flex>
                     </form>
                 </Box>
