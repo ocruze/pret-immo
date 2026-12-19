@@ -47,6 +47,10 @@ export const validateBudgetInputs = (params: {
     return errors;
 };
 
+// A value of undefined means an empty field, which counts as no fee.
+export const validateApplicationFee = (applicationFee: number | undefined): string | undefined =>
+    applicationFee !== undefined && !(applicationFee >= 0) ? "Les frais de dossier ne peuvent pas être négatifs" : undefined;
+
 export type BudgetBlocker = "currentLoans" | "insurance";
 
 // Explains why no result can be computed although the inputs are valid.
@@ -210,4 +214,34 @@ export const calculateIrrMonthly = (cashflows: number[]): number | null => {
     }
 
     return (low + high) / 2;
+};
+
+// Annual effective rate as a fraction: (1 + monthly IRR)^12 - 1. The fees are paid at the start and reduce the amount received.
+export const calculateAnnualEffectiveRate = (principal: number, upfrontFees: number, payments: number[]): number | null => {
+    if (principal <= 0 || payments.length === 0 || upfrontFees >= principal) return null;
+
+    const irrMonthly = calculateIrrMonthly([principal - upfrontFees, ...payments.map((payment) => -payment)]);
+    if (irrMonthly === null) return null;
+
+    return Math.pow(1 + irrMonthly, 12) - 1;
+};
+
+// The rate is partial when the user has not entered the insurance or a fee. The label names what is missing.
+export const getAnnualEffectiveRateLabel = (params: { hasInsurance: boolean; hasApplicationFee: boolean; hasGuaranteeFee: boolean }): string => {
+    const { hasInsurance, hasApplicationFee, hasGuaranteeFee } = params;
+
+    if (hasInsurance && hasApplicationFee && hasGuaranteeFee) return "TAEG estimé";
+    if (!hasInsurance && !hasApplicationFee && !hasGuaranteeFee) return "TAEG partiel : assurance et frais non saisis";
+
+    const missingFees =
+        !hasApplicationFee && !hasGuaranteeFee ? "frais de dossier et de garantie" : !hasApplicationFee ? "frais de dossier" : !hasGuaranteeFee ? "frais de garantie" : null;
+    const missing = [hasInsurance ? null : "assurance", missingFees].filter((name) => name !== null);
+
+    return `TAEG partiel : ${missing.join(" et ")} ${missing.length === 1 && !hasInsurance ? "non saisie" : "non saisis"}`;
+};
+
+// A financed guarantee fee is part of the principal, so the repayments already include it.
+export const calculateTotalPaid = (params: { totalRepaid: number; applicationFee: number; guaranteeFee: number; isGuaranteeFinanced: boolean }): number => {
+    const { totalRepaid, applicationFee, guaranteeFee, isGuaranteeFinanced } = params;
+    return totalRepaid + applicationFee + (isGuaranteeFinanced ? 0 : guaranteeFee);
 };

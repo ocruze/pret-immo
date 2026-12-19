@@ -30,14 +30,17 @@ import { z } from "zod/v4";
 import {
     buildAmortizationTable,
     buildMonthlyRatesArray,
-    calculateIrrMonthly,
+    calculateAnnualEffectiveRate,
     calculateLoanPrincipalWithSingleRate,
     calculateMaxPrincipalWithInsuranceRate,
     calculateMonthlyBudget,
     calculateMonthlyInstallmentForPrincipal,
+    calculateTotalPaid,
     DEBT_TO_INCOME_RATIO,
     findBudgetBlocker,
+    getAnnualEffectiveRateLabel,
     toMonthlyRate,
+    validateApplicationFee,
     validateBudgetInputs,
     type InputMode,
 } from "../../lib/loan";
@@ -96,6 +99,8 @@ const loanCapacitySchema = z
         monthlyIncome: z.unknown(),
         currentLoanInstallments: z.unknown(),
         monthlyBudget: z.unknown(),
+        // Validated in superRefine (see validateApplicationFee).
+        applicationFee: z.unknown(),
         insuranceMode: z.enum(["flat", "rate"], { message: "Veuillez choisir un mode d’assurance" }),
         insuranceMonthly: optionalNumberMinDefault0("L’assurance mensuelle doit être un nombre", 0, "L’assurance mensuelle ne peut pas être négative"),
         insuranceRateAnnual: optionalNumberMinDefault0("Le taux d’assurance doit être un nombre", 0, "Le taux d’assurance ne peut pas être négatif"),
@@ -120,6 +125,11 @@ const loanCapacitySchema = z
         });
         for (const [field, message] of Object.entries(budgetErrors)) {
             ctx.addIssue({ code: "custom", path: [field], message });
+        }
+
+        const applicationFeeError = validateApplicationFee(numberFromInput(values.applicationFee));
+        if (applicationFeeError) {
+            ctx.addIssue({ code: "custom", path: ["applicationFee"], message: applicationFeeError });
         }
 
         if (values.insuranceMode === "rate" && values.insuranceRateAnnual <= 0) {
@@ -173,6 +183,7 @@ export default function LoanCapacity() {
             monthlyIncome: 2600,
             currentLoanInstallments: 0,
             monthlyBudget: calculateMonthlyBudget(2600, 0),
+            applicationFee: 0,
             insuranceMode: "flat" as InsuranceMode,
             insuranceMonthly: 0,
             insuranceRateAnnual: DEFAULT_INSURANCE_RATE,
@@ -190,6 +201,7 @@ export default function LoanCapacity() {
 
     // Parse numeric values explicitly since TextInput/Slider can still store strings in form state.
     const inputMode = values.inputMode;
+    const applicationFee = Number(values.applicationFee) || 0;
     const insuranceMode = values.insuranceMode;
     const insuranceMonthly = Number(values.insuranceMonthly) || 0;
     const insuranceRateAnnual = Number(values.insuranceRateAnnual) || 0;
@@ -213,7 +225,9 @@ export default function LoanCapacity() {
     const incomeBudget = monthlyIncome > 0 && currentLoanInstallments >= 0 ? calculateMonthlyBudget(monthlyIncome, currentLoanInstallments) : 0;
     const manualBudget = Number(values.monthlyBudget) || 0;
     const monthlyBudget = pickMonthlyBudget(hasBudgetErrors, inputMode, incomeBudget, manualBudget);
-    const budgetBlocker = hasBudgetErrors
+    const applicationFeeError = validateApplicationFee(numberFromInput(values.applicationFee));
+    const hasInputErrors = hasBudgetErrors || applicationFeeError !== undefined;
+    const budgetBlocker = hasInputErrors
         ? null
         : findBudgetBlocker({ monthlyBudget, currentLoanInstallments, monthlyInsurance: insuranceMode === "flat" ? insuranceMonthly : 0 });
 
@@ -287,6 +301,9 @@ export default function LoanCapacity() {
         return Array.from({ length: months }, () => monthlyInsurance);
     }, [amortizationTable, insuranceMode, insuranceMonthly, insuranceRateAnnual, insuranceBasis, maxLoanPrincipal]);
 
+    const totalFees = guaranteeFeeApplied + applicationFee;
+    const hasFees = totalFees > 0;
+
     const totals = useMemo(() => {
         const totalCreditRepaid = amortizationTable.reduce((sum, row) => sum + row.installment, 0);
         const totalInterest = amortizationTable.reduce((sum, row) => sum + row.interest, 0);
@@ -294,8 +311,13 @@ export default function LoanCapacity() {
         const totalInsurance = insurancePerMonth.reduce((sum, value) => sum + value, 0);
         const totalRepaid = totalCreditRepaid + totalInsurance;
         const totalCost = totalInterest + totalInsurance;
-        const totalCostIncludingFees = totalCost + guaranteeFeeApplied;
-        const totalPaidIncludingFees = totalRepaid + guaranteeFeeApplied;
+        const totalCostIncludingFees = totalCost + totalFees;
+        const totalPaidIncludingFees = calculateTotalPaid({
+            totalRepaid,
+            applicationFee,
+            guaranteeFee: guaranteeFeeApplied,
+            isGuaranteeFinanced: guaranteePayment === "financed",
+        });
 
         return {
             months: amortizationTable.length,
@@ -308,29 +330,28 @@ export default function LoanCapacity() {
             totalCostIncludingFees,
             totalPaidIncludingFees,
         };
-    }, [amortizationTable, insurancePerMonth, guaranteeFeeApplied]);
+    }, [amortizationTable, insurancePerMonth, totalFees, applicationFee, guaranteeFeeApplied, guaranteePayment]);
 
     const annualEffectiveRate = useMemo(() => {
-        if (maxLoanPrincipal <= 0 || amortizationTable.length === 0) return null;
+        const payments = amortizationTable.map((row, index) => row.installment + (insurancePerMonth[index] || 0));
+        return calculateAnnualEffectiveRate(maxLoanPrincipal, totalFees, payments);
+    }, [maxLoanPrincipal, amortizationTable, insurancePerMonth, totalFees]);
 
-        const netAtStart = maxLoanPrincipal - guaranteeFeeApplied;
-        const cashflows = [netAtStart, ...amortizationTable.map((row, index) => -(row.installment + (insurancePerMonth[index] || 0)))];
-        const irrMonthly = calculateIrrMonthly(cashflows);
-        if (irrMonthly === null) return null;
+    const annualEffectiveRateWithoutInsurance = useMemo(
+        () =>
+            calculateAnnualEffectiveRate(
+                maxLoanPrincipal,
+                totalFees,
+                amortizationTable.map((row) => row.installment)
+            ),
+        [maxLoanPrincipal, amortizationTable, totalFees]
+    );
 
-        return Math.pow(1 + irrMonthly, 12) - 1;
-    }, [maxLoanPrincipal, amortizationTable, insurancePerMonth, guaranteeFeeApplied]);
-
-    const annualEffectiveRateWithoutInsurance = useMemo(() => {
-        if (maxLoanPrincipal <= 0 || amortizationTable.length === 0) return null;
-
-        const netAtStart = maxLoanPrincipal - guaranteeFeeApplied;
-        const cashflows = [netAtStart, ...amortizationTable.map((row) => -row.installment)];
-        const irrMonthly = calculateIrrMonthly(cashflows);
-        if (irrMonthly === null) return null;
-
-        return Math.pow(1 + irrMonthly, 12) - 1;
-    }, [maxLoanPrincipal, amortizationTable, guaranteeFeeApplied]);
+    const annualEffectiveRateLabel = getAnnualEffectiveRateLabel({
+        hasInsurance: insuranceMode === "flat" ? insuranceMonthly > 0 : insuranceRateAnnual > 0,
+        hasApplicationFee: applicationFee > 0,
+        hasGuaranteeFee: guaranteeFeeApplied > 0,
+    });
 
     return (
         <Container size={"md"} id="loan-capacity">
@@ -545,6 +566,21 @@ export default function LoanCapacity() {
                                 </Text>
                             </Box>
 
+                            <Box>
+                                <NumberInput
+                                    label="Frais de dossier (€)"
+                                    description="Payés au départ, hors prêt. Ils entrent dans le TAEG."
+                                    placeholder="0"
+                                    min={0}
+                                    key={form.key("applicationFee")}
+                                    {...form.getInputProps("applicationFee")}
+                                    error={applicationFeeError}
+                                />
+                                <Text size="xs" c="dimmed" mt={6}>
+                                    Les frais de notaire de l’achat ne sont pas dans le TAEG.
+                                </Text>
+                            </Box>
+
                             <Flex direction="column" w="100%">
                                 <InputLabel size="sm">Durée (années)</InputLabel>
                                 <Slider
@@ -596,7 +632,7 @@ export default function LoanCapacity() {
                     </Box>
                 )}
 
-                {!hasBudgetErrors && budgetBlocker === null && maxLoanPrincipal > 0 && (
+                {!hasInputErrors && budgetBlocker === null && maxLoanPrincipal > 0 && (
                     <Box w={{ base: "100%", sm: "90%" }} px={{ base: "md", sm: 0 }}>
                         <Paper withBorder radius="md" p="lg" component="section" aria-label="Résultats" aria-live="polite">
                             <Group justify="space-between" align="flex-end" gap="xs">
@@ -661,21 +697,30 @@ export default function LoanCapacity() {
                                 <Paper withBorder radius="md" p="md">
                                     <Stack gap={2}>
                                         <Text size="xs" c="dimmed">
-                                            {guaranteeType !== "none" && guaranteePayment === "financed" ? "Montant net disponible" : "TAEG (avec assurance)"}
+                                            {annualEffectiveRateLabel}
                                         </Text>
                                         <Text fw={600} size="lg">
-                                            {guaranteeType !== "none" && guaranteePayment === "financed"
-                                                ? formatCurrency(netProjectAmount)
-                                                : annualEffectiveRate === null
-                                                  ? "—"
-                                                  : formatPercent(annualEffectiveRate)}
+                                            {annualEffectiveRate === null ? "—" : formatPercent(annualEffectiveRate)}
                                         </Text>
                                     </Stack>
                                 </Paper>
+
+                                {guaranteeType !== "none" && guaranteePayment === "financed" && (
+                                    <Paper withBorder radius="md" p="md">
+                                        <Stack gap={2}>
+                                            <Text size="xs" c="dimmed">
+                                                Montant net disponible
+                                            </Text>
+                                            <Text fw={600} size="lg">
+                                                {formatCurrency(netProjectAmount)}
+                                            </Text>
+                                        </Stack>
+                                    </Paper>
+                                )}
                             </SimpleGrid>
 
                             <Accordion mt="md">
-                                {guaranteeType !== "none" && (
+                                {hasFees && (
                                     <Accordion.Item value="fees">
                                         <Accordion.Control>
                                             <Text fw={600}>Frais & montant net</Text>
@@ -683,37 +728,53 @@ export default function LoanCapacity() {
                                         <Accordion.Panel>
                                             <Table withTableBorder>
                                                 <Table.Tbody>
-                                                    <Table.Tr>
-                                                        <Table.Td>
-                                                            <Text size="sm">Frais de garantie</Text>
-                                                        </Table.Td>
-                                                        <Table.Td align="right">
-                                                            <Text size="sm" fw={600}>
-                                                                {formatCurrency(guaranteeFeeApplied)}
-                                                            </Text>
-                                                        </Table.Td>
-                                                    </Table.Tr>
-                                                    <Table.Tr>
-                                                        <Table.Td>
-                                                            <Text size="sm">Paiement</Text>
-                                                        </Table.Td>
-                                                        <Table.Td align="right">
-                                                            <Text size="sm" fw={600}>
-                                                                {guaranteePayment === "upfront" ? "Au départ (comptant)" : "Au départ (via le prêt)"}
-                                                            </Text>
-                                                        </Table.Td>
-                                                    </Table.Tr>
-                                                    {guaranteePayment === "financed" && (
+                                                    {applicationFee > 0 && (
                                                         <Table.Tr>
                                                             <Table.Td>
-                                                                <Text size="sm">Montant net disponible pour le projet</Text>
+                                                                <Text size="sm">Frais de dossier</Text>
                                                             </Table.Td>
                                                             <Table.Td align="right">
                                                                 <Text size="sm" fw={600}>
-                                                                    {formatCurrency(netProjectAmount)}
+                                                                    {formatCurrency(applicationFee)}
                                                                 </Text>
                                                             </Table.Td>
                                                         </Table.Tr>
+                                                    )}
+                                                    {guaranteeType !== "none" && (
+                                                        <>
+                                                            <Table.Tr>
+                                                                <Table.Td>
+                                                                    <Text size="sm">Frais de garantie</Text>
+                                                                </Table.Td>
+                                                                <Table.Td align="right">
+                                                                    <Text size="sm" fw={600}>
+                                                                        {formatCurrency(guaranteeFeeApplied)}
+                                                                    </Text>
+                                                                </Table.Td>
+                                                            </Table.Tr>
+                                                            <Table.Tr>
+                                                                <Table.Td>
+                                                                    <Text size="sm">Paiement</Text>
+                                                                </Table.Td>
+                                                                <Table.Td align="right">
+                                                                    <Text size="sm" fw={600}>
+                                                                        {guaranteePayment === "upfront" ? "Au départ (comptant)" : "Au départ (via le prêt)"}
+                                                                    </Text>
+                                                                </Table.Td>
+                                                            </Table.Tr>
+                                                            {guaranteePayment === "financed" && (
+                                                                <Table.Tr>
+                                                                    <Table.Td>
+                                                                        <Text size="sm">Montant net disponible pour le projet</Text>
+                                                                    </Table.Td>
+                                                                    <Table.Td align="right">
+                                                                        <Text size="sm" fw={600}>
+                                                                            {formatCurrency(netProjectAmount)}
+                                                                        </Text>
+                                                                    </Table.Td>
+                                                                </Table.Tr>
+                                                            )}
+                                                        </>
                                                     )}
                                                 </Table.Tbody>
                                             </Table>
@@ -738,7 +799,7 @@ export default function LoanCapacity() {
                                                         </Text>
                                                     </Table.Td>
                                                 </Table.Tr>
-                                                {guaranteeType !== "none" && (
+                                                {hasFees && (
                                                     <Table.Tr>
                                                         <Table.Td>
                                                             <Text size="sm">Total payé (crédit + assurance + frais)</Text>
@@ -780,7 +841,7 @@ export default function LoanCapacity() {
                                                         </Text>
                                                     </Table.Td>
                                                 </Table.Tr>
-                                                {guaranteeType !== "none" && (
+                                                {hasFees && (
                                                     <Table.Tr>
                                                         <Table.Td>
                                                             <Text size="sm">Coût total (intérêts + assurance + frais)</Text>
@@ -794,7 +855,7 @@ export default function LoanCapacity() {
                                                 )}
                                                 <Table.Tr>
                                                     <Table.Td>
-                                                        <Text size="sm">TAEG (avec assurance)</Text>
+                                                        <Text size="sm">{annualEffectiveRateLabel}</Text>
                                                     </Table.Td>
                                                     <Table.Td align="right">
                                                         <Text size="sm" fw={600}>
@@ -804,7 +865,7 @@ export default function LoanCapacity() {
                                                 </Table.Tr>
                                                 <Table.Tr>
                                                     <Table.Td>
-                                                        <Text size="sm">TAEG (hors assurance)</Text>
+                                                        <Text size="sm">Taux effectif hors assurance</Text>
                                                     </Table.Td>
                                                     <Table.Td align="right">
                                                         <Text size="sm" fw={600}>
@@ -829,7 +890,8 @@ export default function LoanCapacity() {
                                             assurance comprise). Mensualités constantes, taux nominal annuel converti en taux mensuel par division par 12,
                                             budget mensuel traité comme un plafond (mensualité crédit + assurance). L’application retient le mois le plus
                                             élevé, le HCSF l’année la plus élevée. Le résultat est un peu plus prudent si l’assurance porte sur le capital
-                                            restant dû. TAEG estimé via un calcul d’IRR sur des flux mensuels, avec frais modélisés comme payés au départ.
+                                            restant dû. TAEG estimé via un calcul d’IRR sur des flux mensuels, avec les frais de dossier et de garantie
+                                            modélisés comme payés au départ. Les frais de notaire de l’achat ne sont pas dans le TAEG.
                                         </Text>
                                     </Accordion.Panel>
                                 </Accordion.Item>

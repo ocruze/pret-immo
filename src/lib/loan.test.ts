@@ -3,15 +3,19 @@ import { describe, expect, it } from "vitest";
 import {
     buildAmortizationTable,
     buildMonthlyRatesArray,
+    calculateAnnualEffectiveRate,
     calculateIrrMonthly,
     calculateLoanPrincipalWithSingleRate,
     calculateMaxPrincipalWithInsuranceRate,
     calculateMonthlyBudget,
     findBudgetBlocker,
+    getAnnualEffectiveRateLabel,
     calculateMonthlyInstallmentForPrincipal,
     DEBT_TO_INCOME_RATIO,
     toMonthlyRate,
+    validateApplicationFee,
     validateBudgetInputs,
+    calculateTotalPaid,
 } from "./loan";
 
 describe("loan math", () => {
@@ -271,5 +275,100 @@ describe("budget blocker", () => {
         expect(findBudgetBlocker({ monthlyBudget: 910, currentLoanInstallments: 0, monthlyInsurance: 0 })).toBeNull();
         expect(findBudgetBlocker({ monthlyBudget: 610, currentLoanInstallments: 300, monthlyInsurance: 29.99 })).toBeNull();
         expect(findBudgetBlocker({ monthlyBudget: 30, currentLoanInstallments: 0, monthlyInsurance: 29.99 })).toBeNull();
+    });
+});
+
+describe("annual effective rate", () => {
+    it("includes upfront fees: 10 000 lent, 100 of fees, 10 395 repaid in month 12 gives 5.00 %", () => {
+        const payments = [...Array.from({ length: 11 }, () => 0), 10395];
+        expect(calculateAnnualEffectiveRate(10000, 100, payments)).toBeCloseTo(0.05, 6);
+    });
+
+    it("gives (1 + 0.0423 / 12)^12 - 1 = 4.313 % without fees or insurance at 4.23 % nominal", () => {
+        const months = 191;
+        const installment = calculateMonthlyInstallmentForPrincipal(217584, 4.23, months);
+        const table = buildAmortizationTable(217584, installment, buildMonthlyRatesArray(4.23, months), months);
+        const rate = calculateAnnualEffectiveRate(
+            217584,
+            0,
+            table.map((row) => row.installment)
+        );
+        expect(rate).toBeCloseTo(0.04313, 5);
+    });
+
+    it.each([
+        [10000, 10000],
+        [10000, 12000],
+    ])("gives null when the fees (%d) of a %d loan reach or exceed the principal", (principal, fees) => {
+        expect(calculateAnnualEffectiveRate(principal, fees, [100, 100, 100])).toBeNull();
+        expect(calculateAnnualEffectiveRate(principal, fees, [0, 0, 0])).toBeNull();
+    });
+
+    it("gives null without principal or without payments", () => {
+        expect(calculateAnnualEffectiveRate(0, 0, [100])).toBeNull();
+        expect(calculateAnnualEffectiveRate(10000, 0, [])).toBeNull();
+    });
+});
+
+describe("anonymous bank reference over 191 months", () => {
+    const months = 191;
+    const schedule = (principal: number, annualRatePercent: number) => {
+        const installment = calculateMonthlyInstallmentForPrincipal(principal, annualRatePercent, months);
+        return { installment, table: buildAmortizationTable(principal, installment, buildMonthlyRatesArray(annualRatePercent, months), months) };
+    };
+
+    it("gives the installments of the two loans", () => {
+        expect(schedule(217584, 4.23).installment).toBeCloseTo(1567.32, 2);
+        expect(schedule(21500, 2.49).installment).toBeCloseTo(136.46, 2);
+    });
+
+    it("gives the cumulated interest of the two amortization tables", () => {
+        const sumInterest = (rows: { interest: number }[]) => rows.reduce((sum, row) => sum + row.interest, 0);
+        const total = sumInterest(schedule(217584, 4.23).table) + sumInterest(schedule(21500, 2.49).table);
+        expect(total).toBeCloseTo(86337.05, 1);
+    });
+});
+
+describe("annual effective rate label", () => {
+    it("says that insurance and fees are missing when none is entered", () => {
+        expect(getAnnualEffectiveRateLabel({ hasInsurance: false, hasApplicationFee: false, hasGuaranteeFee: false })).toBe(
+            "TAEG partiel : assurance et frais non saisis"
+        );
+    });
+
+    it.each([
+        [{ hasInsurance: false, hasApplicationFee: true, hasGuaranteeFee: true }, "TAEG partiel : assurance non saisie"],
+        [{ hasInsurance: true, hasApplicationFee: false, hasGuaranteeFee: true }, "TAEG partiel : frais de dossier non saisis"],
+        [{ hasInsurance: true, hasApplicationFee: true, hasGuaranteeFee: false }, "TAEG partiel : frais de garantie non saisis"],
+        [{ hasInsurance: true, hasApplicationFee: false, hasGuaranteeFee: false }, "TAEG partiel : frais de dossier et de garantie non saisis"],
+        [{ hasInsurance: false, hasApplicationFee: false, hasGuaranteeFee: true }, "TAEG partiel : assurance et frais de dossier non saisis"],
+        [{ hasInsurance: false, hasApplicationFee: true, hasGuaranteeFee: false }, "TAEG partiel : assurance et frais de garantie non saisis"],
+    ])("names the missing elements for %o", (flags, expected) => {
+        expect(getAnnualEffectiveRateLabel(flags)).toBe(expected);
+    });
+
+    it("says the rate is estimated when nothing is missing", () => {
+        expect(getAnnualEffectiveRateLabel({ hasInsurance: true, hasApplicationFee: true, hasGuaranteeFee: true })).toBe("TAEG estimé");
+    });
+});
+
+describe("application fee validation", () => {
+    it.each([undefined, 0, 500])("accepts %s", (fee) => {
+        expect(validateApplicationFee(fee)).toBeUndefined();
+    });
+
+    it("rejects a negative fee", () => {
+        expect(validateApplicationFee(-1)).toBeTruthy();
+    });
+});
+
+describe("total paid", () => {
+    // 273 000 repaid, 1 000 of application fee, 2 000 of guarantee fee.
+    it("adds every fee when the guarantee is paid upfront", () => {
+        expect(calculateTotalPaid({ totalRepaid: 273000, applicationFee: 1000, guaranteeFee: 2000, isGuaranteeFinanced: false })).toBe(276000);
+    });
+
+    it("does not count a financed guarantee twice, because the loan repayments already include it", () => {
+        expect(calculateTotalPaid({ totalRepaid: 273000, applicationFee: 1000, guaranteeFee: 2000, isGuaranteeFinanced: true })).toBe(274000);
     });
 });
