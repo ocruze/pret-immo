@@ -45,15 +45,28 @@ npm run build
 
 Avant chaque commit, un hook (husky et lint-staged) formate les fichiers indexés avec Prettier et contrôle le code avec oxlint. Une erreur oxlint bloque le commit. Pour corriger le format de tout le dépôt, lance `npm run format`.
 
-## Tests (unitaires)
+## Tests
 
-Tests unitaires sur le moteur de calcul (Node, sans tests UI React) :
+Les tests unitaires (Vitest) couvrent le moteur de calcul (Node, sans React) :
 
 ```bash
 npm run test
 npm run test:run
 ```
 
+Les tests de bout en bout (Playwright, Chromium) ouvrent le site construit. Ils vérifient les montants affichés, l’état d’erreur, l’absence de défilement horizontal à 320 px et l'accessibilité (axe). Les tests sont dans `e2e/`.
+
+Avant le premier lancement, installe le navigateur :
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+`npm run test:e2e` construit toujours le site avant les tests, sur un port dédié (4318). Après un échec, le rapport est dans `playwright-report/`.
+
 ## Déploiement
 
 Le projet est configuré pour un déploiement statique (ex: GitHub Pages) avec un `base` Vite adapté.
+
+La CI (`.github/workflows/ci.yml`) lance le format, le lint, les tests unitaires et les tests Playwright sur chaque PR. Le déploiement (`deploy.yml`) appelle la CI et ne publie le site que si elle réussit.

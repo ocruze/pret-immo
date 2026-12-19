@@ -20,6 +20,8 @@ Pour un bug, le premier test reproduit le bug. Avant de corriger, cherche tous l
 
 Vitest couvre `src/lib/`. Le dépôt n'a pas de tests de composants. Si un composant contient une logique à tester, extrais-la dans `src/lib/`.
 
+Playwright couvre le site construit, dans `e2e/` : parcours, accessibilité et affichage. Lance `npm run test:e2e` pour un changement visible de l'interface.
+
 ## Code minimal
 
 Prends la première option qui suffit :
