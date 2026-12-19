@@ -9,6 +9,7 @@ Le simulateur montre ce que les sites publics et les banques ne montrent pas. Ch
 - Les calculs sont des fonctions pures et testées dans `src/lib/`. Les composants affichent. `LoanCapacity.tsx` contient encore d'anciens calculs : extrais ceux que ta tâche modifie.
 - Les taux sont annuels et en pourcentage (`3.8` pour 3,8 %), sauf `monthlyRates` : taux mensuels en fraction.
 - N'arrondis qu'à l'affichage.
+- Les règles officielles et leurs sources sont dans `docs/reglementation.md`. Lis-les avant de modifier un calcul.
 - Si une hypothèse de calcul change, mets à jour la section « Hypothèses » de l'interface et le README.
 - Code, commits et branches en anglais. Interface et documentation en français, avec les termes de `docs/glossaire.md`.
 - Documentation Mantine : <https://mantine.dev/llms.txt>.

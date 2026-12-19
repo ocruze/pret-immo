@@ -18,9 +18,9 @@ Les règles de la boucle rouge → vert sont dans [tdd.md](tdd.md).
 
 Si un fait contredit le plan, arrête et reviens vers l'utilisateur.
 
-Vérifie toi-même les comportements visuels dans le navigateur. Si tu n'as pas de navigateur, demande à l'utilisateur de regarder.
+Si la tranche change ce que l'utilisateur voit ou manipule, teste-la avec Playwright sur le serveur de dev. Saisis un exemple chiffré du plan et compare le résultat affiché. Un calcul pur reste testé avec Vitest. Si tu n'as pas Playwright, utilise un autre navigateur ou demande à l'utilisateur de regarder.
 
-**Fini quand** chaque comportement du plan a un test qui passe ou une vérification visuelle.
+**Fini quand** chaque comportement du plan a un test qui passe ou une vérification dans le navigateur.
 
 ## 2. Relire
 

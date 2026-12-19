@@ -26,7 +26,7 @@ Donne à chaque `relecteur` le nom de son axe et la commande de diff. Les critè
 
 Si le diff fait moins de 50 lignes et ne touche aucun calcul, applique toi-même les axes, sans sous-agent.
 
-Pour l'axe « Interface », contrôle aussi la page toi-même dans le navigateur : clavier, largeur de 320 px, zoom à 200 %. Sans navigateur, classe ces points dans « non vérifié ».
+Pour l'axe « Interface », contrôle aussi la page toi-même avec Playwright : clavier, largeur de 320 px, zoom à 200 %. Sans navigateur, classe ces points dans « non vérifié ».
 
 ## 3. Trier
 

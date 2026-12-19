@@ -6,19 +6,22 @@ Le projet est **à but éducatif** : les résultats dépendent d’hypothèses s
 
 ## Fonctionnalités
 
-- Capacité d’emprunt à partir d’un **budget mensuel** (mensualité + assurance)
+- Capacité d’emprunt à partir d’un **revenu** et des crédits en cours, ou d’un **budget mensuel** (mensualité de crédit + assurance)
 - Assurance emprunteur :
     - soit **prime mensuelle fixe** (€/mois)
     - soit **taux annuel** (%/an) appliqué au capital (capital initial ou capital restant dû)
-- Garantie (caution / hypothèque / PPD) : frais et impact sur une estimation de TAEG
+- Frais de dossier et garantie (caution ou hypothèque) : impact sur une estimation de TAEG, qui nomme les éléments non saisis
 - Tableau d’amortissement mensuel
 
 ## Hypothèses (pédagogiques)
 
+Les règles officielles et leurs sources sont dans [docs/reglementation.md](docs/reglementation.md).
+
 - Mensualités constantes
 - Conversion du taux annuel nominal en taux mensuel par division par 12
-- TAEG estimé via un calcul d’IRR sur des flux mensuels (approximation)
-- Ratio d’endettement : 1/3 du revenu (si saisie par revenu)
+- TAEG estimé via un calcul d’IRR sur des flux mensuels, avec les frais de dossier et de garantie payés au départ. Les frais de notaire de l’achat sont exclus
+- Taux d’endettement : 35 % du revenu net avant impôt, crédits en cours et assurance compris (si saisie par revenu)
+- Le mois le plus élevé sert de limite, alors que le HCSF retient l’année la plus élevée
 
 ## Développement
 
