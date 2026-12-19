@@ -584,6 +584,7 @@ export default function LoanCapacity() {
                     </form>
                 </Box>
 
+                {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the Mantine component renders the status role */}
                 <VisuallyHidden role="status">{resultStatus}</VisuallyHidden>
 
                 {(hasInputErrors || blockerMessage !== null) && (
@@ -591,6 +592,7 @@ export default function LoanCapacity() {
                         <Alert
                             color={hasInputErrors ? "red" : "orange"}
                             title={hasInputErrors ? ERROR_TITLE : BLOCKED_TITLE}
+                            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the Mantine component renders the group role
                             role="group"
                             styles={{ title: { color: "var(--mantine-color-black)" } }}
                         >
