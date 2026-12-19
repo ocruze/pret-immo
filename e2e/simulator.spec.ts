@@ -61,6 +61,30 @@ test.describe("loan capacity at 3.8 % over 25 years", () => {
     });
 });
 
+test.describe("number field", () => {
+    test("a pasted number is inserted once, with a decimal comma, and can be undone", async ({ page, context }) => {
+        await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+        const interestRate = field(page, INTEREST_RATE_FIELD);
+        await page.evaluate(() => navigator.clipboard.writeText("4.25 %"));
+        await interestRate.selectText();
+
+        await page.keyboard.press("ControlOrMeta+V");
+        await expect(interestRate).toHaveValue("4,25");
+
+        await page.keyboard.press("ControlOrMeta+Z");
+        await expect(interestRate).toHaveValue("3,8");
+    });
+
+    test("Page Down in a number field scrolls the page and keeps the value", async ({ page }) => {
+        const currentLoans = field(page, CURRENT_LOANS_FIELD);
+        await currentLoans.focus();
+        await page.keyboard.press("PageDown");
+
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+        await expect(currentLoans).toHaveValue("0");
+    });
+});
+
 test.describe("input error", () => {
     test("an empty interest rate shows no result and names the field", async ({ page }) => {
         await field(page, INTEREST_RATE_FIELD).fill("");
