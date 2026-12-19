@@ -9,6 +9,55 @@ export type AmortizationRow = {
 
 export type InsuranceBasis = "initial" | "remaining";
 
+// HCSF: all loans together may not exceed 35 % of net income (decision D-HCSF-2021-7).
+export const DEBT_TO_INCOME_RATIO = 0.35;
+
+export const calculateMonthlyBudget = (monthlyIncome: number, currentLoanInstallments: number): number =>
+    Math.max(monthlyIncome * DEBT_TO_INCOME_RATIO - currentLoanInstallments, 0);
+
+export type InputMode = "income" | "installment";
+
+export type BudgetInputErrors = {
+    monthlyIncome?: string;
+    currentLoanInstallments?: string;
+    monthlyBudget?: string;
+};
+
+// A value of undefined means an empty field.
+export const validateBudgetInputs = (params: {
+    inputMode: InputMode;
+    monthlyIncome: number | undefined;
+    currentLoanInstallments: number | undefined;
+    monthlyBudget: number | undefined;
+}): BudgetInputErrors => {
+    const { inputMode, monthlyIncome, currentLoanInstallments, monthlyBudget } = params;
+    const errors: BudgetInputErrors = {};
+
+    if (inputMode === "income") {
+        if (monthlyIncome === undefined || !(monthlyIncome > 0)) {
+            errors.monthlyIncome = "Le revenu mensuel doit être supérieur à 0";
+        }
+        if (currentLoanInstallments !== undefined && !(currentLoanInstallments >= 0)) {
+            errors.currentLoanInstallments = "Les mensualités des crédits en cours ne peuvent pas être négatives";
+        }
+    } else if (monthlyBudget === undefined || !(monthlyBudget > 0)) {
+        errors.monthlyBudget = "Le budget mensuel doit être supérieur à 0";
+    }
+
+    return errors;
+};
+
+export type BudgetBlocker = "currentLoans" | "insurance";
+
+// Explains why no result can be computed although the inputs are valid.
+export const findBudgetBlocker = (params: { monthlyBudget: number; currentLoanInstallments: number; monthlyInsurance: number }): BudgetBlocker | null => {
+    const { monthlyBudget, currentLoanInstallments, monthlyInsurance } = params;
+
+    if (monthlyBudget <= 0 && currentLoanInstallments > 0) return "currentLoans";
+    if (monthlyBudget > 0 && monthlyInsurance > 0 && monthlyInsurance >= monthlyBudget) return "insurance";
+    return null;
+};
+
 export const toMonthlyRate = (annualRatePercent: number): number => (annualRatePercent > 0 ? annualRatePercent / 100 / 12 : 0);
 
 export const calculateLoanPrincipalWithSingleRate = (maxInstallment: number, annualRatePercent: number, totalMonths: number): number => {

@@ -6,8 +6,12 @@ import {
     calculateIrrMonthly,
     calculateLoanPrincipalWithSingleRate,
     calculateMaxPrincipalWithInsuranceRate,
+    calculateMonthlyBudget,
+    findBudgetBlocker,
     calculateMonthlyInstallmentForPrincipal,
+    DEBT_TO_INCOME_RATIO,
     toMonthlyRate,
+    validateBudgetInputs,
 } from "./loan";
 
 describe("loan math", () => {
@@ -185,5 +189,87 @@ describe("loan math", () => {
 
         expect(irr).not.toBeNull();
         expect(irr!).toBeCloseTo(toMonthlyRate(annualLoanRate), 8);
+    });
+});
+
+describe("monthly budget (HCSF 35 % rule)", () => {
+    it("uses a debt-to-income ratio of 35 %", () => {
+        expect(DEBT_TO_INCOME_RATIO).toBe(0.35);
+    });
+
+    it.each([
+        [2600, 0, 910],
+        [2600, 300, 610],
+        [5000, 0, 1750],
+    ])("income %d with %d of current loans gives a budget of %d", (income, loans, expected) => {
+        expect(calculateMonthlyBudget(income, loans)).toBeCloseTo(expected, 10);
+    });
+
+    it.each([
+        [2600, 910],
+        [2600, 1000],
+    ])("is 0 when current loans (%d, %d) reach or exceed 35 % of income", (income, loans) => {
+        expect(calculateMonthlyBudget(income, loans)).toBe(0);
+    });
+
+    it("does not round the result", () => {
+        expect(calculateMonthlyBudget(2601.11, 0)).toBeCloseTo(910.3885, 10);
+    });
+
+    it("gives the planned capacities at 3.8 % over 300 months", () => {
+        expect(calculateLoanPrincipalWithSingleRate(calculateMonthlyBudget(2600, 0), 3.8, 300)).toBeCloseTo(176064.32, 2);
+        expect(calculateLoanPrincipalWithSingleRate(calculateMonthlyBudget(2600, 300), 3.8, 300)).toBeCloseTo(118021.14, 2);
+    });
+
+    it("gives no capacity when the budget is 0", () => {
+        expect(calculateLoanPrincipalWithSingleRate(calculateMonthlyBudget(2600, 910), 3.8, 300)).toBe(0);
+    });
+});
+
+describe("budget input validation", () => {
+    it("accepts a positive income and no current loans in income mode", () => {
+        expect(validateBudgetInputs({ inputMode: "income", monthlyIncome: 2600, currentLoanInstallments: undefined, monthlyBudget: undefined })).toEqual({});
+    });
+
+    it.each([undefined, 0, -100])("rejects an income of %s in income mode", (income) => {
+        const errors = validateBudgetInputs({ inputMode: "income", monthlyIncome: income, currentLoanInstallments: 0, monthlyBudget: undefined });
+        expect(errors.monthlyIncome).toBeTruthy();
+    });
+
+    it("rejects negative current loans in income mode", () => {
+        const errors = validateBudgetInputs({ inputMode: "income", monthlyIncome: 2600, currentLoanInstallments: -1, monthlyBudget: undefined });
+        expect(errors.currentLoanInstallments).toBeTruthy();
+        expect(errors.monthlyIncome).toBeUndefined();
+    });
+
+    it("ignores income and current loans in manual mode, and requires a positive budget", () => {
+        expect(validateBudgetInputs({ inputMode: "installment", monthlyIncome: undefined, currentLoanInstallments: -5, monthlyBudget: 800 })).toEqual({});
+
+        const errors = validateBudgetInputs({ inputMode: "installment", monthlyIncome: 2600, currentLoanInstallments: 0, monthlyBudget: 0 });
+        expect(errors.monthlyBudget).toBeTruthy();
+        expect(errors.monthlyIncome).toBeUndefined();
+    });
+
+    it("does not require a budget in income mode", () => {
+        expect(validateBudgetInputs({ inputMode: "income", monthlyIncome: 2600, currentLoanInstallments: 0, monthlyBudget: undefined }).monthlyBudget).toBeUndefined();
+    });
+});
+
+describe("budget blocker", () => {
+    it("reports current loans when they absorb the whole budget", () => {
+        const monthlyBudget = calculateMonthlyBudget(2600, 910);
+        expect(findBudgetBlocker({ monthlyBudget, currentLoanInstallments: 910, monthlyInsurance: 0 })).toBe("currentLoans");
+        expect(findBudgetBlocker({ monthlyBudget: calculateMonthlyBudget(2600, 1000), currentLoanInstallments: 1000, monthlyInsurance: 0 })).toBe("currentLoans");
+    });
+
+    it("reports the insurance when it reaches or exceeds the budget", () => {
+        expect(findBudgetBlocker({ monthlyBudget: 30, currentLoanInstallments: 0, monthlyInsurance: 40 })).toBe("insurance");
+        expect(findBudgetBlocker({ monthlyBudget: 30, currentLoanInstallments: 0, monthlyInsurance: 30 })).toBe("insurance");
+    });
+
+    it("reports nothing when the budget covers the insurance", () => {
+        expect(findBudgetBlocker({ monthlyBudget: 910, currentLoanInstallments: 0, monthlyInsurance: 0 })).toBeNull();
+        expect(findBudgetBlocker({ monthlyBudget: 610, currentLoanInstallments: 300, monthlyInsurance: 29.99 })).toBeNull();
+        expect(findBudgetBlocker({ monthlyBudget: 30, currentLoanInstallments: 0, monthlyInsurance: 29.99 })).toBeNull();
     });
 });
