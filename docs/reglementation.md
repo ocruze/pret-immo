@@ -8,39 +8,39 @@ Ce document n'est pas un avis juridique.
 
 ## Capacité d'emprunt
 
-| Règle | Référence | Source lue | Vérifié le |
-| --- | --- | --- | --- |
-| Le taux d'endettement ne dépasse pas 35 %. Il compte le nouveau prêt et tous les crédits en cours, assurance comprise. | Décision D-HCSF-2021-7, art. 1 et 4 | [PDF signé](https://www.economie.gouv.fr/files/files/directions_services/hcsf/D-HCSF-2021-7%20sign%C3%A9e.pdf) | 2026-12-19 |
-| Le revenu est le revenu net avant impôt, sans les revenus exceptionnels. La banque applique une décote aux loyers. | Même décision, art. 4 | Même PDF | 2026-12-19 |
-| Le HCSF retient l'année où les charges d'emprunt sont les plus élevées. | Même décision, art. 4 | Même PDF | 2026-12-19 |
-| La durée ne dépasse pas 25 ans. Elle peut atteindre 27 ans avec un différé, par exemple pour un achat sur plan. | Même décision, art. 1 | Même PDF | 2026-12-19 |
-| Un prêt relais ne compte pas s'il finance au plus 80 % de la valeur nette du bien vendu. | Décision D-HCSF-2023-6, art. 1 | [PDF signé](https://www.economie.gouv.fr/files/files/directions_services/hcsf/Decision_D-HCSF-2023-6%20-%20ECOT2333556S_2023-12-18.pdf) | 2026-12-19 |
-| Une banque peut déroger à ces critères pour 20 % de sa production trimestrielle. | Décisions D-HCSF-2021-7 et D-HCSF-2023-2 | [Page du HCSF](https://www.economie.gouv.fr/hcsf/mesures/mesure-relative-loctroi-de-credits-immobiliers) | 2026-12-19 |
+| Règle                                                                                                                  | Référence                                | Source lue                                                                                                                              | Vérifié le |
+| ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| Le taux d'endettement ne dépasse pas 35 %. Il compte le nouveau prêt et tous les crédits en cours, assurance comprise. | Décision D-HCSF-2021-7, art. 1 et 4      | [PDF signé](https://www.economie.gouv.fr/files/files/directions_services/hcsf/D-HCSF-2021-7%20sign%C3%A9e.pdf)                          | 2026-12-19 |
+| Le revenu est le revenu net avant impôt, sans les revenus exceptionnels. La banque applique une décote aux loyers.     | Même décision, art. 4                    | Même PDF                                                                                                                                | 2026-12-19 |
+| Le HCSF retient l'année où les charges d'emprunt sont les plus élevées.                                                | Même décision, art. 4                    | Même PDF                                                                                                                                | 2026-12-19 |
+| La durée ne dépasse pas 25 ans. Elle peut atteindre 27 ans avec un différé, par exemple pour un achat sur plan.        | Même décision, art. 1                    | Même PDF                                                                                                                                | 2026-12-19 |
+| Un prêt relais ne compte pas s'il finance au plus 80 % de la valeur nette du bien vendu.                               | Décision D-HCSF-2023-6, art. 1           | [PDF signé](https://www.economie.gouv.fr/files/files/directions_services/hcsf/Decision_D-HCSF-2023-6%20-%20ECOT2333556S_2023-12-18.pdf) | 2026-12-19 |
+| Une banque peut déroger à ces critères pour 20 % de sa production trimestrielle.                                       | Décisions D-HCSF-2021-7 et D-HCSF-2023-2 | [Page du HCSF](https://www.economie.gouv.fr/hcsf/mesures/mesure-relative-loctroi-de-credits-immobiliers)                                | 2026-12-19 |
 
 Choix du simulateur : il retient le mois le plus élevé, pas l'année. Il n'applique ni le différé, ni les dérogations.
 
 ## TAEG
 
-| Règle | Référence | Source lue | Vérifié le |
-| --- | --- | --- | --- |
-| Le TAEG est un taux actuariel annuel, en intérêts composés. Un mois normalisé vaut 1/12 d'année. | Code de la consommation, R314-3 et son annexe | [codes.droit.org](https://codes.droit.org/) | 2026-12-19 |
-| Le TAEG comprend les frais nécessaires pour obtenir le crédit : dossier, assurance et garantie obligatoires, courtier, compte bancaire, évaluation du bien. | Code de la consommation, L314-1 et R314-4 | codes.droit.org | 2026-12-19 |
-| Le TAEG ne comprend pas les frais de l'achat : taxes de l'achat et frais de notaire. | Code de la consommation, R314-5 | codes.droit.org | 2026-12-19 |
+| Règle                                                                                                                                                       | Référence                                     | Source lue                                  | Vérifié le |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------- | ---------- |
+| Le TAEG est un taux actuariel annuel, en intérêts composés. Un mois normalisé vaut 1/12 d'année.                                                            | Code de la consommation, R314-3 et son annexe | [codes.droit.org](https://codes.droit.org/) | 2026-12-19 |
+| Le TAEG comprend les frais nécessaires pour obtenir le crédit : dossier, assurance et garantie obligatoires, courtier, compte bancaire, évaluation du bien. | Code de la consommation, L314-1 et R314-4     | codes.droit.org                             | 2026-12-19 |
+| Le TAEG ne comprend pas les frais de l'achat : taxes de l'achat et frais de notaire.                                                                        | Code de la consommation, R314-5               | codes.droit.org                             | 2026-12-19 |
 
 Choix du simulateur : il compte dans le TAEG toute l'assurance saisie, même la part que la banque n'exige pas. Il ne compte pas les frais de courtier, de compte bancaire et d'évaluation du bien.
 
 ## Garantie
 
-| Règle | Référence | Source lue | Vérifié le |
-| --- | --- | --- | --- |
+| Règle                                                                                                                            | Référence                                                                         | Source lue      | Vérifié le |
+| -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | --------------- | ---------- |
 | L'hypothèque légale spéciale du prêteur de deniers remplace le privilège de prêteur de deniers (PPD) depuis le 1er janvier 2022. | Code civil, art. 2402, 2°, issu de l'ordonnance n° 2021-1192 du 15 septembre 2021 | codes.droit.org | 2026-12-19 |
 
 ## Site
 
-| Règle | Référence | Source lue | Vérifié le |
-| --- | --- | --- | --- |
-| Un éditeur non professionnel peut rester anonyme. Il indique le nom et l'adresse de l'hébergeur, qui connaît son identité. | Loi n° 2004-575 (LCEN), art. 1-1 | [Texte de la loi SREN au Sénat](https://www.senat.fr/petite-loi-ameli/2023-2024/470.html) | 2026-12-19 |
-| Un intermédiaire de crédit agit contre une rémunération ou un avantage économique. | Code de la consommation, L311-1, 5° | codes.droit.org | 2026-12-19 |
+| Règle                                                                                                                      | Référence                           | Source lue                                                                                | Vérifié le |
+| -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------- | ---------- |
+| Un éditeur non professionnel peut rester anonyme. Il indique le nom et l'adresse de l'hébergeur, qui connaît son identité. | Loi n° 2004-575 (LCEN), art. 1-1    | [Texte de la loi SREN au Sénat](https://www.senat.fr/petite-loi-ameli/2023-2024/470.html) | 2026-12-19 |
+| Un intermédiaire de crédit agit contre une rémunération ou un avantage économique.                                         | Code de la consommation, L311-1, 5° | codes.droit.org                                                                           | 2026-12-19 |
 
 L'affiliation, la publicité pour une banque ou un partenariat peuvent changer le statut du site. Vérifie les règles avant d'en ajouter.
 

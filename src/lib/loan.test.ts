@@ -276,7 +276,9 @@ describe("budget blocker", () => {
     it("reports current loans when they absorb the whole budget", () => {
         const monthlyBudget = calculateMonthlyBudget(2600, 910);
         expect(findBudgetBlocker({ monthlyBudget, currentLoanInstallments: 910, monthlyInsurance: 0 })).toBe("currentLoans");
-        expect(findBudgetBlocker({ monthlyBudget: calculateMonthlyBudget(2600, 1000), currentLoanInstallments: 1000, monthlyInsurance: 0 })).toBe("currentLoans");
+        expect(findBudgetBlocker({ monthlyBudget: calculateMonthlyBudget(2600, 1000), currentLoanInstallments: 1000, monthlyInsurance: 0 })).toBe(
+            "currentLoans"
+        );
     });
 
     it("reports the insurance when it reaches or exceeds the budget", () => {

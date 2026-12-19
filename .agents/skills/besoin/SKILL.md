@@ -30,11 +30,11 @@ Un besoin déjà clair peut demander zéro question.
 
 Choisis la taille la plus petite qui convient. Annonce ton choix en une ligne.
 
-| Taille | Critère | Trace |
-| --- | --- | --- |
-| Petit | Une tranche, aucune règle métier nouvelle | Aucune : le plan reste dans la conversation |
-| Moyen | Règle métier nouvelle, ou plusieurs tranches | Une issue, dont le corps est le plan validé |
-| Grand | Plusieurs parties livrables séparément | Une issue par partie, traitée ensuite par un nouvel appel de `besoin` avec son numéro |
+| Taille | Critère                                      | Trace                                                                                 |
+| ------ | -------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Petit  | Une tranche, aucune règle métier nouvelle    | Aucune : le plan reste dans la conversation                                           |
+| Moyen  | Règle métier nouvelle, ou plusieurs tranches | Une issue, dont le corps est le plan validé                                           |
+| Grand  | Plusieurs parties livrables séparément       | Une issue par partie, traitée ensuite par un nouvel appel de `besoin` avec son numéro |
 
 Ajoute, quelle que soit la taille :
 
