@@ -10,7 +10,7 @@
         "test:run": "vitest run",
         "preview": "vite preview",
         "test:e2e": "playwright test",
-        "lint": "oxlint --report-unused-disable-directives --max-warnings 0",
+        "lint": "oxlint",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "prepare": "husky"
@@ -48,12 +48,9 @@
         "vitest": "^5.1.2"
     },
     "lint-staged": {
-        "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}": [
+        "*": [
             "prettier --write --ignore-unknown",
-            "oxlint --report-unused-disable-directives --max-warnings 0"
-        ],
-        "!(*.{js,jsx,mjs,cjs,ts,tsx,mts,cts})": [
-            "prettier --write --ignore-unknown"
+            "oxlint --no-error-on-unmatched-pattern"
         ]
     }
 }

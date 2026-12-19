@@ -7,7 +7,9 @@
         "perf": "error"
     },
     "options": {
-        "typeAware": true
+        "typeAware": true,
+        "maxWarnings": 0,
+        "reportUnusedDisableDirectives": "error"
     },
     "env": {
         "builtin": true,
