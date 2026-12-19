@@ -27,18 +27,18 @@ const euroFormat = (fractionDigits: number) =>
 const euroWithCents = euroFormat(2);
 const euroWhole = euroFormat(0);
 
+// Floating-point arithmetic can leave 910.3849999999999 for an exact 910.385, which would show one cent less.
+// Six decimals are far below a cent, so only that residue disappears.
+const removeResidue = (value: number): number => Number(value.toFixed(6));
+
 // Amounts that carry cents: monthly installments and the amortization table.
-export const formatCurrency = (value: number): string => euroWithCents.format(value);
+export const formatCurrency = (value: number): string => euroWithCents.format(removeResidue(value));
 
 // Totals: no cents, rounded to the nearest euro.
-export const formatWholeCurrency = (value: number): string => euroWhole.format(value);
-
-// Floating-point arithmetic can leave a value like 10919.999999999998 for an exact 10 920.
-// This tolerance is far below a cent, so it only absorbs that residue.
-const FLOOR_TOLERANCE = 1e-6;
+export const formatWholeCurrency = (value: number): string => euroWhole.format(removeResidue(value));
 
 // Borrowing capacity: the lower euro, so that the displayed amount never exceeds the 35 % limit.
-export const formatFlooredCurrency = (value: number): string => euroWhole.format(Math.floor(value + FLOOR_TOLERANCE));
+export const formatFlooredCurrency = (value: number): string => euroWhole.format(Math.floor(removeResidue(value)));
 
 const rateFormat = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 3 });
 

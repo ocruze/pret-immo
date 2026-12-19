@@ -110,3 +110,19 @@ describe("formatYears", () => {
         expect(formatYears(years)).toBe(text);
     });
 });
+
+describe("floating-point residue on half a cent or half a euro", () => {
+    // 35 % of 2 601.10 € is exactly 910.385 €, but the floating-point product is 910.3849999999999.
+    it("shows the same cents for an amount and the same amount with a residue", () => {
+        expect(formatCurrency(910.3849999999999)).toBe(formatCurrency(910.385));
+        expect(formatCurrency(910.385)).toMatch(/^910,39/);
+    });
+
+    it("shows the same euro for a total and the same total with a residue", () => {
+        expect(formatWholeCurrency(200749.49999999997)).toBe(formatWholeCurrency(200749.5));
+    });
+
+    it("still rounds down an amount that is really below half a cent", () => {
+        expect(formatCurrency(910.3849)).toMatch(/^910,38/);
+    });
+});
