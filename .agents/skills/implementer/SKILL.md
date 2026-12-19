@@ -1,5 +1,5 @@
 ---
-name: tdd
+name: implementer
 description: Implémente un plan validé en TDD, le relit, puis prépare la PR. Lancée seulement par l'utilisateur.
 disable-model-invocation: true
 argument-hint: "[rien pour le plan de la conversation, ou #issue]"
@@ -11,7 +11,7 @@ Le plan est celui de la conversation, ou celui de l'issue donnée (`gh issue vie
 
 Crée une branche depuis `origin/main`, sauf si tu es déjà sur celle du besoin. Si l'arbre Git contient des changements sans rapport, demande d'abord à l'utilisateur quoi en faire.
 
-Les règles de la boucle rouge → vert sont dans [boucle.md](boucle.md).
+Les règles de la boucle rouge → vert sont dans [tdd.md](tdd.md).
 
 - Une seule tranche : code toi-même en suivant ces règles.
 - Plusieurs tranches : lance un sous-agent `developpeur` par tranche, l'un après l'autre (voir « Sous-agents » dans `AGENTS.md`). Donne à chacun le plan complet, sa tranche et les interfaces à tester. Vérifie le diff et les tests avant la tranche suivante.
@@ -24,7 +24,7 @@ Vérifie toi-même les comportements visuels dans le navigateur. Si tu n'as pas 
 
 ## 2. Relire
 
-Suis la skill `revue` avec le plan ou l'issue comme spécification. Corrige les points « Bloquant » et « À corriger », avec la boucle pour un bug.
+Suis la skill `revue` avec le plan ou l'issue comme spécification. Corrige les points « Bloquant » et « À corriger », en TDD pour un bug.
 
 **Fini quand** aucun de ces points ne reste et que les vérifications d'`AGENTS.md` passent.
 

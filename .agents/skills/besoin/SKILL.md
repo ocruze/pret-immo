@@ -59,4 +59,4 @@ Si la taille est grande, arrête-toi ici : donne la liste des issues et la premi
 
 ## 4. Passer la main
 
-Quand la compréhension est commune et le plan validé, propose à l'utilisateur de lancer la skill `tdd`. Ne la lance pas toi-même et ne code pas. Arrête-toi ici.
+Quand la compréhension est commune et le plan validé, propose à l'utilisateur de lancer la skill `implementer`. Ne la lance pas toi-même et ne code pas. Arrête-toi ici.

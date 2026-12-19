@@ -17,8 +17,8 @@ Le simulateur montre ce que les sites publics et les banques ne montrent pas. Ch
 
 ## Workflow
 
-- L'utilisateur lance la skill `besoin` pour discuter d'un besoin, puis la skill `tdd` pour l'implémenter et le relire.
-- Ne lance jamais `tdd` toi-même. Quand la compréhension est commune, propose à l'utilisateur de la lancer.
+- L'utilisateur lance la skill `besoin` pour discuter d'un besoin, puis la skill `implementer` pour le coder en TDD et le relire.
+- Ne commence jamais une implémentation de ta propre initiative. Quand la compréhension est commune, propose à l'utilisateur de lancer `implementer`.
 - Pour une revue seule, suis `.agents/skills/revue/SKILL.md`.
 - Les spécifications sont dans les issues GitHub, les décisions dans `docs/adr/`.
 - **Sous-agents** : les rôles sont dans `.claude/agents/`. Si ton outil ne les connaît pas, donne le fichier du rôle à un sous-agent générique, ou tiens le rôle toi-même.
