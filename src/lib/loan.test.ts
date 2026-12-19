@@ -11,6 +11,31 @@ import {
 } from "./loan";
 
 describe("loan math", () => {
+    const maxMonthlyOutflow = (params: {
+        principal: number;
+        annualLoanRate: number;
+        annualInsuranceRate: number;
+        months: number;
+        insuranceBasis: "initial" | "remaining";
+    }): number => {
+        const { principal, annualLoanRate, annualInsuranceRate, months, insuranceBasis } = params;
+        const installment = calculateMonthlyInstallmentForPrincipal(principal, annualLoanRate, months);
+        const insuranceMonthlyRate = toMonthlyRate(annualInsuranceRate);
+
+        if (insuranceBasis === "initial") {
+            return installment + principal * insuranceMonthlyRate;
+        }
+
+        const monthlyRates = buildMonthlyRatesArray(annualLoanRate, months);
+        const table = buildAmortizationTable(principal, installment, monthlyRates, months);
+
+        let max = 0;
+        for (const row of table) {
+            max = Math.max(max, installment + row.capitalBefore * insuranceMonthlyRate);
+        }
+        return max;
+    };
+
     it("toMonthlyRate converts annual percent to monthly rate", () => {
         expect(toMonthlyRate(12)).toBeCloseTo(0.01, 12);
         expect(toMonthlyRate(0)).toBe(0);
@@ -74,6 +99,38 @@ describe("loan math", () => {
         expect(p2).toBeGreaterThan(p1);
     });
 
+    it("max principal with insurance rate decreases when loan rate increases", () => {
+        const budget = 1200;
+        const months = 25 * 12;
+        const pLowRate = calculateMaxPrincipalWithInsuranceRate(budget, 2, 0.3, months, "initial");
+        const pHighRate = calculateMaxPrincipalWithInsuranceRate(budget, 5, 0.3, months, "initial");
+        expect(pLowRate).toBeGreaterThan(pHighRate);
+    });
+
+    it("max principal respects the monthly budget cap (insurance on initial)", () => {
+        const budget = 1200;
+        const loanRate = 3.8;
+        const insRate = 0.3;
+        const months = 25 * 12;
+        const principal = calculateMaxPrincipalWithInsuranceRate(budget, loanRate, insRate, months, "initial");
+
+        const outflow = maxMonthlyOutflow({ principal, annualLoanRate: loanRate, annualInsuranceRate: insRate, months, insuranceBasis: "initial" });
+        expect(outflow).toBeLessThanOrEqual(budget + 1e-6);
+        expect(outflow / budget).toBeCloseTo(1, 8);
+    });
+
+    it("max principal respects the monthly budget cap (insurance on remaining)", () => {
+        const budget = 1200;
+        const loanRate = 3.8;
+        const insRate = 0.3;
+        const months = 25 * 12;
+        const principal = calculateMaxPrincipalWithInsuranceRate(budget, loanRate, insRate, months, "remaining");
+
+        const outflow = maxMonthlyOutflow({ principal, annualLoanRate: loanRate, annualInsuranceRate: insRate, months, insuranceBasis: "remaining" });
+        expect(outflow).toBeLessThanOrEqual(budget + 1e-6);
+        expect(outflow / budget).toBeCloseTo(1, 8);
+    });
+
     it("insurance basis remaining matches initial under this model (peak month is month 1)", () => {
         const budget = 1200;
         const loanRate = 3.8;
@@ -96,5 +153,37 @@ describe("loan math", () => {
         const actual = calculateMaxPrincipalWithInsuranceRate(budget, 0, 0.3, months, "initial");
 
         expect(actual).toBeCloseTo(expected, 8);
+    });
+
+    it("APR with insurance is higher than APR without insurance", () => {
+        const principal = 200_000;
+        const annualLoanRate = 3.8;
+        const annualInsuranceRate = 0.3;
+        const months = 240;
+
+        const installment = calculateMonthlyInstallmentForPrincipal(principal, annualLoanRate, months);
+        const insurance = principal * toMonthlyRate(annualInsuranceRate);
+
+        const irrNo = calculateIrrMonthly([principal, ...Array.from({ length: months }, () => -installment)]);
+        const irrWith = calculateIrrMonthly([principal, ...Array.from({ length: months }, () => -(installment + insurance))]);
+
+        expect(irrNo).not.toBeNull();
+        expect(irrWith).not.toBeNull();
+
+        const aprNo = Math.pow(1 + irrNo!, 12) - 1;
+        const aprWith = Math.pow(1 + irrWith!, 12) - 1;
+        expect(aprWith).toBeGreaterThan(aprNo);
+    });
+
+    it("IRR of a plain annuity loan matches the monthly nominal rate (approx)", () => {
+        const principal = 150_000;
+        const annualLoanRate = 3.6;
+        const months = 300;
+
+        const installment = calculateMonthlyInstallmentForPrincipal(principal, annualLoanRate, months);
+        const irr = calculateIrrMonthly([principal, ...Array.from({ length: months }, () => -installment)]);
+
+        expect(irr).not.toBeNull();
+        expect(irr!).toBeCloseTo(toMonthlyRate(annualLoanRate), 8);
     });
 });

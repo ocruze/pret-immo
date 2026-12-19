@@ -1,4 +1,3 @@
-import { IconInfoCircle } from "@tabler/icons-react";
 import {
     Accordion,
     Anchor,
@@ -22,9 +21,11 @@ import {
     UnstyledButton,
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
+import { IconInfoCircle } from "@tabler/icons-react";
 import { zod4Resolver } from "mantine-form-zod-resolver";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod/v4";
+
 import {
     buildAmortizationTable,
     buildMonthlyRatesArray,
@@ -327,7 +328,7 @@ export default function LoanCapacity() {
                     Calculer votre capacité d’emprunt
                 </Title>
 
-                <Box w={{ base: "100%", sm: "90%", md: 600 }} px={{ base: "md", sm: 0 }}>
+                <Box w={{ base: "100%", sm: "90%" }} px={{ base: "md", sm: 0 }}>
                     <form onSubmit={form.onSubmit((values) => console.log(values))}>
                         <Flex direction={"column"} gap="1.5rem">
                             <Radio.Group
