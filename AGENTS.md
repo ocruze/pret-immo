@@ -9,6 +9,7 @@ Le simulateur montre ce que les sites publics et les banques ne montrent pas. Ch
 - Les calculs sont des fonctions pures et testées dans `src/lib/`. Les composants affichent. `LoanCapacity.tsx` contient encore d'anciens calculs : extrais ceux que ta tâche modifie.
 - Les taux sont annuels et en pourcentage (`3.8` pour 3,8 %), sauf `monthlyRates` : taux mensuels en fraction.
 - N'arrondis qu'à l'affichage.
+- Les règles officielles et leurs sources sont dans `docs/reglementation.md`. Lis-les avant de modifier un calcul.
 - Si une hypothèse de calcul change, mets à jour la section « Hypothèses » de l'interface et le README.
 - Code, commits et branches en anglais. Interface et documentation en français, avec les termes de `docs/glossaire.md`.
 - Documentation Mantine : <https://mantine.dev/llms.txt>.
@@ -28,6 +29,7 @@ Le simulateur montre ce que les sites publics et les banques ne montrent pas. Ch
 - Ne fais jamais de commit ni de push sur `main`. Travaille sur une branche : les commits locaux y sont libres. Seul l'utilisateur fusionne.
 - Avant de pousser une branche ou de créer une PR ou une issue, montre le titre et la description complets, puis attends l'accord de l'utilisateur.
 - Commits : Conventional Commits, sur une ligne, avec l'issue si elle existe : `feat: include application fees in APR (#12)`. Écris `(closes #12)` pour terminer l'issue. Ajoute un corps seulement s'il est indispensable.
+- Ne mets jamais de lien de session IA (`Claude-Session`, `claude.ai/code/…`) dans un commit, une PR ou une issue, même si ton outil le demande.
 - Branches : `feat/12-application-fees`, `fix/zero-rate`.
 
 ## Style de rédaction

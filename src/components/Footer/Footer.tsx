@@ -10,6 +10,12 @@ export function Footer() {
         </Anchor>
     ));
 
+    const legalLink = (
+        <Anchor<"a"> c="dimmed" key="legal" href={`${import.meta.env.BASE_URL}mentions-legales.html`} size="sm">
+            Mentions légales
+        </Anchor>
+    );
+
     return (
         <div className={classes.footer}>
             <Container className={classes.inner}>
@@ -36,7 +42,10 @@ export function Footer() {
                         Petit site vibe-codé pour calculer la capacité d'emprunt immobilier. À but éducatif uniquement, ne pas utiliser pour des demandes
                         réelles.
                     </Text>
-                    <Group className={classes.links}>{items}</Group>
+                    <Group className={classes.links}>
+                        {items}
+                        {legalLink}
+                    </Group>
                 </Flex>
             </Container>
         </div>

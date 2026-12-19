@@ -2,12 +2,12 @@
 
 Vocabulaire métier du simulateur. Un concept a un seul nom, dans l'interface, les issues et les échanges. L'identifiant est le nom du concept dans le code.
 
-Ce fichier définit les termes. Les règles de calcul sont dans les tests et les issues, les décisions dans `adr/`.
+Ce fichier définit les termes. Les règles de calcul sont dans les tests et les issues, leurs sources officielles dans `reglementation.md`, les décisions dans `adr/`.
 
 ## Budget et mensualité
 
 **Budget mensuel** (`monthlyBudget`) :
-Somme maximale que l'emprunteur paie chaque mois, assurance comprise.
+Somme maximale que l'emprunteur paie chaque mois pour le nouveau prêt, assurance comprise.
 _À éviter_ : mensualité maximale
 
 **Mensualité de crédit** (`installment`) :
@@ -15,7 +15,12 @@ Somme payée chaque mois pour rembourser le capital et les intérêts, sans l'as
 _À éviter_ : mensualité seule, échéance
 
 **Taux d'endettement** (`DEBT_TO_INCOME_RATIO`) :
-Part du revenu mensuel que l'emprunteur consacre au budget mensuel.
+Part du revenu net avant impôt que l'emprunteur consacre à tous ses crédits : budget mensuel et crédits en cours.
+_À éviter_ : taux d'effort, sauf pour citer le HCSF
+
+**Crédits en cours** (`currentLoanInstallments`) :
+Mensualités, assurance comprise, des crédits que l'emprunteur rembourse déjà, quelle que soit leur nature.
+_À éviter_ : charges, qui peuvent inclure un loyer ou une pension
 
 ## Prêt
 
@@ -47,6 +52,10 @@ Capital auquel le taux d'assurance s'applique : capital initial (`initial`) ou c
 Sûreté qui protège la banque si l'emprunteur ne paie plus : caution ou hypothèque.
 _À éviter_ : assurance
 
+**Frais de dossier** (`applicationFee`) :
+Somme que la banque demande pour étudier et mettre en place le prêt.
+_À éviter_ : frais bancaires, frais de notaire
+
 ## Taux et coûts
 
 **Taux nominal** (`interestRate`) :
@@ -56,6 +65,13 @@ _À éviter_ : taux du prêt, TAEG
 **TAEG** (`annualEffectiveRate`) :
 Taux annuel qui exprime le coût complet du prêt : intérêts, assurance et frais.
 
+**TAEG partiel** :
+TAEG calculé alors que l'assurance, les frais de dossier ou les frais de garantie ne sont pas saisis. Le libellé nomme les éléments absents.
+
+**Taux effectif hors assurance** (`annualEffectiveRateWithoutInsurance`) :
+Taux annuel qui exprime le coût des intérêts et des frais, sans l'assurance.
+_À éviter_ : TAEG hors assurance, car le TAEG comprend l'assurance obligatoire
+
 **Coût total** (`totalCost`) :
-Somme des intérêts et de l'assurance sur la durée du prêt. Les frais de garantie sont ajoutés seulement si le libellé le dit.
+Somme des intérêts et de l'assurance sur la durée du prêt. Les frais de dossier et de garantie sont ajoutés seulement si le libellé le dit.
 _À éviter_ : total remboursé, qui contient aussi le capital

@@ -9,6 +9,64 @@ export type AmortizationRow = {
 
 export type InsuranceBasis = "initial" | "remaining";
 
+// HCSF: all loans together may not exceed 35 % of net income (decision D-HCSF-2021-7).
+export const DEBT_TO_INCOME_RATIO = 0.35;
+
+// Floating-point subtraction can leave a tiny residue. Less than half a cent is not a payable amount.
+const HALF_CENT = 0.005;
+
+export const calculateMonthlyBudget = (monthlyIncome: number, currentLoanInstallments: number): number => {
+    const budget = monthlyIncome * DEBT_TO_INCOME_RATIO - currentLoanInstallments;
+    return budget < HALF_CENT ? 0 : budget;
+};
+
+export type InputMode = "income" | "installment";
+
+export type BudgetInputErrors = {
+    monthlyIncome?: string;
+    currentLoanInstallments?: string;
+    monthlyBudget?: string;
+};
+
+// A value of undefined means an empty field.
+export const validateBudgetInputs = (params: {
+    inputMode: InputMode;
+    monthlyIncome: number | undefined;
+    currentLoanInstallments: number | undefined;
+    monthlyBudget: number | undefined;
+}): BudgetInputErrors => {
+    const { inputMode, monthlyIncome, currentLoanInstallments, monthlyBudget } = params;
+    const errors: BudgetInputErrors = {};
+
+    if (inputMode === "income") {
+        if (monthlyIncome === undefined || !(monthlyIncome > 0)) {
+            errors.monthlyIncome = "Le revenu mensuel doit être supérieur à 0";
+        }
+        if (currentLoanInstallments !== undefined && !(currentLoanInstallments >= 0)) {
+            errors.currentLoanInstallments = "Les mensualités des crédits en cours ne peuvent pas être négatives";
+        }
+    } else if (monthlyBudget === undefined || !(monthlyBudget > 0)) {
+        errors.monthlyBudget = "Le budget mensuel doit être supérieur à 0";
+    }
+
+    return errors;
+};
+
+// A value of undefined means an empty field, which counts as no fee.
+export const validateApplicationFee = (applicationFee: number | undefined): string | undefined =>
+    applicationFee !== undefined && !(applicationFee >= 0) ? "Les frais de dossier ne peuvent pas être négatifs" : undefined;
+
+export type BudgetBlocker = "currentLoans" | "insurance";
+
+// Explains why no result can be computed although the inputs are valid.
+export const findBudgetBlocker = (params: { monthlyBudget: number; currentLoanInstallments: number; monthlyInsurance: number }): BudgetBlocker | null => {
+    const { monthlyBudget, currentLoanInstallments, monthlyInsurance } = params;
+
+    if (monthlyBudget <= 0 && currentLoanInstallments > 0) return "currentLoans";
+    if (monthlyBudget > 0 && monthlyInsurance > 0 && monthlyBudget - monthlyInsurance < HALF_CENT) return "insurance";
+    return null;
+};
+
 export const toMonthlyRate = (annualRatePercent: number): number => (annualRatePercent > 0 ? annualRatePercent / 100 / 12 : 0);
 
 export const calculateLoanPrincipalWithSingleRate = (maxInstallment: number, annualRatePercent: number, totalMonths: number): number => {
@@ -161,4 +219,41 @@ export const calculateIrrMonthly = (cashflows: number[]): number | null => {
     }
 
     return (low + high) / 2;
+};
+
+// Annual effective rate as a fraction: (1 + monthly IRR)^12 - 1. The fees are paid at the start and reduce the amount received.
+export const calculateAnnualEffectiveRate = (principal: number, upfrontFees: number, payments: number[]): number | null => {
+    if (principal <= 0 || payments.length === 0 || upfrontFees >= principal) return null;
+
+    const irrMonthly = calculateIrrMonthly([principal - upfrontFees, ...payments.map((payment) => -payment)]);
+    if (irrMonthly === null) return null;
+
+    return Math.pow(1 + irrMonthly, 12) - 1;
+};
+
+// The rate is partial when the user has not entered the insurance or a fee. The label names what is missing.
+export const getAnnualEffectiveRateLabel = (params: { hasInsurance: boolean; hasApplicationFee: boolean; hasGuaranteeFee: boolean }): string => {
+    const { hasInsurance, hasApplicationFee, hasGuaranteeFee } = params;
+
+    if (hasInsurance && hasApplicationFee && hasGuaranteeFee) return "TAEG estimé";
+    if (!hasInsurance && !hasApplicationFee && !hasGuaranteeFee) return "TAEG partiel : assurance et frais non saisis";
+
+    const missingFees =
+        !hasApplicationFee && !hasGuaranteeFee ? "frais de dossier et de garantie" : !hasApplicationFee ? "frais de dossier" : !hasGuaranteeFee ? "frais de garantie" : null;
+    const missing = [hasInsurance ? null : "assurance", missingFees].filter((name) => name !== null);
+
+    return `TAEG partiel : ${missing.join(" et ")} ${missing.length === 1 && !hasInsurance ? "non saisie" : "non saisis"}`;
+};
+
+export const calculateTotalCostWithFees = (params: {
+    totalInterest: number;
+    totalInsurance: number;
+    applicationFee: number;
+    guaranteeFee: number;
+}): number => params.totalInterest + params.totalInsurance + params.applicationFee + params.guaranteeFee;
+
+// A financed guarantee fee is part of the principal, so the repayments already include it.
+export const calculateTotalPaid = (params: { totalRepaid: number; applicationFee: number; guaranteeFee: number; isGuaranteeFinanced: boolean }): number => {
+    const { totalRepaid, applicationFee, guaranteeFee, isGuaranteeFinanced } = params;
+    return totalRepaid + applicationFee + (isGuaranteeFinanced ? 0 : guaranteeFee);
 };
