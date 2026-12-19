@@ -14,6 +14,9 @@ import {
     toMonthlyRate,
     validateApplicationFee,
     validateBudgetInputs,
+    validateGuaranteeFee,
+    validateInsurance,
+    validateInterestRate,
     calculateTotalCostWithFees,
     calculateTotalPaid,
 } from "./loan";
@@ -226,6 +229,16 @@ describe("monthly budget (HCSF 35 % rule)", () => {
     });
 });
 
+describe("reference amounts for an income of 2 600 € over 25 years", () => {
+    it("gives 273 000 € at an entered rate of 0 %", () => {
+        expect(calculateLoanPrincipalWithSingleRate(910, 0, 300)).toBeCloseTo(273000, 2);
+    });
+
+    it("gives 167 941.12 € at 3.8 % with a 0.3 % insurance on the initial capital", () => {
+        expect(calculateMaxPrincipalWithInsuranceRate(910, 3.8, 0.3, 300)).toBeCloseTo(167941.12, 2);
+    });
+});
+
 describe("budget input validation", () => {
     it("accepts a positive income and no current loans in income mode", () => {
         expect(validateBudgetInputs({ inputMode: "income", monthlyIncome: 2600, currentLoanInstallments: undefined, monthlyBudget: undefined })).toEqual({});
@@ -351,6 +364,50 @@ describe("application fee validation", () => {
 
     it("rejects a negative fee", () => {
         expect(validateApplicationFee(-1)).toBeTruthy();
+    });
+});
+
+describe("interest rate validation", () => {
+    it.each([0, 3.8])("accepts %s", (rate) => {
+        expect(validateInterestRate(rate)).toBeUndefined();
+    });
+
+    it.each([undefined, -1])("rejects %s", (rate) => {
+        expect(validateInterestRate(rate)).toBeTruthy();
+    });
+});
+
+describe("insurance input validation", () => {
+    it.each([undefined, 0, 50])("accepts a premium of %s in flat mode, whatever the hidden rate", (premium) => {
+        expect(validateInsurance({ insuranceMode: "flat", insuranceMonthly: premium, insuranceRateAnnual: undefined })).toBeUndefined();
+    });
+
+    it("rejects a negative premium in flat mode", () => {
+        const error = validateInsurance({ insuranceMode: "flat", insuranceMonthly: -50, insuranceRateAnnual: 0.3 });
+        expect(error).toBeTruthy();
+    });
+
+    it.each([0, 0.3])("accepts a rate of %s in rate mode, whatever the hidden premium", (rate) => {
+        expect(validateInsurance({ insuranceMode: "rate", insuranceMonthly: -50, insuranceRateAnnual: rate })).toBeUndefined();
+    });
+
+    it.each([undefined, -0.3])("rejects a rate of %s in rate mode", (rate) => {
+        const error = validateInsurance({ insuranceMode: "rate", insuranceMonthly: 0, insuranceRateAnnual: rate });
+        expect(error).toBeTruthy();
+    });
+});
+
+describe("guarantee fee validation", () => {
+    it.each([undefined, 0, 2000])("accepts %s", (fee) => {
+        expect(validateGuaranteeFee("caution", fee)).toBeUndefined();
+    });
+
+    it("rejects a negative fee", () => {
+        expect(validateGuaranteeFee("mortgage", -1)).toBeTruthy();
+    });
+
+    it("ignores the hidden fee without a guarantee", () => {
+        expect(validateGuaranteeFee("none", -1)).toBeUndefined();
     });
 });
 
