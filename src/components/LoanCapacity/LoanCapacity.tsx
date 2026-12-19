@@ -175,6 +175,7 @@ export default function LoanCapacity() {
 
     const insuranceHelpId = "insurance-help";
     const guaranteeHelpId = "guarantee-help";
+    const durationLabelId = "duration-label";
 
     const form = useForm({
         mode: "controlled",
@@ -361,7 +362,7 @@ export default function LoanCapacity() {
                 </Title>
 
                 <Box w={{ base: "100%", sm: "90%" }} px={{ base: "md", sm: 0 }}>
-                    <form onSubmit={form.onSubmit((values) => console.log(values))}>
+                    <form onSubmit={form.onSubmit(() => {})}>
                         <Flex direction={"column"} gap="1.5rem">
                             <Radio.Group
                                 withAsterisk
@@ -498,7 +499,7 @@ export default function LoanCapacity() {
                                     <Group mt={8}>
                                         <Radio value="none" label="Aucune" description="Pas de frais de garantie modélisés." />
                                         <Radio value="caution" label="Caution" description="Garantie via un organisme de cautionnement." />
-                                        <Radio value="mortgage" label="Hypothèque / PPD" description="Sûreté réelle sur le bien (frais associés)." />
+                                        <Radio value="mortgage" label="Hypothèque" description="Sûreté réelle sur le bien (frais associés)." />
                                     </Group>
                                 </Radio.Group>
 
@@ -523,7 +524,8 @@ export default function LoanCapacity() {
                                             <strong>Caution</strong> : garantie via un organisme ; coût et modalités selon dossier/organisme.
                                         </Text>
                                         <Text size="sm" mt={4}>
-                                            <strong>Hypothèque / PPD</strong> : sûreté réelle sur le bien (frais/inscription, formalités).
+                                            <strong>Hypothèque</strong> : sûreté réelle sur le bien, avec des frais d’inscription. La banque peut utiliser l’hypothèque légale
+                                            spéciale du prêteur de deniers. Elle remplace le privilège de prêteur de deniers (PPD) depuis le 1er janvier 2022.
                                         </Text>
                                         <Text size="sm" mt={4}>
                                             <Anchor
@@ -582,8 +584,11 @@ export default function LoanCapacity() {
                             </Box>
 
                             <Flex direction="column" w="100%">
-                                <InputLabel size="sm">Durée (années)</InputLabel>
+                                <InputLabel id={durationLabelId} size="sm">
+                                    Durée (années)
+                                </InputLabel>
                                 <Slider
+                                    thumbProps={{ "aria-labelledby": durationLabelId }}
                                     restrictToMarks
                                     min={1}
                                     max={25}
