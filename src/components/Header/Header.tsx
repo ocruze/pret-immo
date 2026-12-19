@@ -39,7 +39,7 @@ export function Header() {
                     </Group>
                     <Burger opened={opened} onClick={toggle} hiddenFrom="xs" size="sm" />
                 </Flex>
-                <Collapse in={opened} hiddenFrom="xs">
+                <Collapse expanded={opened} hiddenFrom="xs">
                     <Stack gap={8} mt={12} pb={12}>
                         {items}
                     </Stack>

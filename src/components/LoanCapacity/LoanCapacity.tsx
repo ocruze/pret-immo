@@ -388,7 +388,7 @@ export default function LoanCapacity() {
                                     </Text>
                                 </UnstyledButton>
 
-                                <Collapse in={insuranceHelpOpen} id={insuranceHelpId}>
+                                <Collapse expanded={insuranceHelpOpen} id={insuranceHelpId}>
                                     <Box mt={6}>
                                         <Text size="sm">
                                             <strong>Prime mensuelle</strong> : si vous connaissez un montant en €/mois (devis/contrat).
@@ -464,7 +464,7 @@ export default function LoanCapacity() {
                                     </Text>
                                 </UnstyledButton>
 
-                                <Collapse in={guaranteeHelpOpen} id={guaranteeHelpId}>
+                                <Collapse expanded={guaranteeHelpOpen} id={guaranteeHelpId}>
                                     <Box mt={6}>
                                         <Text size="sm">
                                             <strong>Caution</strong> : garantie via un organisme ; coût et modalités selon dossier/organisme.
