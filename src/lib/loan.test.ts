@@ -17,6 +17,7 @@ import {
     validateGuaranteeFee,
     validateInsurance,
     validateInterestRate,
+    getInterestRateWarning,
     calculateTotalCostWithFees,
     calculateTotalPaid,
 } from "./loan";
@@ -239,6 +240,13 @@ describe("reference amounts for an income of 2 600 € over 25 years", () => {
     });
 });
 
+describe("reference amount for an income of 2 600 € over 22 years", () => {
+    it("gives 162 646.58 € at 3.8 % without insurance", () => {
+        const budget = calculateMonthlyBudget(2600, 0);
+        expect(calculateMaxPrincipalWithInsuranceRate(budget, 3.8, 0, 22 * 12)).toBeCloseTo(162646.58, 2);
+    });
+});
+
 describe("budget input validation", () => {
     it("accepts a positive income and no current loans in income mode", () => {
         expect(validateBudgetInputs({ inputMode: "income", monthlyIncome: 2600, currentLoanInstallments: undefined, monthlyBudget: undefined })).toEqual({});
@@ -368,12 +376,26 @@ describe("application fee validation", () => {
 });
 
 describe("interest rate validation", () => {
-    it.each([0, 3.8])("accepts %s", (rate) => {
+    it.each([0, 3.8, 100])("accepts %s", (rate) => {
         expect(validateInterestRate(rate)).toBeUndefined();
     });
 
-    it.each([undefined, -1])("rejects %s", (rate) => {
+    it.each([undefined, -1, 100.01, 380])("rejects %s", (rate) => {
         expect(validateInterestRate(rate)).toBeTruthy();
+    });
+
+    it("explains that a rate above 100 % is not accepted", () => {
+        expect(validateInterestRate(100.01)).toBe("Le taux d’intérêt ne peut pas dépasser 100 %");
+    });
+});
+
+describe("interest rate warning", () => {
+    it.each([undefined, 0, 3.8, 10, 100.01, -1])("shows no warning for %s", (rate) => {
+        expect(getInterestRateWarning(rate)).toBeUndefined();
+    });
+
+    it.each([10.01, 50, 100])("warns for %s", (rate) => {
+        expect(getInterestRateWarning(rate)).toBe("Ce taux est très élevé. Vérifiez votre saisie.");
     });
 });
 

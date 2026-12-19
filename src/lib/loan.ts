@@ -56,11 +56,24 @@ export const validateBudgetInputs = (params: {
 export const validateApplicationFee = (applicationFee: number | undefined): string | undefined =>
     applicationFee !== undefined && !(applicationFee >= 0) ? "Les frais de dossier ne peuvent pas être négatifs" : undefined;
 
+// Above 100 %, the amortization table is wrong: at 380 % over 25 years, the capital is never repaid.
+const MAX_INTEREST_RATE = 100;
+
+// Above this rate, the input is valid but probably a typing mistake.
+const HIGH_INTEREST_RATE = 10;
+
 // A value of undefined means an empty field. A rate of 0 % must be entered explicitly.
 export const validateInterestRate = (interestRate: number | undefined): string | undefined => {
     if (interestRate === undefined) return "Veuillez saisir le taux d’intérêt";
-    return interestRate >= 0 ? undefined : "Le taux d’intérêt ne peut pas être négatif";
+    if (!(interestRate >= 0)) return "Le taux d’intérêt ne peut pas être négatif";
+    return interestRate > MAX_INTEREST_RATE ? "Le taux d’intérêt ne peut pas dépasser 100 %" : undefined;
 };
+
+// Non-blocking. A rate with an error shows the error only.
+export const getInterestRateWarning = (interestRate: number | undefined): string | undefined =>
+    interestRate !== undefined && validateInterestRate(interestRate) === undefined && interestRate > HIGH_INTEREST_RATE
+        ? "Ce taux est très élevé. Vérifiez votre saisie."
+        : undefined;
 
 export type InsuranceMode = "flat" | "rate";
 
