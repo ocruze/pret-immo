@@ -13,19 +13,20 @@ on:
 permissions:
     contents: read
 
-# Deploy in the order of the merges: a new deployment waits for the running one
+# A new deployment waits for the previous ones and never cancels them
 concurrency:
     group: "pages"
     cancel-in-progress: false
+    queue: max
 
 jobs:
+    # Builds, tests and uploads the site
     ci:
         uses: ./.github/workflows/ci.yml
 
     deploy:
         needs: ci
         permissions:
-            contents: read
             pages: write
             id-token: write
         environment:
@@ -33,24 +34,8 @@ jobs:
             url: ${{ steps.deployment.outputs.page_url }}
         runs-on: ubuntu-latest
         steps:
-            - name: Checkout
-              uses: actions/checkout@v5
-            - name: Set up Node
-              uses: actions/setup-node@v6
-              with:
-                  node-version-file: .nvmrc
-                  cache: "npm"
-            - name: Install dependencies
-              run: npm ci
-            - name: Build
-              run: npm run build
             - name: Setup Pages
               uses: actions/configure-pages@v5
-            - name: Upload artifact
-              uses: actions/upload-pages-artifact@v4
-              with:
-                  # Upload dist folder
-                  path: "./dist"
             - name: Deploy to GitHub Pages
               id: deployment
               uses: actions/deploy-pages@v4
