@@ -118,7 +118,7 @@ export default function LoanCapacity() {
 
     const { values, setFieldValue } = form;
 
-    // Parse numeric values explicitly since TextInput/Slider can still store strings in form state.
+    // Parse numeric values explicitly since NumberInput can still store strings in form state.
     const inputMode = values.inputMode;
     const applicationFee = Number(values.applicationFee) || 0;
     const insuranceMode = values.insuranceMode;
@@ -129,7 +129,7 @@ export default function LoanCapacity() {
     const guaranteeFee = Number(values.guaranteeFee) || 0;
     const guaranteePayment = values.guaranteePayment;
     const interestRate = Number(values.interestRate) || 0;
-    const durationYears = Number(values.durationYears) || 0;
+    const durationYears = values.durationYears;
 
     // The budget is derived from the live inputs. An invalid input shows an error and no result.
     const budgetErrors = validateBudgetInputs({
@@ -296,10 +296,9 @@ export default function LoanCapacity() {
     // One short message for screen readers, always mounted so that every change is announced.
     const getResultStatus = (): string => {
         if (hasInputErrors) return ERROR_TITLE;
-        if (blockerMessage !== null) return `${BLOCKED_TITLE}. ${blockerMessage}`;
-        if (maxLoanPrincipal <= 0) return "";
-        const capacityStatus = `Capacité d’emprunt : ${formatFlooredCurrency(maxLoanPrincipal)}`;
-        return interestRateWarning === undefined ? capacityStatus : `${capacityStatus}. ${interestRateWarning}`;
+        const warning = interestRateWarning === undefined ? "" : ` ${interestRateWarning}`;
+        if (blockerMessage !== null) return `${BLOCKED_TITLE}. ${blockerMessage}${warning}`;
+        return maxLoanPrincipal > 0 ? `Capacité d’emprunt : ${formatFlooredCurrency(maxLoanPrincipal)}.${warning}` : "";
     };
     const resultStatus = getResultStatus();
 
@@ -557,6 +556,8 @@ export default function LoanCapacity() {
                                 <FrenchNumberInput
                                     withAsterisk
                                     label={FIELD_LABELS.interestRate}
+                                    // The warning is in the description. Below the input, it does not move the input when it appears.
+                                    inputWrapperOrder={["label", "input", "description", "error"]}
                                     description={
                                         <>
                                             <Text component="span" style={{ display: "block" }} size="sm" c="dimmed">
@@ -584,22 +585,23 @@ export default function LoanCapacity() {
 
                 <VisuallyHidden role="status">{resultStatus}</VisuallyHidden>
 
-                {hasInputErrors && (
+                {(hasInputErrors || blockerMessage !== null) && (
                     <Box w={{ base: "100%", sm: "90%" }} px={{ base: "md", sm: 0 }}>
-                        <Alert color="red" title={ERROR_TITLE} role="group" styles={{ title: { color: "var(--mantine-color-black)" } }}>
-                            <List>
-                                {errorFieldLabels.map((label) => (
-                                    <List.Item key={label}>{label}</List.Item>
-                                ))}
-                            </List>
-                        </Alert>
-                    </Box>
-                )}
-
-                {blockerMessage !== null && (
-                    <Box w={{ base: "100%", sm: "90%" }} px={{ base: "md", sm: 0 }}>
-                        <Alert color="orange" title={BLOCKED_TITLE} role="group" styles={{ title: { color: "var(--mantine-color-black)" } }}>
-                            {blockerMessage}
+                        <Alert
+                            color={hasInputErrors ? "red" : "orange"}
+                            title={hasInputErrors ? ERROR_TITLE : BLOCKED_TITLE}
+                            role="group"
+                            styles={{ title: { color: "var(--mantine-color-black)" } }}
+                        >
+                            {hasInputErrors ? (
+                                <List>
+                                    {errorFieldLabels.map((label) => (
+                                        <List.Item key={label}>{label}</List.Item>
+                                    ))}
+                                </List>
+                            ) : (
+                                blockerMessage
+                            )}
                         </Alert>
                     </Box>
                 )}
@@ -865,7 +867,9 @@ export default function LoanCapacity() {
                                             restant dû. TAEG estimé via un calcul d’IRR sur des flux mensuels, avec les frais de dossier et de garantie
                                             modélisés comme payés au départ. Les frais de notaire de l’achat ne sont pas dans le TAEG. Le TAEG
                                             compte toute l’assurance saisie, même la part que la banque n’exige pas. Il ne compte pas les frais de
-                                            courtier, de compte bancaire et d’évaluation du bien. La capacité d’emprunt est affichée à l’euro inférieur, pour ne jamais dépasser le budget mensuel.
+                                            courtier, de compte bancaire et d’évaluation du bien. La capacité
+                                            d’emprunt et le montant net disponible sont affichés à l’euro inférieur, pour ne jamais dépasser le budget
+                                            mensuel. Les totaux sont arrondis à l’euro : un écart de 1 € entre deux totaux est possible.
                                         </Text>
                                     </Accordion.Panel>
                                 </Accordion.Item>

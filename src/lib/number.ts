@@ -1,31 +1,19 @@
-// Reads the first number in a text typed or pasted by a French user. Returns undefined when there is none.
+// Reads the first number in a pasted text. Returns undefined when there is none.
 // A sign is kept, so that the validation can show a "negative" error.
 export const parseFrenchNumber = (text: string): number | undefined => {
-    // Intl uses no-break spaces (U+00A0, U+202F) as thousands separators. \s matches them.
-    const match = /([-\u2212])?\s*([.,]?\d[\d\s.,]*)/.exec(text);
+    // A space belongs to the number only before a group of three digits. Spreadsheet cells are separated by a tab or a line break.
+    const match = /([-\u2212])?\s*([.,]?\d(?:[\d.,]|(?<=\d)[ \u00A0\u2009\u202F](?=\d{3}(?!\d)))*)/.exec(text);
     if (!match) return undefined;
 
-    const sign = match[1] ? -1 : 1;
-    const digits = match[2].replace(/\s/g, "");
-    const dots = digits.split(".").length - 1;
-    const commas = digits.split(",").length - 1;
+    // A separator at the end is the punctuation of the sentence.
+    const digits = match[2].replace(/[^\d.,]/g, "").replace(/[.,]+$/, "");
+    // The last separator is the decimal one, unless it is repeated (thousands).
+    const last = Math.max(digits.lastIndexOf("."), digits.lastIndexOf(","));
+    const hasDecimals = last >= 0 && digits.indexOf(digits[last]) === last;
+    const whole = (hasDecimals ? digits.slice(0, last) : digits).replace(/[.,]/g, "");
+    const decimals = hasDecimals ? digits.slice(last + 1) : "";
 
-    let normalized: string;
-    if (dots > 0 && commas > 0) {
-        // Both separators: the last one is the decimal separator.
-        const decimal = digits.lastIndexOf(".") > digits.lastIndexOf(",") ? "." : ",";
-        const thousands = decimal === "." ? "," : ".";
-        normalized = digits.split(thousands).join("").replace(decimal, ".");
-    } else if (dots + commas > 1) {
-        // The same separator repeated: thousands separator.
-        normalized = digits.replace(/[.,]/g, "");
-    } else {
-        // A single separator: decimal separator.
-        normalized = digits.replace(",", ".");
-    }
-
-    const value = Number(normalized.replace(/[.]$/, ""));
-    return Number.isNaN(value) ? undefined : sign * value;
+    return (match[1] ? -1 : 1) * Number(`${whole}.${decimals}`);
 };
 
 const euroFormat = (fractionDigits: number) =>

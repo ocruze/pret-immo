@@ -4,6 +4,20 @@ import { formatCurrency, formatFlooredCurrency, formatRate, formatWholeCurrency,
 
 describe("parseFrenchNumber", () => {
     it.each([
+        ["3,8.", 3.8],
+        ["3,8, hors assurance", 3.8],
+        ["3,8, 250 € de frais", 3.8],
+        ["2 600,50.", 2600.5],
+        ["1.000,50.", 1000.5],
+    ])("ignores the punctuation after the number in %j", (text, expected) => {
+        expect(parseFrenchNumber(text)).toBe(expected);
+    });
+
+    it.each(["2600\t300", "2600\n300", "2600 30"])("reads only the first number of %j", (text) => {
+        expect(parseFrenchNumber(text)).toBe(2600);
+    });
+
+    it.each([
         ["3,45", 3.45],
         ["3.45", 3.45],
         ["2 600,50", 2600.5],
