@@ -13,7 +13,7 @@ Le simulateur montre ce que les sites publics et les banques ne montrent pas. Ch
 - Si une hypothèse de calcul change, mets à jour la section « Hypothèses » de l'interface et le README.
 - Code, commits et branches en anglais. Interface et documentation en français, avec les termes de `docs/glossaire.md`.
 - Documentation Mantine : <https://mantine.dev/llms.txt>.
-- Avant de finir, lance `npm run test:run`, `npm run lint`, `npm run format:check` et `npm run build`.
+- Avant de finir, lance `npm run test:run`, `npm run lint`, `npm run format:check`, `npm run build` et `npm run test:e2e`.
 - L'utilisateur lance le serveur de dev : <http://localhost:5173/pret-immo/>. S'il ne répond pas, demande-lui.
 
 ## Workflow
