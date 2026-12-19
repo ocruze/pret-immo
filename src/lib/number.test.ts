@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+
+import { formatCurrency, formatFlooredCurrency, formatRate, formatWholeCurrency, parseFrenchNumber } from "./number";
+
+describe("parseFrenchNumber", () => {
+    it.each([
+        ["3,45", 3.45],
+        ["3.45", 3.45],
+        ["2 600,50", 2600.5],
+        ["1000.5", 1000.5],
+        ["1.000,50", 1000.5],
+        ["1,000.50", 1000.5],
+        ["2\u00A0600,50\u202F€", 2600.5],
+        ["3,8\u00A0%", 3.8],
+        ["3,8 %", 3.8],
+        ["22", 22],
+        ["-5", -5],
+        ["\u22125", -5],
+    ])("reads %j as %s", (text, expected) => {
+        expect(parseFrenchNumber(text)).toBe(expected);
+    });
+
+    it("reads a single separator as a decimal separator", () => {
+        expect(parseFrenchNumber("1.000")).toBe(1);
+        expect(parseFrenchNumber("1,000")).toBe(1);
+    });
+
+    it("reads a repeated separator as a thousands separator", () => {
+        expect(parseFrenchNumber("1.000.000")).toBe(1000000);
+        expect(parseFrenchNumber("1,000,000")).toBe(1000000);
+    });
+
+    it.each(["abc", "", " ", "€", ","])("returns undefined for %j", (text) => {
+        expect(parseFrenchNumber(text)).toBeUndefined();
+    });
+});
+
+// Intl separates thousands with U+202F (narrow no-break space) and the unit with U+00A0 (no-break space).
+const NNBSP = "\u202F";
+const NBSP = "\u00A0";
+
+describe("formatCurrency", () => {
+    it("shows euros with two decimals", () => {
+        expect(formatCurrency(1234.5)).toBe(`1${NNBSP}234,50${NBSP}\u20AC`);
+        expect(formatCurrency(0)).toBe(`0,00${NBSP}\u20AC`);
+    });
+});
+
+describe("formatWholeCurrency", () => {
+    it("rounds to the nearest euro", () => {
+        expect(formatWholeCurrency(162646.58)).toBe(`162${NNBSP}647${NBSP}\u20AC`);
+        expect(formatWholeCurrency(1234.4)).toBe(`1${NNBSP}234${NBSP}\u20AC`);
+    });
+});
+
+describe("formatFlooredCurrency", () => {
+    it.each([
+        [124707.84, "124 707"],
+        [162646.58, "162 646"],
+        [0, "0"],
+    ])("floors %s to the lower euro", (value, digits) => {
+        expect(formatFlooredCurrency(value)).toBe(`${digits.replace(" ", NNBSP)}${NBSP}\u20AC`);
+    });
+
+    it("ignores a floating-point residue below the exact euro", () => {
+        // 2600 * 0.35 * 12 is 10919.999999999998 in floating point, but is exactly 10 920.
+        expect(2600 * 0.35 * 12).toBeLessThan(10920);
+        expect(formatFlooredCurrency(2600 * 0.35 * 12)).toBe(`10${NNBSP}920${NBSP}\u20AC`);
+    });
+
+    it("still floors a real fraction just under the euro", () => {
+        expect(formatFlooredCurrency(10919.99)).toBe(`10${NNBSP}919${NBSP}\u20AC`);
+    });
+});
+
+describe("formatRate", () => {
+    it.each([
+        [3.8, "3,8"],
+        [3, "3"],
+        [0, "0"],
+        [3.125, "3,125"],
+        [3.1256, "3,126"],
+        [100, "100"],
+    ])("shows %s as a percentage", (value, text) => {
+        expect(formatRate(value)).toBe(`${text}${NBSP}%`);
+    });
+});
