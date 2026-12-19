@@ -281,18 +281,20 @@ export const getAnnualEffectiveRateLabel = (params: { hasInsurance: boolean; has
     if (!hasInsurance && !hasApplicationFee && !hasGuaranteeFee) return "TAEG partiel : assurance et frais non saisis";
 
     const missingFees =
-        !hasApplicationFee && !hasGuaranteeFee ? "frais de dossier et de garantie" : !hasApplicationFee ? "frais de dossier" : !hasGuaranteeFee ? "frais de garantie" : null;
+        !hasApplicationFee && !hasGuaranteeFee
+            ? "frais de dossier et de garantie"
+            : !hasApplicationFee
+              ? "frais de dossier"
+              : !hasGuaranteeFee
+                ? "frais de garantie"
+                : null;
     const missing = [hasInsurance ? null : "assurance", missingFees].filter((name) => name !== null);
 
     return `TAEG partiel : ${missing.join(" et ")} ${missing.length === 1 && !hasInsurance ? "non saisie" : "non saisis"}`;
 };
 
-export const calculateTotalCostWithFees = (params: {
-    totalInterest: number;
-    totalInsurance: number;
-    applicationFee: number;
-    guaranteeFee: number;
-}): number => params.totalInterest + params.totalInsurance + params.applicationFee + params.guaranteeFee;
+export const calculateTotalCostWithFees = (params: { totalInterest: number; totalInsurance: number; applicationFee: number; guaranteeFee: number }): number =>
+    params.totalInterest + params.totalInsurance + params.applicationFee + params.guaranteeFee;
 
 // A financed guarantee fee is part of the principal, so the repayments already include it.
 export const calculateTotalPaid = (params: { totalRepaid: number; applicationFee: number; guaranteeFee: number; isGuaranteeFinanced: boolean }): number => {

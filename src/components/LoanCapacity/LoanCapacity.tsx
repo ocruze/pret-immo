@@ -470,8 +470,9 @@ export default function LoanCapacity() {
                                             <strong>Caution</strong> : garantie via un organisme ; coût et modalités selon dossier/organisme.
                                         </Text>
                                         <Text size="sm" mt={4}>
-                                            <strong>Hypothèque</strong> : sûreté réelle sur le bien, avec des frais d’inscription. La banque peut utiliser l’hypothèque légale
-                                            spéciale du prêteur de deniers. Elle remplace le privilège de prêteur de deniers (PPD) depuis le 1er janvier 2022.
+                                            <strong>Hypothèque</strong> : sûreté réelle sur le bien, avec des frais d’inscription. La banque peut utiliser
+                                            l’hypothèque légale spéciale du prêteur de deniers. Elle remplace le privilège de prêteur de deniers (PPD) depuis le
+                                            1er janvier 2022.
                                         </Text>
                                         <Text size="sm" mt={4}>
                                             <Anchor
@@ -860,16 +861,16 @@ export default function LoanCapacity() {
                                     </Accordion.Control>
                                     <Accordion.Panel>
                                         <Text size="sm" c="dimmed">
-                                            Budget mensuel : 35 % du revenu net avant impôt, moins les mensualités des crédits en cours (règle du Haut
-                                            Conseil de stabilité financière, HCSF, assurance comprise). Mensualités constantes, taux nominal annuel converti en taux mensuel par division par 12,
-                                            budget mensuel traité comme un plafond (mensualité crédit + assurance). L’application retient le mois le plus
-                                            élevé, le HCSF l’année la plus élevée. Le résultat est un peu plus prudent si l’assurance porte sur le capital
-                                            restant dû. TAEG estimé via un calcul d’IRR sur des flux mensuels, avec les frais de dossier et de garantie
-                                            modélisés comme payés au départ. Les frais de notaire de l’achat ne sont pas dans le TAEG. Le TAEG
-                                            compte toute l’assurance saisie, même la part que la banque n’exige pas. Il ne compte pas les frais de
-                                            courtier, de compte bancaire et d’évaluation du bien. La capacité
-                                            d’emprunt et le montant net disponible sont affichés à l’euro inférieur, pour ne jamais dépasser le budget
-                                            mensuel. Les totaux sont arrondis à l’euro : un écart de 1 € entre deux totaux est possible.
+                                            Budget mensuel : 35 % du revenu net avant impôt, moins les mensualités des crédits en cours (règle du Haut Conseil
+                                            de stabilité financière, HCSF, assurance comprise). Mensualités constantes, taux nominal annuel converti en taux
+                                            mensuel par division par 12, budget mensuel traité comme un plafond (mensualité crédit + assurance). L’application
+                                            retient le mois le plus élevé, le HCSF l’année la plus élevée. Le résultat est un peu plus prudent si l’assurance
+                                            porte sur le capital restant dû. TAEG estimé via un calcul d’IRR sur des flux mensuels, avec les frais de dossier et
+                                            de garantie modélisés comme payés au départ. Les frais de notaire de l’achat ne sont pas dans le TAEG. Le TAEG
+                                            compte toute l’assurance saisie, même la part que la banque n’exige pas. Il ne compte pas les frais de courtier, de
+                                            compte bancaire et d’évaluation du bien. La capacité d’emprunt et le montant net disponible sont affichés à l’euro
+                                            inférieur, pour ne jamais dépasser le budget mensuel. Les totaux sont arrondis à l’euro : un écart de 1 € entre deux
+                                            totaux est possible.
                                         </Text>
                                     </Accordion.Panel>
                                 </Accordion.Item>
