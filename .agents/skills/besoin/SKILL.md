@@ -1,13 +1,13 @@
 ---
 name: besoin
-description: Point d'entrée d'un nouveau besoin. Discussion, plan, implémentation en TDD, revue.
+description: Point d'entrée d'un nouveau besoin. Discussion, choix des traces, plan validé.
 disable-model-invocation: true
 argument-hint: "[besoin en une phrase, ou #issue]"
 ---
 
 Le besoin est le texte qui accompagne l'appel de cette skill. Sans texte, demande-le.
 
-Si le besoin est un numéro d'issue, lis-la avec `gh issue view <n> --json title,body,comments`. Si l'utilisateur confirme que le plan de l'issue est validé, reprends à l'étape 4. Sinon, commence à l'étape 1.
+Si le besoin est un numéro d'issue, lis-la avec `gh issue view <n> --json title,body,comments`. Si l'utilisateur confirme que le plan de l'issue est validé, passe à l'étape 4. Sinon, commence à l'étape 1.
 
 ## 1. Comprendre
 
@@ -57,25 +57,6 @@ Si la taille est moyenne ou grande, ou si le plan touche une formule, lance un s
 
 Si la taille est grande, arrête-toi ici : donne la liste des issues et la première à traiter.
 
-## 4. Implémenter
+## 4. Passer la main
 
-Crée une branche depuis `origin/main`. Si l'arbre Git contient déjà des changements sans rapport, demande d'abord à l'utilisateur quoi en faire.
-
-- Petit : code toi-même avec la skill `tdd`.
-- Moyen : lance un sous-agent `developpeur` par tranche, l'un après l'autre. Donne à chacun le plan complet, sa tranche et les interfaces à tester. Vérifie le diff et les tests avant la tranche suivante.
-
-Si un fait contredit le plan, arrête et reviens vers l'utilisateur.
-
-Vérifie toi-même les comportements visuels dans le navigateur. Si tu n'as pas de navigateur, demande à l'utilisateur de regarder.
-
-**Fini quand** chaque comportement du plan a un test qui passe ou une vérification visuelle.
-
-## 5. Relire
-
-Suis la skill `revue` avec le plan ou l'issue comme spécification. Corrige les points « Bloquant » et « À corriger », en TDD pour un bug.
-
-**Fini quand** aucun de ces points ne reste et que les vérifications d'`AGENTS.md` passent.
-
-## 6. Conclure
-
-Résume : ce qui change, ce qui reste ouvert, ce que tu n'as pas vérifié. Fais le commit local. Montre le titre et la description de la PR, puis attends l'accord de l'utilisateur avant de pousser et de la créer. Si le changement crée un écran ou refait un formulaire, propose un audit complet avec la skill `rgaa`, si elle est installée.
+Quand la compréhension est commune et le plan validé, propose à l'utilisateur de lancer la skill `tdd`. Ne la lance pas toi-même et ne code pas. Arrête-toi ici.

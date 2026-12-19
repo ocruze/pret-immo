@@ -1,33 +1,35 @@
 ---
 name: tdd
-description: Boucle TDD rouge → vert. À utiliser pour écrire ou modifier du code de production, ou corriger un bug.
+description: Implémente un plan validé en TDD, le relit, puis prépare la PR. Lancée seulement par l'utilisateur.
+disable-model-invocation: true
+argument-hint: "[rien pour le plan de la conversation, ou #issue]"
 ---
 
-Travaille par **tranches verticales** : un test, le code minimal, puis le test suivant.
+Le plan est celui de la conversation, ou celui de l'issue donnée (`gh issue view <n> --json title,body,comments`). Sans plan clair, propose la skill `besoin` et arrête-toi.
 
-1. **Rouge.** Écris un seul test sur l'interface publique. Lance-le. Il doit échouer pour la raison attendue, pas à cause d'une erreur d'import ou de syntaxe.
-2. **Vert.** Écris le code minimal qui fait passer le test. Lance toute la suite.
-3. Recommence avec le comportement suivant. Garde le remaniement pour la revue.
+## 1. Implémenter
 
-Pour un bug, le premier test reproduit le bug. Avant de corriger, cherche tous les appelants de la fonction : corrige la cause une fois, au bon endroit.
+Crée une branche depuis `origin/main`, sauf si tu es déjà sur celle du besoin. Si l'arbre Git contient des changements sans rapport, demande d'abord à l'utilisateur quoi en faire.
 
-## Un bon test
+Les règles de la boucle rouge → vert sont dans [boucle.md](boucle.md).
 
-- Il décrit un comportement visible, pas une structure interne. Il survit à un remaniement.
-- **Sa valeur attendue vient d'une source indépendante** : exemple chiffré du plan, simulateur officiel, calcul à la main. Un test qui recopie la formule du code ne prouve rien.
-- À défaut de valeur connue, il vérifie une propriété : somme des amortissements égale au capital, budget jamais dépassé, résultat croissant avec le budget.
-- Il couvre les limites utiles : taux à 0 %, durée minimale et maximale, assurance plus élevée que le budget.
-- Il utilise le vrai code. Une fonction pure n'a pas besoin de mock.
+- Une seule tranche : code toi-même en suivant ces règles.
+- Plusieurs tranches : lance un sous-agent `developpeur` par tranche, l'un après l'autre (voir « Sous-agents » dans `AGENTS.md`). Donne à chacun le plan complet, sa tranche et les interfaces à tester. Vérifie le diff et les tests avant la tranche suivante.
 
-## Ce qui se teste ici
+Si un fait contredit le plan, arrête et reviens vers l'utilisateur.
 
-Vitest couvre `src/lib/`. Le dépôt n'a pas de tests de composants. Si un composant contient une logique à tester, extrais-la dans `src/lib/`.
+Vérifie toi-même les comportements visuels dans le navigateur. Si tu n'as pas de navigateur, demande à l'utilisateur de regarder.
 
-## Code minimal
+**Fini quand** chaque comportement du plan a un test qui passe ou une vérification visuelle.
 
-Prends la première option qui suffit :
+## 2. Relire
 
-1. Ne rien écrire.
-2. Réutiliser le code du dépôt.
-3. Utiliser la plateforme ou une dépendance installée.
-4. Écrire le minimum de code nouveau.
+Suis la skill `revue` avec le plan ou l'issue comme spécification. Corrige les points « Bloquant » et « À corriger », avec la boucle pour un bug.
+
+**Fini quand** aucun de ces points ne reste et que les vérifications d'`AGENTS.md` passent.
+
+## 3. Conclure
+
+Résume : ce qui change, ce qui reste ouvert, ce que tu n'as pas vérifié. Fais le commit local. Montre le titre et la description de la PR, puis attends l'accord de l'utilisateur avant de pousser et de la créer.
+
+Si le changement crée un écran ou refait un formulaire, propose un audit complet avec la skill `rgaa`, si elle est installée.
