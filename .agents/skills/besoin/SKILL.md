@@ -24,6 +24,13 @@ Interroge l'utilisateur par tours :
 
 Un besoin déjà clair peut demander zéro question.
 
+Si le besoin crée ou refait un écran, dessine la maquette de cet écran avant le plan :
+
+- Pars de la section « Maquette » de l'issue et de `docs/design-system.md`, s'ils existent.
+- Montre l'écran complet à 320, 768 et 1280 px, avec chaque état qui change l'affichage (résultat, erreur, aucun résultat).
+- Utilise les vrais textes et des montants calculés par `src/lib/`.
+- Quand l'utilisateur a validé la maquette, écris dans l'issue son lien et le nom des planches retenues. L'issue doit suffire sans la maquette : écris-y aussi les décisions.
+
 **Fini quand** aucune décision ouverte ne peut changer le plan.
 
 ## 2. Choisir les traces
