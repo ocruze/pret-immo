@@ -1,0 +1,22 @@
+/* A target of 44 px at least. */
+.link {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 44px;
+}
+
+/* The text and the icons are on the same lines: the last icon follows the last word. */
+.link svg {
+    margin-right: var(--mantine-spacing-sm);
+    vertical-align: -0.2em;
+}
+
+.newTab {
+    white-space: nowrap;
+}
+
+.link .newTab svg {
+    margin-right: 0;
+    margin-left: 6px;
+}

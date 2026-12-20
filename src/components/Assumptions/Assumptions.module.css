@@ -1,0 +1,24 @@
+/* A list of terms and definitions: a line between the points, and a reading width for the text. */
+.list {
+    margin: 0;
+    padding-block: 4px 20px;
+}
+
+.point {
+    padding: 10px 0;
+    border-top: 1px solid var(--mantine-color-gray-3);
+
+    &:first-of-type {
+        border-top: 0;
+    }
+}
+
+.term {
+    font-weight: 600;
+}
+
+.definition {
+    max-width: 46em;
+    margin: 2px 0 0;
+    color: var(--mantine-color-dimmed);
+}

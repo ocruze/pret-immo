@@ -1,0 +1,120 @@
+/* The charts of the panel. They are drawn on the background of the panel, and each part also has its label and its amount in ink. */
+.chart {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mantine-spacing-md);
+    min-width: 0;
+}
+
+.title {
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 1.3;
+}
+
+.note {
+    margin: 0;
+    color: var(--mantine-color-dimmed);
+    font-size: var(--mantine-font-size-sm);
+}
+
+/* The colors of the parts. A forced palette (Windows high contrast) would erase them: they stay, as the parts are also written. */
+.capital {
+    --part-color: var(--pi-chart-capital);
+}
+
+.interest {
+    --part-color: var(--pi-chart-interest);
+}
+
+.insurance {
+    --part-color: var(--pi-chart-insurance);
+}
+
+/* The parts of the bar are 2 px apart: the background of the panel is the separator. */
+.stack {
+    display: flex;
+    gap: 2px;
+    height: 28px;
+}
+
+.segment {
+    flex-basis: 0;
+    flex-shrink: 1;
+    background-color: var(--part-color);
+    forced-color-adjust: none;
+}
+
+.legend {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+}
+
+.legendRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--mantine-spacing-md);
+}
+
+.legendTerm {
+    display: flex;
+    flex: 1 1 6rem;
+    align-items: center;
+    gap: var(--mantine-spacing-sm);
+    min-width: 0;
+
+    &::before {
+        content: "";
+        flex: none;
+        width: 14px;
+        height: 14px;
+        background-color: var(--part-color);
+        forced-color-adjust: none;
+    }
+}
+
+.legendValue {
+    margin: 0 0 0 auto;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.durations {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* The duration can take several lines at a large text size. The amount stays on one line. */
+.duration {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 12px;
+    font-weight: 400;
+
+    &[data-chosen] {
+        font-weight: 700;
+    }
+}
+
+.durationBar {
+    display: block;
+    grid-column: 1 / -1;
+    box-sizing: border-box;
+    height: 16px;
+    border: 2px solid var(--pi-chart-capital);
+    background-color: var(--mantine-color-white);
+    forced-color-adjust: none;
+
+    .duration[data-chosen] & {
+        background-color: var(--pi-chart-capital);
+    }
+}

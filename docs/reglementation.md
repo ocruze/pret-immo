@@ -2,7 +2,7 @@
 
 Règles officielles que le simulateur applique. Les définitions des termes sont dans [glossaire.md](glossaire.md).
 
-Avant de modifier une règle de calcul, relis sa source. Si la source a changé, mets à jour cette page, les tests, la section « Hypothèses » de l'interface et la date « Règles vérifiées en … » du pied de page (`src/components/Footer/Footer.tsx`).
+Avant de modifier une règle de calcul, relis sa source. Si la source a changé, mets à jour cette page, les tests, la section « Comment c'est calculé » de l'interface et la date « Règles vérifiées en … » du pied de page (`src/components/Footer/Footer.tsx`).
 
 Ce document n'est pas un avis juridique.
 

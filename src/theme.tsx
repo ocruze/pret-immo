@@ -1,4 +1,6 @@
-import { Alert, Anchor, createTheme, rem, type CSSVariablesResolver, type MantineColorsTuple } from "@mantine/core";
+import { Accordion, AccordionChevron, Alert, Anchor, createTheme, rem, type CSSVariablesResolver, type MantineColorsTuple } from "@mantine/core";
+
+import accordion from "./components/Accordion/Accordion.module.css";
 
 // The only place where a color is written. Components and CSS files use variables.
 // Roles and rules of use: docs/design-system.md.
@@ -24,7 +26,7 @@ const palette = {
 // Shade 6 is used for filled components and field errors, shade 1 for the background of an alert, shade 9 for its text.
 const tone = (color: string, background: string): MantineColorsTuple => [background, background, background, color, color, color, color, color, color, color];
 
-// Mantine uses gray-2 for disabled fields, gray-3 for frames, separators and tables, gray-4 for fields and radio buttons, gray-6 for secondary text.
+// Mantine uses gray-3 for frames, separators and tables, gray-4 for fields and radio buttons, gray-6 for secondary text.
 const gray: MantineColorsTuple = [
     "#eef4f2",
     palette.softBackground,
@@ -40,6 +42,8 @@ const gray: MantineColorsTuple = [
 
 export const theme = createTheme({
     primaryColor: "action",
+    // Mantine shows an arrow on links and accordions by default.
+    cursorType: "pointer",
     colors: {
         action: tone(palette.action, palette.softBackground),
         gray,
@@ -61,6 +65,11 @@ export const theme = createTheme({
     // Right angles. Radio buttons stay round: Mantine draws them as circles when no radius is set.
     defaultRadius: 0,
     components: {
+        Accordion: Accordion.extend({
+            // The state of the section is in `aria-expanded`: the chevron is a decoration.
+            defaultProps: { chevron: <AccordionChevron aria-hidden="true" /> },
+            classNames: { item: accordion.item, control: accordion.control, label: accordion.label, content: accordion.content },
+        }),
         // A link inside a text is underlined, so that its color is not the only cue.
         Anchor: Anchor.extend({ defaultProps: { underline: "always" } }),
         Alert: Alert.extend({ styles: { root: { borderColor: "currentColor" } } }),
@@ -70,7 +79,7 @@ export const theme = createTheme({
 // Colors that Mantine has no name for. They become CSS variables for components and CSS files.
 export const cssVariablesResolver: CSSVariablesResolver = () => ({
     variables: {
-        // Charts: always on a white background, with a white separator and a label in ink for each part.
+        // Charts: on a white background or on the background of the panel, with a separator of the background color and a label in ink for each part.
         "--pi-chart-capital": "#00897b",
         "--pi-chart-interest": "#b77900",
         "--pi-chart-insurance": "#5a6ad6",

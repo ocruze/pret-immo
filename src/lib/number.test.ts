@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCurrency, formatFlooredCurrency, formatRate, formatWholeCurrency, formatYears, parseFrenchNumber } from "./number";
+import {
+    formatCurrency,
+    formatExactCurrency,
+    formatFlooredCurrency,
+    formatEffectiveRate,
+    formatRate,
+    formatWholeCurrency,
+    formatYears,
+    parseFrenchNumber,
+} from "./number";
 
 describe("parseFrenchNumber", () => {
     it.each([
@@ -87,6 +96,23 @@ describe("formatFlooredCurrency", () => {
     });
 });
 
+describe("formatExactCurrency", () => {
+    it.each([
+        [0, "0"],
+        [500, "500"],
+        [2000, "2 000"],
+        [2000.5, "2 000,50"],
+        [499.99, "499,99"],
+    ])("shows %s without cents only when it has none", (value, text) => {
+        expect(formatExactCurrency(value)).toBe(`${text.replace(" ", NNBSP)}${NBSP}\u20AC`);
+    });
+
+    it("keeps the cents of an amount that is not whole, even with a floating-point residue", () => {
+        expect(formatExactCurrency(0.1 + 0.2)).toBe(`0,30${NBSP}\u20AC`);
+        expect(formatExactCurrency(500.00000000001)).toBe(`500${NBSP}\u20AC`);
+    });
+});
+
 describe("formatRate", () => {
     it.each([
         [3.8, "3,8"],
@@ -97,6 +123,17 @@ describe("formatRate", () => {
         [100, "100"],
     ])("shows %s as a percentage", (value, text) => {
         expect(formatRate(value)).toBe(`${text}${NBSP}%`);
+    });
+});
+
+describe("formatEffectiveRate", () => {
+    it.each([
+        [0.0462, "4,62"],
+        [0.04131, "4,13"],
+        [0.0387, "3,87"],
+        [0, "0,00"],
+    ])("shows the effective rate %s as a percentage with two decimals", (value, text) => {
+        expect(formatEffectiveRate(value)).toBe(`${text}${NBSP}%`);
     });
 });
 

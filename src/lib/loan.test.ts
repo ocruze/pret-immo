@@ -10,6 +10,8 @@ import {
     calculateMonthlyBudget,
     findBudgetBlocker,
     getAnnualEffectiveRateLabel,
+    hasInsurance,
+    doFeesReachPrincipal,
     calculateMonthlyInstallmentForPrincipal,
     toMonthlyRate,
     validateApplicationFee,
@@ -22,6 +24,7 @@ import {
     calculateTotalPaid,
     calculateInsurancePerMonth,
     calculateLoanTotals,
+    calculateCapacityByDuration,
     calculateMaxLoanPrincipal,
     simulateLoan,
     type AmortizationRow,
@@ -703,5 +706,72 @@ describe("loan simulation", () => {
         expect(simulation.netProjectAmount).toBe(0);
         expect(simulation.annualEffectiveRate).toBeNull();
         expect(simulation.annualEffectiveRateWithoutInsurance).toBeNull();
+    });
+});
+
+describe("insurance entered", () => {
+    it.each([
+        [{ mode: "flat", monthlyPremium: 40 }, true],
+        [{ mode: "flat", monthlyPremium: 0 }, false],
+        [{ mode: "rate", annualRate: 0.3, basis: "initial" }, true],
+        [{ mode: "rate", annualRate: 0.3, basis: "remaining" }, true],
+        [{ mode: "rate", annualRate: 0, basis: "initial" }, false],
+        [{ mode: "rate", annualRate: 0, basis: "remaining" }, false],
+    ] as const)("tells for %o that the insurance is entered: %s", (insurance, expected) => {
+        expect(hasInsurance(insurance)).toBe(expected);
+    });
+});
+
+describe("fees that reach the principal", () => {
+    it.each([
+        [1934, 2000, true],
+        [1934, 1934, true],
+        [1934, 1933.99, false],
+        [176064, 500, false],
+    ])("tells for a principal of %d and fees of %d that the fees reach it: %s", (principal, fees, expected) => {
+        expect(doFeesReachPrincipal(principal, fees)).toBe(expected);
+    });
+});
+
+describe("capacity by duration", () => {
+    const noInsurance = { mode: "flat", monthlyPremium: 0 } as const;
+
+    it("gives the capacity over 15, 20 and 25 years, sorted", () => {
+        const capacities = calculateCapacityByDuration({ monthlyBudget: 910, interestRate: 3.8, insurance: noInsurance, durationYears: 25 });
+        expect(capacities.map((capacity) => capacity.years)).toEqual([15, 20, 25]);
+        expect(capacities.map((capacity) => Math.floor(capacity.principal))).toEqual([124707, 152814, 176064]);
+    });
+
+    it("adds the chosen duration at its place", () => {
+        const capacities = calculateCapacityByDuration({ monthlyBudget: 910, interestRate: 3.8, insurance: noInsurance, durationYears: 22 });
+        expect(capacities.map((capacity) => capacity.years)).toEqual([15, 20, 22, 25]);
+        expect(Math.floor(capacities[2].principal)).toBe(162646);
+    });
+
+    it("puts a duration under 15 years first", () => {
+        const capacities = calculateCapacityByDuration({ monthlyBudget: 910, interestRate: 3.8, insurance: noInsurance, durationYears: 10 });
+        expect(capacities.map((capacity) => capacity.years)).toEqual([10, 15, 20, 25]);
+        expect(capacities[0].principal).toBeLessThan(capacities[1].principal);
+    });
+
+    it.each([15, 20, 25])("does not repeat the chosen duration of %d years", (durationYears) => {
+        const capacities = calculateCapacityByDuration({ monthlyBudget: 910, interestRate: 3.8, insurance: noInsurance, durationYears });
+        expect(capacities.map((capacity) => capacity.years)).toEqual([15, 20, 25]);
+    });
+
+    it("includes an insurance given as a rate of the initial capital", () => {
+        // The mockup: 610 € of budget, 3.8 %, insurance of 0.30 % of the initial capital, chosen duration of 22 years.
+        const capacities = calculateCapacityByDuration({
+            monthlyBudget: 610,
+            interestRate: 3.8,
+            insurance: { mode: "rate", annualRate: 0.3, basis: "initial" },
+            durationYears: 22,
+        });
+        expect(capacities.map((capacity) => Math.floor(capacity.principal))).toEqual([80826, 98308, 104363, 112575]);
+    });
+
+    it("gives the same capacity as the capacity for the chosen duration alone", () => {
+        const [capacity] = calculateCapacityByDuration({ monthlyBudget: 910, interestRate: 0, insurance: noInsurance, durationYears: 5 });
+        expect(capacity.principal).toBe(calculateMaxLoanPrincipal({ monthlyBudget: 910, interestRate: 0, totalMonths: 60, insurance: noInsurance }));
     });
 });

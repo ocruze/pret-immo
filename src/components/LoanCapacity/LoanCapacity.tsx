@@ -1,35 +1,14 @@
-import {
-    Accordion,
-    Alert,
-    Anchor,
-    Box,
-    Collapse,
-    Container,
-    Divider,
-    Flex,
-    Group,
-    InputLabel,
-    List,
-    Paper,
-    Radio,
-    SimpleGrid,
-    Stack,
-    Table,
-    Text,
-    Title,
-    UnstyledButton,
-    VisuallyHidden,
-} from "@mantine/core";
+import { Title } from "@mantine/core";
 import { useForm } from "@mantine/form";
-import { IconInfoCircle } from "@tabler/icons-react";
 import { useState } from "react";
 
+import { listErrorFields, type FieldErrors } from "../../lib/errorFields";
+import { summarizeGuarantee, summarizeInsurance } from "../../lib/formSummary";
 import {
     calculateMaxLoanPrincipal,
     calculateMonthlyBudget,
     DEBT_TO_INCOME_RATIO,
     findBudgetBlocker,
-    getAnnualEffectiveRateLabel,
     getInterestRateWarning,
     simulateLoan,
     validateApplicationFee,
@@ -37,35 +16,20 @@ import {
     validateGuaranteeFee,
     validateInsurance,
     validateInterestRate,
-    type GuaranteeType,
     type InputMode,
     type Insurance,
-    type InsuranceBasis,
-    type InsuranceMode,
 } from "../../lib/loan";
-import { formatCurrency, formatFlooredCurrency, formatRate, formatWholeCurrency, formatYears } from "../../lib/number";
-import { APR_URL, INSURANCE_URL } from "../../sources";
+import { formatCurrency, formatExactCurrency } from "../../lib/number";
+import { buildResultSummary } from "../../lib/resultSummary";
 import { Assumptions } from "../Assumptions/Assumptions";
-import CapacityCard from "./CapacityCard";
-import FrenchNumberInput from "./FrenchNumberInput";
+import AmortizationTable from "./AmortizationTable";
+import LoanForm from "./LoanForm";
+import type { LoanFormValues } from "./loanFormFields";
+import ResultPanel, { BLOCKED_TITLE, ERROR_TITLE } from "./ResultPanel";
+import { useFieldFocus } from "./useFieldFocus";
 
-type GuaranteePayment = "upfront" | "financed";
+import classes from "./LoanCapacity.module.css";
 
-// Constants
-const MIN_LOAN_DURATION_YEARS = 1;
-const MAX_LOAN_DURATION_YEARS = 25;
-const BLOCKED_TITLE = "Aucune capacité d’emprunt calculable";
-const ERROR_TITLE = "Résultat non calculé : corrigez les champs en erreur.";
-const FIELD_LABELS = {
-    monthlyIncome: "Revenu mensuel net avant impôt (€)",
-    currentLoanInstallments: "Mensualités des crédits en cours (€)",
-    monthlyBudget: "Budget mensuel (€)",
-    insuranceMonthly: "Prime mensuelle (€/mois)",
-    insuranceRateAnnual: "Taux d’assurance (% / an)",
-    guaranteeFee: "Frais de garantie (€)",
-    applicationFee: "Frais de dossier (€)",
-    interestRate: "Taux d’intérêt (%)",
-};
 const DEFAULT_RATE = 3.8;
 const DEFAULT_INSURANCE_RATE = 0.3;
 
@@ -75,39 +39,29 @@ const numberFromInput = (value: unknown): number | undefined => {
     return Number.isFinite(numeric) ? numeric : undefined;
 };
 
-const formatPercent = (value: number): string =>
-    new Intl.NumberFormat("fr-FR", {
-        style: "percent",
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    }).format(value);
-
 export default function LoanCapacity() {
-    const [insuranceHelpOpen, setInsuranceHelpOpen] = useState(false);
-    const [guaranteeHelpOpen, setGuaranteeHelpOpen] = useState(false);
-    // Kept here so that the open sections survive the unmount of the results during an error.
-    const [openSections, setOpenSections] = useState<string[]>([]);
+    // The open sections are kept here: the content of the panel goes away during an error, and the table with it.
+    const [costsOpened, setCostsOpened] = useState(false);
+    const [amortizationOpened, setAmortizationOpened] = useState(false);
+    // The sections of the form are kept here too: the links to the fields in error open them.
+    const [openFormSections, setOpenFormSections] = useState<string[]>([]);
+    const { focusField, handleSectionOpened } = useFieldFocus(openFormSections, setOpenFormSections);
 
-    const insuranceHelpId = "insurance-help";
-    const guaranteeHelpId = "guarantee-help";
-    const durationInputId = "duration-years";
-    const durationHelpId = "duration-help";
-
-    const form = useForm({
+    const form = useForm<LoanFormValues>({
         mode: "controlled",
         initialValues: {
-            inputMode: "income" as InputMode,
+            inputMode: "income",
             monthlyIncome: 2600,
             currentLoanInstallments: 0,
-            monthlyBudget: calculateMonthlyBudget(2600, 0) as number | "",
+            monthlyBudget: calculateMonthlyBudget(2600, 0),
             applicationFee: 0,
-            insuranceMode: "flat" as InsuranceMode,
+            insuranceMode: "flat",
             insuranceMonthly: 0,
             insuranceRateAnnual: DEFAULT_INSURANCE_RATE,
-            insuranceBasis: "initial" as InsuranceBasis,
-            guaranteeType: "none" as GuaranteeType,
+            insuranceBasis: "initial",
+            guaranteeType: "none",
             guaranteeFee: 0,
-            guaranteePayment: "upfront" as GuaranteePayment,
+            guaranteePayment: "upfront",
             interestRate: DEFAULT_RATE,
             durationYears: 25,
         },
@@ -149,27 +103,25 @@ export default function LoanCapacity() {
     const guaranteeFeeError = validateGuaranteeFee(guaranteeType, numberFromInput(values.guaranteeFee));
     const interestRateError = validateInterestRate(numberFromInput(values.interestRate));
     const interestRateWarning = getInterestRateWarning(numberFromInput(values.interestRate));
-    // Labels of the fields in error, in screen order.
-    const errorFieldLabels = [
-        budgetErrors.monthlyIncome && FIELD_LABELS.monthlyIncome,
-        budgetErrors.currentLoanInstallments && FIELD_LABELS.currentLoanInstallments,
-        budgetErrors.monthlyBudget && FIELD_LABELS.monthlyBudget,
-        insuranceError && (insuranceMode === "flat" ? FIELD_LABELS.insuranceMonthly : FIELD_LABELS.insuranceRateAnnual),
-        guaranteeFeeError && FIELD_LABELS.guaranteeFee,
-        applicationFeeError && FIELD_LABELS.applicationFee,
-        interestRateError && FIELD_LABELS.interestRate,
-    ].filter((label): label is string => !!label);
-    const hasInputErrors = errorFieldLabels.length > 0;
+    const fieldErrors: FieldErrors = {
+        ...budgetErrors,
+        interestRate: interestRateError,
+        insurance: insuranceError,
+        guaranteeFee: guaranteeFeeError,
+        applicationFee: applicationFeeError,
+    };
+    const errorFields = listErrorFields(fieldErrors, insuranceMode);
+    const hasInputErrors = errorFields.length > 0;
     const budgetBlocker = hasInputErrors
         ? null
         : findBudgetBlocker({ monthlyBudget, currentLoanInstallments, monthlyInsurance: insuranceMode === "flat" ? insuranceMonthly : 0 });
 
-    const handleInputModeChange = (value: string) => {
+    const handleInputModeChange = (value: InputMode) => {
         // Start the manual budget from the computed one. Without a valid computed budget, leave the field empty.
         if (value === "installment" && inputMode === "income") {
             setFieldValue("monthlyBudget", monthlyBudget > 0 ? monthlyBudget : "");
         }
-        setFieldValue("inputMode", value as InputMode);
+        setFieldValue("inputMode", value);
     };
 
     // Derived state
@@ -180,630 +132,99 @@ export default function LoanCapacity() {
             ? { mode: "flat", monthlyPremium: insuranceMonthly }
             : { mode: "rate", annualRate: insuranceRateAnnual, basis: insuranceBasis };
     const maxLoanPrincipal = calculateMaxLoanPrincipal({ monthlyBudget, interestRate, totalMonths, insurance });
-    const { installment, insurancePerMonth, amortizationTable, totals, netProjectAmount, annualEffectiveRate, annualEffectiveRateWithoutInsurance } =
-        simulateLoan({
-            principal: maxLoanPrincipal,
-            interestRate,
-            totalMonths,
-            insurance,
-            applicationFee,
-            guaranteeFee,
-            isGuaranteeFinanced: guaranteePayment === "financed",
-        });
-    const hasFees = guaranteeFee + applicationFee > 0;
-
-    const annualEffectiveRateLabel = getAnnualEffectiveRateLabel({
-        hasInsurance: insuranceMode === "flat" ? insuranceMonthly > 0 : insuranceRateAnnual > 0,
-        hasApplicationFee: applicationFee > 0,
-        hasGuaranteeFee: guaranteeFee > 0,
+    const simulation = simulateLoan({
+        principal: maxLoanPrincipal,
+        interestRate,
+        totalMonths,
+        insurance,
+        applicationFee,
+        guaranteeFee,
+        isGuaranteeFinanced: guaranteePayment === "financed",
     });
-
     const blockerMessages = {
         currentLoans: `Vos crédits en cours (${formatCurrency(currentLoanInstallments)} par mois) atteignent ou dépassent 35 % de votre revenu (${formatCurrency(monthlyIncome * DEBT_TO_INCOME_RATIO)}). Le budget mensuel vaut 0 €.`,
         insurance: `La prime d’assurance (${formatCurrency(insuranceMonthly)} par mois) atteint ou dépasse le budget mensuel (${formatCurrency(monthlyBudget)}). Il ne reste rien pour rembourser le crédit.`,
     };
     const blockerMessage = budgetBlocker === null ? null : blockerMessages[budgetBlocker];
 
+    const hasResult = !hasInputErrors && budgetBlocker === null && maxLoanPrincipal > 0;
+    const summary = hasResult
+        ? buildResultSummary({
+              inputMode,
+              monthlyIncome,
+              currentLoanInstallments,
+              monthlyBudget,
+              durationYears,
+              interestRate,
+              insurance,
+              applicationFee,
+              guaranteeFee,
+              isGuaranteeFinanced: guaranteePayment === "financed",
+              principal: maxLoanPrincipal,
+              simulation,
+          })
+        : null;
+
     // One short message for screen readers, always mounted so that every change is announced.
+    // The panel shows the same texts: the message does not repeat the list of amounts.
     const getResultStatus = (): string => {
-        if (hasInputErrors) return ERROR_TITLE;
+        if (hasInputErrors) return `${ERROR_TITLE}. Champs à corriger : ${errorFields.map((field) => field.label).join(", ")}.`;
         const warning = interestRateWarning === undefined ? "" : ` ${interestRateWarning}`;
         if (blockerMessage !== null) return `${BLOCKED_TITLE}. ${blockerMessage}${warning}`;
-        return maxLoanPrincipal > 0 ? `Capacité d’emprunt : ${formatFlooredCurrency(maxLoanPrincipal)}.${warning}` : "";
+        if (summary === null) return "";
+        // The fees can remove the rates without changing the capacity.
+        const missingRates = simulation.annualEffectiveRate === null && summary.feeNote !== null ? ` ${summary.feeNote}` : "";
+        return `Capacité d’emprunt : ${summary.capacity}. ${summary.capacityNote}.${missingRates}${warning}`;
     };
     const resultStatus = getResultStatus();
 
+    const summaries = {
+        insurance: summarizeInsurance(insurance),
+        guarantee: summarizeGuarantee(guaranteeType, guaranteeFee),
+        applicationFee: formatExactCurrency(applicationFee),
+    };
+
     return (
-        <Container size={"md"} id="loan-capacity">
-            <Flex direction={"column"} gap="2rem" align={"center"}>
-                <Title order={1} ta={"center"} my="lg">
-                    Calculer votre capacité d’emprunt
-                </Title>
+        <div id="loan-capacity">
+            <div className={classes.zones}>
+                <div className={classes.formZone}>
+                    <Title order={1} className={classes.pageTitle}>
+                        Combien pouvez-vous emprunter ?
+                    </Title>
+                    <LoanForm
+                        form={form}
+                        errors={fieldErrors}
+                        interestRateWarning={interestRateWarning}
+                        summaries={summaries}
+                        openSections={openFormSections}
+                        onOpenSectionsChange={setOpenFormSections}
+                        onInputModeChange={handleInputModeChange}
+                        onSectionOpened={handleSectionOpened}
+                    />
+                </div>
 
-                <Box w={{ base: "100%", sm: "90%" }} px={{ base: "md", sm: 0 }}>
-                    <form onSubmit={form.onSubmit(() => {})}>
-                        <Flex direction={"column"} gap="1.5rem">
-                            <Radio.Group
-                                withAsterisk
-                                label="Budget mensuel"
-                                description="Budget mensuel total = mensualité de crédit + assurance emprunteur."
-                                key={form.key("inputMode")}
-                                {...form.getInputProps("inputMode")}
-                                onChange={handleInputModeChange}
-                            >
-                                <Group mt={8}>
-                                    <Radio
-                                        value="income"
-                                        label="Mon revenu mensuel"
-                                        description="Budget mensuel calculé automatiquement : 35 % du revenu, moins les crédits en cours."
-                                    />
-                                    <Radio value="installment" label="Mon budget mensuel" description="Budget mensuel saisi manuellement." />
-                                </Group>
-                            </Radio.Group>
+                <ResultPanel
+                    status={resultStatus}
+                    errorFields={errorFields}
+                    blockerMessage={blockerMessage}
+                    result={summary}
+                    costsOpened={costsOpened}
+                    onCostsOpenedChange={setCostsOpened}
+                    onFocusField={focusField}
+                />
+            </div>
 
-                            <Group align="flex-start" justify="flex-start" grow>
-                                {inputMode === "income" && (
-                                    <>
-                                        <FrenchNumberInput
-                                            withAsterisk
-                                            label={FIELD_LABELS.monthlyIncome}
-                                            description="Revenu net avant impôt, sans les revenus exceptionnels. La banque ne retient qu’une partie des loyers."
-                                            key={form.key("monthlyIncome")}
-                                            {...form.getInputProps("monthlyIncome")}
-                                            error={budgetErrors.monthlyIncome}
-                                        />
-
-                                        <FrenchNumberInput
-                                            label={FIELD_LABELS.currentLoanInstallments}
-                                            description="Tous les crédits, assurance comprise : auto, consommation, immobilier. Un prêt relais ne compte pas s’il finance au plus 80 % de la valeur nette du bien vendu."
-                                            key={form.key("currentLoanInstallments")}
-                                            {...form.getInputProps("currentLoanInstallments")}
-                                            error={budgetErrors.currentLoanInstallments}
-                                        />
-                                    </>
-                                )}
-
-                                <FrenchNumberInput
-                                    withAsterisk
-                                    label={FIELD_LABELS.monthlyBudget}
-                                    decimalScale={2}
-                                    fixedDecimalScale={inputMode === "income"}
-                                    key={form.key("monthlyBudget")}
-                                    disabled={inputMode === "income"}
-                                    {...form.getInputProps("monthlyBudget")}
-                                    value={inputMode === "income" ? (hasBudgetErrors ? "" : monthlyBudget) : values.monthlyBudget}
-                                    error={budgetErrors.monthlyBudget}
-                                />
-                            </Group>
-
-                            <Box>
-                                <Radio.Group label="Assurance emprunteur" key={form.key("insuranceMode")} {...form.getInputProps("insuranceMode")}>
-                                    <Group mt={8}>
-                                        <Radio value="flat" label="Prime mensuelle (€ / mois)" description="Montant exact payé chaque mois." />
-                                        <Radio value="rate" label="Taux d’assurance (% / an)" description="Taux appliqué au capital (selon contrat)." />
-                                    </Group>
-                                </Radio.Group>
-
-                                <Text size="sm" c="dimmed" mt={6}>
-                                    Choisissez l’option selon l’information dont vous disposez (montant ou taux).
-                                </Text>
-
-                                <UnstyledButton
-                                    type="button"
-                                    onClick={() => setInsuranceHelpOpen((v) => !v)}
-                                    aria-expanded={insuranceHelpOpen}
-                                    aria-controls={insuranceHelpId}
-                                >
-                                    <Text component="span" size="sm" c="dimmed" style={{ textDecoration: "underline" }}>
-                                        <IconInfoCircle size={"14px"} /> Comment choisir ?
-                                    </Text>
-                                </UnstyledButton>
-
-                                <Collapse expanded={insuranceHelpOpen} id={insuranceHelpId}>
-                                    <Box mt={6}>
-                                        <Text size="sm">
-                                            <strong>Prime mensuelle</strong> : si vous connaissez un montant en €/mois (devis/contrat).
-                                        </Text>
-                                        <Text size="sm" mt={4}>
-                                            <strong>Taux annuel</strong> : si vous connaissez un taux en %/an (ex: 0,30%/an). Base « capital initial » = prime
-                                            plutôt constante ; base « capital restant dû » = prime décroissante.
-                                        </Text>
-                                        <Text size="sm" mt={4}>
-                                            <Anchor href={INSURANCE_URL} target="_blank" rel="noreferrer">
-                                                En savoir plus sur l’assurance emprunteur (service-public.gouv.fr)
-                                            </Anchor>
-                                        </Text>
-                                    </Box>
-                                </Collapse>
-
-                                {insuranceMode === "flat" ? (
-                                    <FrenchNumberInput
-                                        mt={8}
-                                        label={FIELD_LABELS.insuranceMonthly}
-                                        description="Montant fixe ajouté chaque mois (en plus de la mensualité de crédit)."
-                                        key={form.key("insuranceMonthly")}
-                                        {...form.getInputProps("insuranceMonthly")}
-                                        error={insuranceError}
-                                    />
-                                ) : (
-                                    <Flex direction={{ base: "column", sm: "row" }} gap={"md"} mt={8}>
-                                        <FrenchNumberInput
-                                            withAsterisk
-                                            label={FIELD_LABELS.insuranceRateAnnual}
-                                            description="Ex: 0,30 = 0,30%/an (pas 30%)."
-                                            step={0.05}
-                                            key={form.key("insuranceRateAnnual")}
-                                            {...form.getInputProps("insuranceRateAnnual")}
-                                            error={insuranceError}
-                                        />
-
-                                        <Radio.Group label="Base" key={form.key("insuranceBasis")} {...form.getInputProps("insuranceBasis")}>
-                                            <Group mt={8}>
-                                                <Radio value="initial" label="Capital initial" description="Prime plutôt constante." />
-                                                <Radio value="remaining" label="Capital restant dû" description="Prime décroissante." />
-                                            </Group>
-                                        </Radio.Group>
-                                    </Flex>
-                                )}
-
-                                <Text size="xs" c="dimmed" mt={6}>
-                                    L’assurance est incluse dans la mensualité totale et dans le TAEG.
-                                </Text>
-                            </Box>
-
-                            <Box>
-                                <Radio.Group label="Garantie" key={form.key("guaranteeType")} {...form.getInputProps("guaranteeType")}>
-                                    <Group mt={8}>
-                                        <Radio value="none" label="Aucune" description="Pas de frais de garantie modélisés." />
-                                        <Radio value="caution" label="Caution" description="Garantie via un organisme de cautionnement." />
-                                        <Radio value="mortgage" label="Hypothèque" description="Sûreté réelle sur le bien (frais associés)." />
-                                    </Group>
-                                </Radio.Group>
-
-                                <Text size="sm" c="dimmed" mt={6}>
-                                    La garantie protège la banque. Les frais associés peuvent impacter le TAEG.
-                                </Text>
-
-                                <UnstyledButton
-                                    type="button"
-                                    onClick={() => setGuaranteeHelpOpen((v) => !v)}
-                                    aria-expanded={guaranteeHelpOpen}
-                                    aria-controls={guaranteeHelpId}
-                                >
-                                    <Text component="span" size="sm" c="dimmed" style={{ textDecoration: "underline" }}>
-                                        <IconInfoCircle size={"14px"} /> Comment choisir ?
-                                    </Text>
-                                </UnstyledButton>
-
-                                <Collapse expanded={guaranteeHelpOpen} id={guaranteeHelpId}>
-                                    <Box mt={6}>
-                                        <Text size="sm">
-                                            <strong>Caution</strong> : garantie via un organisme ; coût et modalités selon dossier/organisme.
-                                        </Text>
-                                        <Text size="sm" mt={4}>
-                                            <strong>Hypothèque</strong> : sûreté réelle sur le bien, avec des frais d’inscription. La banque peut utiliser
-                                            l’hypothèque légale spéciale du prêteur de deniers. Elle remplace le privilège de prêteur de deniers (PPD) depuis le
-                                            1er janvier 2022.
-                                        </Text>
-                                        <Text size="sm" mt={4}>
-                                            <Anchor
-                                                href="https://www.lafinancepourtous.com/pratique/credit/credit-immobilier/pret-immo-l-essentiel-a-savoir/les-garanties/"
-                                                target="_blank"
-                                                rel="noreferrer"
-                                            >
-                                                En savoir plus sur les garanties (lafinancepourtous.com)
-                                            </Anchor>
-                                        </Text>
-                                    </Box>
-                                </Collapse>
-
-                                {guaranteeType !== "none" && (
-                                    <Flex direction={{ base: "column", sm: "row" }} gap={"md"} mt={8}>
-                                        <FrenchNumberInput
-                                            label={FIELD_LABELS.guaranteeFee}
-                                            description="Estimation des frais liés à la garantie (impacte le TAEG)."
-                                            key={form.key("guaranteeFee")}
-                                            {...form.getInputProps("guaranteeFee")}
-                                            error={guaranteeFeeError}
-                                        />
-
-                                        <Radio.Group label="Paiement" key={form.key("guaranteePayment")} {...form.getInputProps("guaranteePayment")}>
-                                            <Group mt={8}>
-                                                <Radio value="upfront" label="Payés comptant" description="Payés au départ (hors prêt)." />
-                                                <Radio
-                                                    value="financed"
-                                                    label="Financés"
-                                                    description="Payés au départ via le prêt (réduit le montant net débloqué)."
-                                                />
-                                            </Group>
-                                        </Radio.Group>
-                                    </Flex>
-                                )}
-
-                                <Text size="xs" c="dimmed" mt={6}>
-                                    Les frais de garantie sont inclus dans le TAEG (modélisés comme payés au départ).
-                                </Text>
-                            </Box>
-
-                            <Box>
-                                <FrenchNumberInput
-                                    label={FIELD_LABELS.applicationFee}
-                                    description="Payés au départ, hors prêt. Ils entrent dans le TAEG."
-                                    key={form.key("applicationFee")}
-                                    {...form.getInputProps("applicationFee")}
-                                    error={applicationFeeError}
-                                />
-                                <Text size="xs" c="dimmed" mt={6}>
-                                    Les frais de notaire de l’achat ne sont pas dans le TAEG.
-                                </Text>
-                            </Box>
-
-                            <Flex direction="column" w="100%">
-                                <Group justify="space-between" gap="xs">
-                                    <InputLabel htmlFor={durationInputId} size="sm">
-                                        Durée du prêt
-                                    </InputLabel>
-                                    <Text component="span" size="sm" fw={600}>
-                                        {formatYears(durationYears)}
-                                    </Text>
-                                </Group>
-                                <input
-                                    type="range"
-                                    id={durationInputId}
-                                    min={MIN_LOAN_DURATION_YEARS}
-                                    max={MAX_LOAN_DURATION_YEARS}
-                                    step={1}
-                                    value={durationYears}
-                                    onChange={(event) => setFieldValue("durationYears", Number(event.currentTarget.value))}
-                                    aria-valuetext={formatYears(durationYears)}
-                                    aria-describedby={durationHelpId}
-                                    style={{ width: "100%", accentColor: "var(--mantine-primary-color-filled)" }}
-                                />
-                                <Text id={durationHelpId} size="sm" c="dimmed" mt="xs">
-                                    Un prêt plus long augmente la capacité, mais aussi le coût total.
-                                </Text>
-                            </Flex>
-
-                            <Box>
-                                <FrenchNumberInput
-                                    withAsterisk
-                                    label={FIELD_LABELS.interestRate}
-                                    // The warning is in the description. Below the input, it does not move the input when it appears.
-                                    inputWrapperOrder={["label", "input", "description", "error"]}
-                                    description={
-                                        <>
-                                            <Text component="span" style={{ display: "block" }} size="sm" c="dimmed">
-                                                Taux nominal annuel du prêt (hors assurance). Le TAEG inclut aussi l’assurance et les frais.{" "}
-                                                <Anchor href={APR_URL} target="_blank" rel="noreferrer">
-                                                    En savoir plus
-                                                </Anchor>
-                                            </Text>
-                                            {interestRateWarning !== undefined && (
-                                                <Text component="span" style={{ display: "block" }} size="sm" fw={600} c="attention">
-                                                    Attention : {interestRateWarning}
-                                                </Text>
-                                            )}
-                                        </>
-                                    }
-                                    key={form.key("interestRate")}
-                                    step={0.1}
-                                    {...form.getInputProps("interestRate")}
-                                    error={interestRateError}
-                                />
-                            </Box>
-                        </Flex>
-                    </form>
-                </Box>
-
-                {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the Mantine component renders the status role */}
-                <VisuallyHidden role="status">{resultStatus}</VisuallyHidden>
-
-                {(hasInputErrors || blockerMessage !== null) && (
-                    <Box w={{ base: "100%", sm: "90%" }} px={{ base: "md", sm: 0 }}>
-                        <Alert
-                            color={hasInputErrors ? "red" : "attention"}
-                            title={hasInputErrors ? ERROR_TITLE : BLOCKED_TITLE}
-                            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the Mantine component renders the group role
-                            role="group"
-                        >
-                            {hasInputErrors ? (
-                                <List>
-                                    {errorFieldLabels.map((label) => (
-                                        <List.Item key={label}>{label}</List.Item>
-                                    ))}
-                                </List>
-                            ) : (
-                                blockerMessage
-                            )}
-                        </Alert>
-                    </Box>
+            <div className={classes.bottomZone}>
+                {hasResult && (
+                    <AmortizationTable
+                        rows={simulation.amortizationTable}
+                        insurancePerMonth={simulation.insurancePerMonth}
+                        opened={amortizationOpened}
+                        onOpenedChange={setAmortizationOpened}
+                    />
                 )}
-
-                {!hasInputErrors && budgetBlocker === null && maxLoanPrincipal > 0 && (
-                    <Box w={{ base: "100%", sm: "90%" }} px={{ base: "md", sm: 0 }}>
-                        <Paper withBorder p="lg" component="section" aria-label="Résultats">
-                            <Group justify="space-between" align="flex-end" gap="xs">
-                                <Title order={2}>Résultats</Title>
-                                <Text size="sm" c="dimmed">
-                                    Durée : {formatYears(durationYears)} • Taux : {formatRate(interestRate)}
-                                    {insuranceMode === "rate" ? ` • Assurance : ${formatRate(insuranceRateAnnual)}/an` : ""}
-                                </Text>
-                            </Group>
-
-                            <Divider my="md" />
-
-                            <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
-                                <CapacityCard label="Capacité d’emprunt maximale" amount={formatFlooredCurrency(maxLoanPrincipal)} />
-
-                                <Paper withBorder p="md">
-                                    <Stack gap={2}>
-                                        <Text size="xs" c="dimmed">
-                                            Budget mensuel (crédit + assurance)
-                                        </Text>
-                                        <Text fw={600} size="lg">
-                                            {formatCurrency(monthlyBudget)}
-                                        </Text>
-                                    </Stack>
-                                </Paper>
-
-                                <Paper withBorder p="md">
-                                    <Stack gap={2}>
-                                        <Text size="xs" c="dimmed">
-                                            Mensualité crédit (hors assurance)
-                                        </Text>
-                                        <Text fw={600} size="lg">
-                                            {formatCurrency(installment)}
-                                        </Text>
-                                    </Stack>
-                                </Paper>
-
-                                <Paper withBorder p="md">
-                                    <Stack gap={2}>
-                                        <Text size="xs" c="dimmed">
-                                            Assurance
-                                        </Text>
-                                        <Text fw={600} size="lg">
-                                            {insurancePerMonth.length === 0
-                                                ? formatCurrency(0)
-                                                : insuranceBasis === "remaining" && insuranceMode === "rate"
-                                                  ? `${formatCurrency(insurancePerMonth[0] || 0)} (mois 1, puis décroissante)`
-                                                  : formatCurrency(insurancePerMonth[0] || 0)}
-                                        </Text>
-                                    </Stack>
-                                </Paper>
-
-                                <Paper withBorder p="md">
-                                    <Stack gap={2}>
-                                        <Text size="xs" c="dimmed">
-                                            {annualEffectiveRateLabel}
-                                        </Text>
-                                        <Text fw={600} size="lg">
-                                            {annualEffectiveRate === null ? "—" : formatPercent(annualEffectiveRate)}
-                                        </Text>
-                                    </Stack>
-                                </Paper>
-
-                                {guaranteeType !== "none" && guaranteePayment === "financed" && (
-                                    <Paper withBorder p="md">
-                                        <Stack gap={2}>
-                                            <Text size="xs" c="dimmed">
-                                                Montant net disponible
-                                            </Text>
-                                            <Text fw={600} size="lg">
-                                                {formatFlooredCurrency(netProjectAmount)}
-                                            </Text>
-                                        </Stack>
-                                    </Paper>
-                                )}
-                            </SimpleGrid>
-
-                            <Accordion multiple value={openSections} onChange={setOpenSections} mt="md">
-                                {hasFees && (
-                                    <Accordion.Item value="fees">
-                                        <Accordion.Control>
-                                            <Text fw={600}>Frais & montant net</Text>
-                                        </Accordion.Control>
-                                        <Accordion.Panel>
-                                            <Table withTableBorder>
-                                                <Table.Tbody>
-                                                    {applicationFee > 0 && (
-                                                        <Table.Tr>
-                                                            <Table.Td>
-                                                                <Text size="sm">Frais de dossier</Text>
-                                                            </Table.Td>
-                                                            <Table.Td align="right">
-                                                                <Text size="sm" fw={600}>
-                                                                    {formatCurrency(applicationFee)}
-                                                                </Text>
-                                                            </Table.Td>
-                                                        </Table.Tr>
-                                                    )}
-                                                    {guaranteeType !== "none" && (
-                                                        <>
-                                                            <Table.Tr>
-                                                                <Table.Td>
-                                                                    <Text size="sm">Frais de garantie</Text>
-                                                                </Table.Td>
-                                                                <Table.Td align="right">
-                                                                    <Text size="sm" fw={600}>
-                                                                        {formatCurrency(guaranteeFee)}
-                                                                    </Text>
-                                                                </Table.Td>
-                                                            </Table.Tr>
-                                                            <Table.Tr>
-                                                                <Table.Td>
-                                                                    <Text size="sm">Paiement</Text>
-                                                                </Table.Td>
-                                                                <Table.Td align="right">
-                                                                    <Text size="sm" fw={600}>
-                                                                        {guaranteePayment === "upfront" ? "Au départ (comptant)" : "Au départ (via le prêt)"}
-                                                                    </Text>
-                                                                </Table.Td>
-                                                            </Table.Tr>
-                                                            {guaranteePayment === "financed" && (
-                                                                <Table.Tr>
-                                                                    <Table.Td>
-                                                                        <Text size="sm">Montant net disponible pour le projet</Text>
-                                                                    </Table.Td>
-                                                                    <Table.Td align="right">
-                                                                        <Text size="sm" fw={600}>
-                                                                            {formatFlooredCurrency(netProjectAmount)}
-                                                                        </Text>
-                                                                    </Table.Td>
-                                                                </Table.Tr>
-                                                            )}
-                                                        </>
-                                                    )}
-                                                </Table.Tbody>
-                                            </Table>
-                                        </Accordion.Panel>
-                                    </Accordion.Item>
-                                )}
-
-                                <Accordion.Item value="costs">
-                                    <Accordion.Control>
-                                        <Text fw={600}>Coûts sur la durée</Text>
-                                    </Accordion.Control>
-                                    <Accordion.Panel>
-                                        <Table withTableBorder>
-                                            <Table.Tbody>
-                                                <Table.Tr>
-                                                    <Table.Td>
-                                                        <Text size="sm">Total remboursé (crédit + assurance)</Text>
-                                                    </Table.Td>
-                                                    <Table.Td align="right">
-                                                        <Text size="sm" fw={600}>
-                                                            {formatWholeCurrency(totals.totalRepaid)}
-                                                        </Text>
-                                                    </Table.Td>
-                                                </Table.Tr>
-                                                {hasFees && (
-                                                    <Table.Tr>
-                                                        <Table.Td>
-                                                            <Text size="sm">Total payé (crédit + assurance + frais)</Text>
-                                                        </Table.Td>
-                                                        <Table.Td align="right">
-                                                            <Text size="sm" fw={600}>
-                                                                {formatWholeCurrency(totals.totalPaidIncludingFees)}
-                                                            </Text>
-                                                        </Table.Td>
-                                                    </Table.Tr>
-                                                )}
-                                                <Table.Tr>
-                                                    <Table.Td>
-                                                        <Text size="sm">Intérêts</Text>
-                                                    </Table.Td>
-                                                    <Table.Td align="right">
-                                                        <Text size="sm" fw={600}>
-                                                            {formatWholeCurrency(totals.totalInterest)}
-                                                        </Text>
-                                                    </Table.Td>
-                                                </Table.Tr>
-                                                <Table.Tr>
-                                                    <Table.Td>
-                                                        <Text size="sm">Assurance</Text>
-                                                    </Table.Td>
-                                                    <Table.Td align="right">
-                                                        <Text size="sm" fw={600}>
-                                                            {formatWholeCurrency(totals.totalInsurance)}
-                                                        </Text>
-                                                    </Table.Td>
-                                                </Table.Tr>
-                                                <Table.Tr>
-                                                    <Table.Td>
-                                                        <Text size="sm">Coût total (intérêts + assurance)</Text>
-                                                    </Table.Td>
-                                                    <Table.Td align="right">
-                                                        <Text size="sm" fw={600}>
-                                                            {formatWholeCurrency(totals.totalCost)}
-                                                        </Text>
-                                                    </Table.Td>
-                                                </Table.Tr>
-                                                {hasFees && (
-                                                    <Table.Tr>
-                                                        <Table.Td>
-                                                            <Text size="sm">Coût total (intérêts + assurance + frais)</Text>
-                                                        </Table.Td>
-                                                        <Table.Td align="right">
-                                                            <Text size="sm" fw={600}>
-                                                                {formatWholeCurrency(totals.totalCostIncludingFees)}
-                                                            </Text>
-                                                        </Table.Td>
-                                                    </Table.Tr>
-                                                )}
-                                                <Table.Tr>
-                                                    <Table.Td>
-                                                        <Text size="sm">{annualEffectiveRateLabel}</Text>
-                                                    </Table.Td>
-                                                    <Table.Td align="right">
-                                                        <Text size="sm" fw={600}>
-                                                            {annualEffectiveRate === null ? "—" : formatPercent(annualEffectiveRate)}
-                                                        </Text>
-                                                    </Table.Td>
-                                                </Table.Tr>
-                                                <Table.Tr>
-                                                    <Table.Td>
-                                                        <Text size="sm">Taux effectif hors assurance</Text>
-                                                    </Table.Td>
-                                                    <Table.Td align="right">
-                                                        <Text size="sm" fw={600}>
-                                                            {annualEffectiveRateWithoutInsurance === null
-                                                                ? "—"
-                                                                : formatPercent(annualEffectiveRateWithoutInsurance)}
-                                                        </Text>
-                                                    </Table.Td>
-                                                </Table.Tr>
-                                            </Table.Tbody>
-                                        </Table>
-                                    </Accordion.Panel>
-                                </Accordion.Item>
-
-                                <Accordion.Item value="amortization">
-                                    <Accordion.Control>
-                                        <Text fw={600}>Tableau d’amortissement</Text>
-                                    </Accordion.Control>
-                                    <Accordion.Panel>
-                                        <Table.ScrollContainer minWidth={500}>
-                                            <Table striped highlightOnHover withTableBorder withColumnBorders w={"100%"}>
-                                                <Table.Thead>
-                                                    <Table.Tr>
-                                                        <Table.Th>Mois</Table.Th>
-                                                        <Table.Th>Capital initial</Table.Th>
-                                                        <Table.Th>Intérêts</Table.Th>
-                                                        <Table.Th>Amortissement</Table.Th>
-                                                        <Table.Th>Mensualité (crédit)</Table.Th>
-                                                        <Table.Th>Assurance</Table.Th>
-                                                        <Table.Th>Total</Table.Th>
-                                                        <Table.Th>Capital restant dû</Table.Th>
-                                                    </Table.Tr>
-                                                </Table.Thead>
-                                                <Table.Tbody>
-                                                    {amortizationTable.map((row) => (
-                                                        <Table.Tr key={row.month}>
-                                                            <Table.Td align="right">{row.month}</Table.Td>
-                                                            <Table.Td align="right">{formatCurrency(row.capitalBefore)}</Table.Td>
-                                                            <Table.Td align="right">{formatCurrency(row.interest)}</Table.Td>
-                                                            <Table.Td align="right">{formatCurrency(row.amortization)}</Table.Td>
-                                                            <Table.Td align="right">{formatCurrency(row.installment)}</Table.Td>
-                                                            <Table.Td align="right">{formatCurrency(insurancePerMonth[row.month - 1] || 0)}</Table.Td>
-                                                            <Table.Td align="right">
-                                                                {formatCurrency(row.installment + (insurancePerMonth[row.month - 1] || 0))}
-                                                            </Table.Td>
-                                                            <Table.Td align="right">{formatCurrency(row.capitalAfter)}</Table.Td>
-                                                        </Table.Tr>
-                                                    ))}
-                                                </Table.Tbody>
-                                            </Table>
-                                        </Table.ScrollContainer>
-                                    </Accordion.Panel>
-                                </Accordion.Item>
-                            </Accordion>
-                        </Paper>
-                    </Box>
-                )}
-
                 <Assumptions />
-            </Flex>
-        </Container>
+            </div>
+        </div>
     );
 }

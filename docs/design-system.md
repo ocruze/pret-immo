@@ -1,6 +1,6 @@
 # Charte graphique
 
-Cette page décrit l'identité visuelle du simulateur. Les valeurs vivent dans `src/theme.ts` : c'est le seul fichier où une couleur est écrite. Les composants et les fichiers CSS utilisent des variables.
+Cette page décrit l'identité visuelle du simulateur. Les valeurs vivent dans `src/theme.tsx` : c'est le seul fichier où une couleur est écrite. Les composants et les fichiers CSS utilisent des variables.
 
 Exceptions : `public/mentions-legales.html` et `public/favicon.svg` sont des fichiers statiques. Ils recopient les couleurs du thème.
 
@@ -14,7 +14,8 @@ Exceptions : `public/mentions-legales.html` et `public/favicon.svg` sont des fic
 | Résultat                                 | `#0a433d`                       | Carte de capacité, pied de page                      |
 | Cote                                     | `#ffdf5e`                       | Ligne de cote sous le montant, détails sur fond vert |
 | Cote du logo clair                       | `#b77900`                       | Ligne de cote du logo sur fond clair                 |
-| Fond doux                                | `#dde8e5`                       | Champs désactivés                                    |
+| Fond du panneau de résultat              | `#eef4f2`                       | Panneau à droite du formulaire (`gray-0`)            |
+| Fond doux                                | `#dde8e5`                       | Barres de choix                                      |
 | Bordure de champ et de bouton radio      | `#74837f`                       | Champs, boutons radio (`gray-4`)                     |
 | Séparateurs et cadres                    | `#cfdad7`                       | Cadres, séparateurs, tableaux, accordéons (`gray-3`) |
 | Erreur                                   | `#a8201a`                       | Erreurs de champ, alerte de saisie (`red-6`)         |
@@ -23,14 +24,20 @@ Exceptions : `public/mentions-legales.html` et `public/favicon.svg` sont des fic
 | Fond d'attention                         | `#fff4dc`                       | Fond de l'alerte « Aucune capacité »                 |
 | Texte doux sur vert                      | `#c9e0db`                       | Libellés sur la carte de capacité                    |
 | Quadrillage                              | `#1d5c54`                       | Fond de la carte de capacité                         |
-| Graphique : capital, intérêts, assurance | `#00897b`, `#b77900`, `#5a6ad6` | Déclarées, sans graphique pour l'instant             |
+| Graphique : capital, intérêts, assurance | `#00897b`, `#b77900`, `#5a6ad6` | Barre « Vous rembourserez… », barres de durée        |
 
 ## Règles d'emploi
 
+- La page a trois zones pleines : formulaire blanc, panneau de résultat `#eef4f2`, zone basse blanche. Un trait vert de 2 px (Action) les sépare.
 - Le jaune (cote) va seulement sur un fond vert. Sur fond clair, la cote du logo est ocre.
-- Un graphique est toujours sur fond blanc. Il a un séparateur blanc et, pour chaque part, une étiquette à l'encre.
+- Un graphique est sur fond blanc ou sur le fond du panneau (`#eef4f2`). Il a un séparateur de la couleur du fond, de 2 px. Chaque part a une étiquette et un montant écrit à l'encre.
+- Les barres des graphiques gardent leurs couleurs en mode couleurs forcées (`forced-color-adjust: none`) : les montants écrits portent l'information.
 - Le quadrillage est réservé au résultat : la carte de capacité.
 - Un lien dans un texte est souligné. La couleur seule ne le distingue pas.
+- Un lien vers un autre site s'ouvre dans un nouvel onglet. Utilise `ExternalLink` : une icône l'indique à l'écran, et « (nouvel onglet) » aux lecteurs d'écran.
+- Le curseur est une main sur les liens et les accordéons (`cursorType` du thème).
+- Les traits d'un accordéon et son fond au survol (`#dde8e5`) débordent du texte de 8 px de chaque côté. Le texte reste aligné avec la page.
+- Un champ qui refuse une valeur vide porte un astérisque. Une phrase l'explique avant le premier champ.
 - Les angles sont droits. Seuls les boutons radio restent ronds.
 - Le contour de focus fait 3 px : encre sur fond clair, blanc sur fond vert. Aucun parent ne le coupe.
 - Les montants utilisent des chiffres de même largeur (`tnum`).
@@ -48,6 +55,9 @@ Axe ne contrôle ni les composants, ni un texte sur le quadrillage. Si tu change
 | Cote jaune sur quadrillage    | 5,9     |
 | Texte doux sur quadrillage    | 5,6     |
 | Montant blanc sur quadrillage | 7,8     |
+| Capital sur fond du panneau   | 3,9     |
+| Intérêts sur fond du panneau  | 3,3     |
+| Assurance sur fond du panneau | 4,2     |
 
 ## Logo
 

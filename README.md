@@ -11,18 +11,26 @@ Le projet est **à but éducatif** : les résultats dépendent d’hypothèses s
     - soit **prime mensuelle fixe** (€/mois)
     - soit **taux annuel** (%/an) appliqué au capital (capital initial ou capital restant dû)
 - Frais de dossier et garantie (caution ou hypothèque) : impact sur une estimation de TAEG, qui nomme les éléments non saisis
+- Panneau de résultat, qui reste à l’écran en cas d’erreur : capacité, origine du montant (« D’où vient ce montant »), frais et coûts
+- Graphique de ce que vous rembourserez : capital, intérêts et assurance, avec un montant pour chaque part
+- Capacité selon la durée : 15, 20 et 25 ans, plus la durée choisie
 - Tableau d’amortissement mensuel
+- Section « Comment c’est calculé » : dix points qui expliquent chaque règle et chaque arrondi
 
-## Hypothèses (pédagogiques)
+## Hypothèses
 
-Les règles officielles et leurs sources sont dans [docs/reglementation.md](docs/reglementation.md).
+Ces hypothèses sont aussi dans la section « Comment c’est calculé » du site. Les règles officielles et leurs sources sont dans [docs/reglementation.md](docs/reglementation.md).
 
 - Mensualités constantes
 - Conversion du taux annuel nominal en taux mensuel par division par 12
+- Revenu : net avant impôt, sans les revenus exceptionnels. La banque ne retient qu’une partie des loyers
+- Crédits en cours : toutes les mensualités, assurance comprise. Un prêt relais ne compte pas s’il finance au plus 80 % de la valeur nette du bien vendu
+- Taux d’endettement : 35 % du revenu net avant impôt, crédits en cours et assurance compris (si saisie par revenu)
+- Le budget mensuel est un plafond : il couvre la mensualité de crédit et l’assurance
+- Le mois le plus élevé sert de limite, alors que le HCSF retient l’année la plus élevée
+- Garantie : une caution passe par un organisme, une hypothèque porte sur le bien et a des frais d’inscription. L’hypothèque légale spéciale du prêteur de deniers remplace le privilège de prêteur de deniers (PPD) depuis le 1er janvier 2022
 - TAEG estimé via un calcul d’IRR sur des flux mensuels, avec les frais de dossier et de garantie payés au départ. Les frais de notaire de l’achat sont exclus. Les frais de courtier, de compte bancaire et d’évaluation du bien ne sont pas comptés
 - Toute l’assurance saisie compte dans le TAEG, même la part que la banque n’exige pas
-- Taux d’endettement : 35 % du revenu net avant impôt, crédits en cours et assurance compris (si saisie par revenu)
-- Le mois le plus élevé sert de limite, alors que le HCSF retient l’année la plus élevée
 - La capacité d’emprunt et le montant net disponible sont affichés à l’euro inférieur, pour ne jamais dépasser le budget mensuel
 - Les totaux sont arrondis à l’euro : un écart de 1 € entre deux totaux est possible
 
@@ -54,7 +62,15 @@ npm run test
 npm run test:run
 ```
 
-Les tests de bout en bout (Playwright, Chromium) ouvrent le site construit. Ils vérifient les montants affichés, la police chargée depuis le site, le focus au clavier, l’absence de défilement horizontal aux largeurs 320, 768 et 1280 px, et l'accessibilité (axe) dans les trois états du simulateur (résultat, saisie en erreur, aucune capacité) et sur la page des mentions légales. Les tests sont dans `e2e/`.
+Les tests de bout en bout (Playwright, Chromium) ouvrent le site construit. Les tests sont dans `e2e/`. Ils vérifient :
+
+- les montants affichés, les graphiques et les durées
+- l’agencement des zones, la carte collante et les liens vers les champs en erreur
+- la section « Comment c’est calculé »
+- la police, chargée depuis le site
+- le focus au clavier
+- l’absence de défilement horizontal aux largeurs 320, 768 et 1280 px
+- l’accessibilité (axe), dans les trois états du simulateur (résultat, saisie en erreur, aucune capacité) et sur la page des mentions légales
 
 Avant le premier lancement, installe le navigateur :
 
