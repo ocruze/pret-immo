@@ -10,6 +10,9 @@ import {
     DEBT_TO_INCOME_RATIO,
     findBudgetBlocker,
     getInterestRateWarning,
+    groupByYear,
+    hasInsurance,
+    listMonths,
     simulateLoan,
     validateApplicationFee,
     validateBudgetInputs,
@@ -21,12 +24,14 @@ import {
 } from "../../lib/loan";
 import { formatCurrency, formatExactCurrency } from "../../lib/number";
 import { buildResultSummary } from "../../lib/resultSummary";
+import { buildYearlyChart } from "../../lib/yearlyChart";
 import { Assumptions } from "../Assumptions/Assumptions";
-import AmortizationTable from "./AmortizationTable";
+import AmortizationTable, { type TableView } from "./AmortizationTable";
 import LoanForm from "./LoanForm";
 import type { LoanFormValues } from "./loanFormFields";
 import ResultPanel, { BLOCKED_TITLE, ERROR_TITLE } from "./ResultPanel";
 import { useFieldFocus } from "./useFieldFocus";
+import YearlyChart from "./YearlyChart";
 
 import classes from "./LoanCapacity.module.css";
 
@@ -43,6 +48,7 @@ export default function LoanCapacity() {
     // The open sections are kept here: the content of the panel goes away during an error, and the table with it.
     const [costsOpened, setCostsOpened] = useState(false);
     const [amortizationOpened, setAmortizationOpened] = useState(false);
+    const [tableView, setTableView] = useState<TableView>("years");
     // The sections of the form are kept here too: the links to the fields in error open them.
     const [openFormSections, setOpenFormSections] = useState<string[]>([]);
     const { focusField, handleSectionOpened } = useFieldFocus(openFormSections, setOpenFormSections);
@@ -165,6 +171,10 @@ export default function LoanCapacity() {
           })
         : null;
 
+    // The chart and the table share the years.
+    const years = groupByYear(simulation.amortizationTable, simulation.insurancePerMonth);
+    const withInsurance = hasInsurance(insurance);
+
     // One short message for screen readers, always mounted so that every change is announced.
     // The panel shows the same texts: the message does not repeat the list of amounts.
     const getResultStatus = (): string => {
@@ -216,12 +226,18 @@ export default function LoanCapacity() {
 
             <div className={classes.bottomZone}>
                 {hasResult && (
-                    <AmortizationTable
-                        rows={simulation.amortizationTable}
-                        insurancePerMonth={simulation.insurancePerMonth}
-                        opened={amortizationOpened}
-                        onOpenedChange={setAmortizationOpened}
-                    />
+                    <>
+                        <YearlyChart chart={buildYearlyChart(years, withInsurance)} />
+                        <AmortizationTable
+                            years={years}
+                            months={listMonths(simulation.amortizationTable, simulation.insurancePerMonth)}
+                            hasInsurance={withInsurance}
+                            opened={amortizationOpened}
+                            onOpenedChange={setAmortizationOpened}
+                            view={tableView}
+                            onViewChange={setTableView}
+                        />
+                    </>
                 )}
                 <Assumptions />
             </div>

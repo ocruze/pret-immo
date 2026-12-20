@@ -1,21 +1,37 @@
 import { Accordion, Table } from "@mantine/core";
 
-import type { AmortizationRow } from "../../lib/loan";
+import type { PeriodRow } from "../../lib/loan";
 import { formatCurrency } from "../../lib/number";
 import AccordionTitle from "../Accordion/AccordionTitle";
+import SegmentedRadio from "./SegmentedRadio";
+
+import classes from "./AmortizationTable.module.css";
+
+export type TableView = "years" | "months";
 
 type AmortizationTableProps = {
-    rows: AmortizationRow[];
-    insurancePerMonth: number[];
-    // The parent keeps the state, so that the table stays open when the result comes back after an error.
+    years: PeriodRow[];
+    months: PeriodRow[];
+    hasInsurance: boolean;
+    // The parent keeps the state, so that the table stays open, with its view, when the result comes back after an error.
     opened: boolean;
     onOpenedChange: (opened: boolean) => void;
+    view: TableView;
+    onViewChange: (view: TableView) => void;
 };
 
 const OPEN_VALUE = "amortization";
 const TITLE = "Tableau d’amortissement";
+const VIEW_OPTIONS: { value: TableView; label: string }[] = [
+    { value: "years", label: "par année" },
+    { value: "months", label: "mois par mois" },
+];
+const PERIOD_HEADERS: Record<TableView, string> = { years: "Année", months: "Mois" };
 
-export default function AmortizationTable({ rows, insurancePerMonth, opened, onOpenedChange }: AmortizationTableProps) {
+// The two views have the same columns: only the rows change.
+export default function AmortizationTable({ years, months, hasInsurance, opened, onOpenedChange, view, onViewChange }: AmortizationTableProps) {
+    const rows = view === "years" ? years : months;
+
     return (
         <Accordion order={2} value={opened ? OPEN_VALUE : null} onChange={(value) => onOpenedChange(value === OPEN_VALUE)}>
             <Accordion.Item value={OPEN_VALUE}>
@@ -23,38 +39,44 @@ export default function AmortizationTable({ rows, insurancePerMonth, opened, onO
                     <AccordionTitle title={TITLE} />
                 </Accordion.Control>
                 <Accordion.Panel>
-                    <Table.ScrollContainer minWidth={500}>
-                        <Table aria-label={TITLE} striped highlightOnHover withTableBorder withColumnBorders w={"100%"}>
-                            <Table.Thead>
-                                <Table.Tr>
-                                    <Table.Th scope="col">Mois</Table.Th>
-                                    <Table.Th scope="col">Capital initial</Table.Th>
-                                    <Table.Th scope="col">Intérêts</Table.Th>
-                                    <Table.Th scope="col">Amortissement</Table.Th>
-                                    <Table.Th scope="col">Mensualité (crédit)</Table.Th>
-                                    <Table.Th scope="col">Assurance</Table.Th>
-                                    <Table.Th scope="col">Total</Table.Th>
-                                    <Table.Th scope="col">Capital restant dû</Table.Th>
-                                </Table.Tr>
-                            </Table.Thead>
-                            <Table.Tbody>
-                                {rows.map((row) => (
-                                    <Table.Tr key={row.month}>
-                                        <Table.Th scope="row" ta="right" fw={400}>
-                                            {row.month}
-                                        </Table.Th>
-                                        <Table.Td ta="right">{formatCurrency(row.capitalBefore)}</Table.Td>
-                                        <Table.Td ta="right">{formatCurrency(row.interest)}</Table.Td>
-                                        <Table.Td ta="right">{formatCurrency(row.amortization)}</Table.Td>
-                                        <Table.Td ta="right">{formatCurrency(row.installment)}</Table.Td>
-                                        <Table.Td ta="right">{formatCurrency(insurancePerMonth[row.month - 1] || 0)}</Table.Td>
-                                        <Table.Td ta="right">{formatCurrency(row.installment + (insurancePerMonth[row.month - 1] || 0))}</Table.Td>
-                                        <Table.Td ta="right">{formatCurrency(row.capitalAfter)}</Table.Td>
+                    <div className={classes.content}>
+                        <div className={classes.choice}>
+                            <SegmentedRadio legend="Afficher" options={VIEW_OPTIONS} value={view} onChange={onViewChange} />
+                        </div>
+                        <section
+                            className={classes.scroller}
+                            aria-label="Zone de défilement du tableau d’amortissement"
+                            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a zone that scrolls must take the focus, so that the keyboard can scroll it
+                            tabIndex={0}
+                            // The style reads this attribute. It is set on the element, without a state: a scroll does not render the 300 rows again.
+                            onScroll={(event) => event.currentTarget.toggleAttribute("data-scrolled", event.currentTarget.scrollLeft > 0)}
+                        >
+                            <Table aria-label={TITLE} classNames={{ table: classes.table }} withRowBorders={false}>
+                                <Table.Thead>
+                                    <Table.Tr>
+                                        <Table.Th scope="col">{PERIOD_HEADERS[view]}</Table.Th>
+                                        <Table.Th scope="col">Capital remboursé</Table.Th>
+                                        <Table.Th scope="col">Intérêts</Table.Th>
+                                        {hasInsurance && <Table.Th scope="col">Assurance</Table.Th>}
+                                        <Table.Th scope="col">Total remboursé</Table.Th>
+                                        <Table.Th scope="col">Capital restant dû</Table.Th>
                                     </Table.Tr>
-                                ))}
-                            </Table.Tbody>
-                        </Table>
-                    </Table.ScrollContainer>
+                                </Table.Thead>
+                                <Table.Tbody>
+                                    {rows.map((row) => (
+                                        <Table.Tr key={row.period}>
+                                            <Table.Th scope="row">{row.period}</Table.Th>
+                                            <Table.Td>{formatCurrency(row.capital)}</Table.Td>
+                                            <Table.Td>{formatCurrency(row.interest)}</Table.Td>
+                                            {hasInsurance && <Table.Td>{formatCurrency(row.insurance)}</Table.Td>}
+                                            <Table.Td>{formatCurrency(row.totalRepaid)}</Table.Td>
+                                            <Table.Td>{formatCurrency(row.capitalAfter)}</Table.Td>
+                                        </Table.Tr>
+                                    ))}
+                                </Table.Tbody>
+                            </Table>
+                        </section>
+                    </div>
                 </Accordion.Panel>
             </Accordion.Item>
         </Accordion>

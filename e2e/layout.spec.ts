@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { box, clippedElements, doubleTextSize, field, horizontalOverflow, results, section } from "./helpers";
+import { box, clippedElements, doubleTextSize, field, horizontalOverflow, openSection, results, section } from "./helpers";
 
 const title = (page: Page) => page.getByRole("heading", { level: 1, name: "Combien pouvez-vous emprunter ?" });
 const formZone = (page: Page) => title(page).locator("xpath=..");
@@ -15,7 +15,7 @@ const GREEN = "rgb(15, 90, 82)";
 const openAllSections = async (page: Page) => {
     for (const name of ["Assurance emprunteur", "Garantie", "Frais de dossier"]) {
         // oxlint-disable-next-line no-await-in-loop -- one section after the other
-        await section(page, name).click();
+        await openSection(page, name);
     }
     await page.getByRole("radio", { name: "le taux annuel" }).check();
     await page.getByRole("radio", { name: "caution" }).check();

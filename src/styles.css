@@ -18,11 +18,6 @@ body {
     outline-offset: 2px;
 }
 
-/* A scrolling table cuts what is outside: its outline is inside. */
-:root .mantine-ScrollArea-viewport:focus-visible {
-    outline-offset: -3px;
-}
-
 /* The same outline in white on a green background. */
 :root [data-surface="result"] :focus-visible {
     outline-color: var(--mantine-color-white);

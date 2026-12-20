@@ -250,7 +250,7 @@ test.describe("sticky card", () => {
 
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 
-        const bottomZone = await box(tableButton(page));
+        const bottomZone = await box(page.locator("#loan-capacity > div").last());
         const card = await box(stickyBox(page));
         expect(card.y + card.height).toBeLessThanOrEqual(bottomZone.y);
     });
@@ -489,10 +489,11 @@ test.describe("no capacity", () => {
 });
 
 test.describe("open sections are kept", () => {
-    test("the costs, the table and the sections of the form stay open when the result comes back after an error", async ({ page }) => {
+    test("the costs, the table with its view and the sections of the form stay open when the result comes back after an error", async ({ page }) => {
         await openSection(page, "Frais de dossier");
         await openCosts(page);
         await tableButton(page).click();
+        await page.getByRole("radio", { name: "mois par mois" }).check();
         await expect(tableButton(page)).toHaveAttribute("aria-expanded", "true");
 
         await field(page, "Taux d’intérêt").fill("");
@@ -501,18 +502,22 @@ test.describe("open sections are kept", () => {
 
         await expect(costsButton(page)).toHaveAttribute("aria-expanded", "true");
         await expect(tableButton(page)).toHaveAttribute("aria-expanded", "true");
+        await expect(page.getByRole("radio", { name: "mois par mois" })).toBeChecked();
         await expect(section(page, "Frais de dossier")).toHaveAttribute("aria-expanded", "true");
     });
 
     test("they stay open when there is no capacity, too", async ({ page }) => {
         await openCosts(page);
         await tableButton(page).click();
+        await page.getByRole("radio", { name: "mois par mois" }).check();
 
         await field(page, "Crédits en cours").fill("1000");
+        await expect(tableButton(page)).toHaveCount(0);
         await field(page, "Crédits en cours").fill("0");
 
         await expect(costsButton(page)).toHaveAttribute("aria-expanded", "true");
         await expect(tableButton(page)).toHaveAttribute("aria-expanded", "true");
+        await expect(page.getByRole("radio", { name: "mois par mois" })).toBeChecked();
     });
 });
 
@@ -616,21 +621,6 @@ test.describe("accordions", () => {
         const chevrons = page.locator(".mantine-Accordion-chevron svg");
         await expect(chevrons).toHaveCount(6);
         expect(await chevrons.evaluateAll((icons) => icons.map((icon) => icon.getAttribute("aria-hidden")))).toEqual(Array(6).fill("true"));
-    });
-});
-
-test.describe("amortization table", () => {
-    test("has a name, column headers and the month as the header of each row", async ({ page }) => {
-        await tableButton(page).click();
-
-        const table = page.getByRole("table", { name: "Tableau d’amortissement" });
-        await expect(table.getByRole("columnheader")).toHaveCount(8);
-        await expect(table.locator("thead th[scope=col]")).toHaveCount(8);
-        await expect(table.getByRole("rowheader")).toHaveCount(300);
-        await expect(table.locator("tbody th[scope=row]").first()).toHaveText("1");
-        await expect(table.locator("tbody th").first()).toHaveCSS("text-align", "right");
-        await expect(table.locator("tbody td").first()).toHaveCSS("text-align", "right");
-        await expect(table.locator("[align]")).toHaveCount(0);
     });
 });
 

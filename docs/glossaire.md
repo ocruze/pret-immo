@@ -35,7 +35,11 @@ _À éviter_ : montant du prêt, capital initial (sauf pour la base de l'assuran
 Part du capital emprunté qui reste à rembourser après une mensualité.
 
 **Amortissement** (`amortization`) :
-Part de la mensualité de crédit qui rembourse le capital.
+Part de la mensualité de crédit qui rembourse le capital. L'écran l'appelle « Capital remboursé ».
+
+**Total remboursé** (`totalRepaid`) :
+Somme du crédit et de l'assurance payés sur une période : un mois, une année ou la durée du prêt. Il contient le capital, les intérêts et l'assurance. Les frais de dossier et de garantie n'en font pas partie.
+_À éviter_ : coût total, qui ne contient pas le capital
 
 **Montant net disponible** (`netProjectAmount`) :
 Capital emprunté, moins les frais payés avec le prêt.

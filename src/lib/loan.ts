@@ -409,3 +409,40 @@ export const simulateLoan = (params: {
 
     return { installment, insurancePerMonth, amortizationTable, totals, netProjectAmount, annualEffectiveRate, annualEffectiveRateWithoutInsurance };
 };
+
+// A month or a year of the loan, as shown in the table. The period starts at 1. The total is the credit plus the insurance.
+export type PeriodRow = { period: number; capital: number; interest: number; insurance: number; totalRepaid: number; capitalAfter: number };
+
+const MONTHS_PER_YEAR = 12;
+
+export const listMonths = (amortizationTable: AmortizationRow[], insurancePerMonth: number[]): PeriodRow[] =>
+    amortizationTable.map((row, index) => ({
+        period: row.month,
+        capital: row.amortization,
+        interest: row.interest,
+        insurance: insurancePerMonth[index],
+        totalRepaid: row.installment + insurancePerMonth[index],
+        capitalAfter: row.capitalAfter,
+    }));
+
+// A year is 12 installments from the start of the loan. The last year is shorter if the loan ends within it.
+export const groupByYear = (amortizationTable: AmortizationRow[], insurancePerMonth: number[]): PeriodRow[] => {
+    const months = listMonths(amortizationTable, insurancePerMonth);
+    const years: PeriodRow[] = [];
+
+    for (let start = 0; start < months.length; start += MONTHS_PER_YEAR) {
+        const yearMonths = months.slice(start, start + MONTHS_PER_YEAR);
+        const sum = (key: "capital" | "interest" | "insurance" | "totalRepaid") => yearMonths.reduce((acc, month) => acc + month[key], 0);
+
+        years.push({
+            period: start / MONTHS_PER_YEAR + 1,
+            capital: sum("capital"),
+            interest: sum("interest"),
+            insurance: sum("insurance"),
+            totalRepaid: sum("totalRepaid"),
+            capitalAfter: yearMonths[yearMonths.length - 1].capitalAfter,
+        });
+    }
+
+    return years;
+};

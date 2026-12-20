@@ -80,6 +80,7 @@ test.describe("how it is calculated", () => {
         Arrondis: [
             "La capacité et le montant net disponible sont affichés à l’euro inférieur, pour ne jamais dépasser le budget.",
             "Les totaux sont arrondis à l’euro : un écart de 1 € entre deux totaux est possible.",
+            "Les montants du tableau d’amortissement sont arrondis au centime : leur somme peut différer de quelques centimes du total affiché.",
         ],
     })) {
         test(`the point “${term}” keeps its key phrases`, async ({ page }) => {
