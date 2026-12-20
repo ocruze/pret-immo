@@ -44,6 +44,7 @@ import {
     type InsuranceMode,
 } from "../../lib/loan";
 import { formatCurrency, formatFlooredCurrency, formatRate, formatWholeCurrency, formatYears } from "../../lib/number";
+import CapacityCard from "./CapacityCard";
 import FrenchNumberInput from "./FrenchNumberInput";
 
 type GuaranteePayment = "upfront" | "financed";
@@ -476,7 +477,7 @@ export default function LoanCapacity() {
                                                 </Anchor>
                                             </Text>
                                             {interestRateWarning !== undefined && (
-                                                <Text component="span" style={{ display: "block" }} size="sm" fw={600} c="red.9">
+                                                <Text component="span" style={{ display: "block" }} size="sm" fw={600} c="attention">
                                                     Attention : {interestRateWarning}
                                                 </Text>
                                             )}
@@ -498,11 +499,10 @@ export default function LoanCapacity() {
                 {(hasInputErrors || blockerMessage !== null) && (
                     <Box w={{ base: "100%", sm: "90%" }} px={{ base: "md", sm: 0 }}>
                         <Alert
-                            color={hasInputErrors ? "red" : "orange"}
+                            color={hasInputErrors ? "red" : "attention"}
                             title={hasInputErrors ? ERROR_TITLE : BLOCKED_TITLE}
                             // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the Mantine component renders the group role
                             role="group"
-                            styles={{ title: { color: "var(--mantine-color-black)" } }}
                         >
                             {hasInputErrors ? (
                                 <List>
@@ -519,7 +519,7 @@ export default function LoanCapacity() {
 
                 {!hasInputErrors && budgetBlocker === null && maxLoanPrincipal > 0 && (
                     <Box w={{ base: "100%", sm: "90%" }} px={{ base: "md", sm: 0 }}>
-                        <Paper withBorder radius="md" p="lg" component="section" aria-label="Résultats">
+                        <Paper withBorder p="lg" component="section" aria-label="Résultats">
                             <Group justify="space-between" align="flex-end" gap="xs">
                                 <Title order={2}>Résultats</Title>
                                 <Text size="sm" c="dimmed">
@@ -531,18 +531,9 @@ export default function LoanCapacity() {
                             <Divider my="md" />
 
                             <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
-                                <Paper withBorder radius="md" p="md">
-                                    <Stack gap={2}>
-                                        <Text size="xs" c="dimmed">
-                                            Capacité d’emprunt maximale
-                                        </Text>
-                                        <Text fw={700} size="xl">
-                                            {formatFlooredCurrency(maxLoanPrincipal)}
-                                        </Text>
-                                    </Stack>
-                                </Paper>
+                                <CapacityCard label="Capacité d’emprunt maximale" amount={formatFlooredCurrency(maxLoanPrincipal)} />
 
-                                <Paper withBorder radius="md" p="md">
+                                <Paper withBorder p="md">
                                     <Stack gap={2}>
                                         <Text size="xs" c="dimmed">
                                             Budget mensuel (crédit + assurance)
@@ -553,7 +544,7 @@ export default function LoanCapacity() {
                                     </Stack>
                                 </Paper>
 
-                                <Paper withBorder radius="md" p="md">
+                                <Paper withBorder p="md">
                                     <Stack gap={2}>
                                         <Text size="xs" c="dimmed">
                                             Mensualité crédit (hors assurance)
@@ -564,7 +555,7 @@ export default function LoanCapacity() {
                                     </Stack>
                                 </Paper>
 
-                                <Paper withBorder radius="md" p="md">
+                                <Paper withBorder p="md">
                                     <Stack gap={2}>
                                         <Text size="xs" c="dimmed">
                                             Assurance
@@ -579,7 +570,7 @@ export default function LoanCapacity() {
                                     </Stack>
                                 </Paper>
 
-                                <Paper withBorder radius="md" p="md">
+                                <Paper withBorder p="md">
                                     <Stack gap={2}>
                                         <Text size="xs" c="dimmed">
                                             {annualEffectiveRateLabel}
@@ -591,7 +582,7 @@ export default function LoanCapacity() {
                                 </Paper>
 
                                 {guaranteeType !== "none" && guaranteePayment === "financed" && (
-                                    <Paper withBorder radius="md" p="md">
+                                    <Paper withBorder p="md">
                                         <Stack gap={2}>
                                             <Text size="xs" c="dimmed">
                                                 Montant net disponible

@@ -1,0 +1,39 @@
+.card {
+    container-type: inline-size;
+    display: grid;
+    /* The first column is as wide as the amount, so the dimension line has the same width. */
+    grid-template-columns: max-content 1fr;
+    row-gap: var(--mantine-spacing-xs);
+    background-color: var(--pi-result);
+    background-image: linear-gradient(var(--pi-result-grid) 1px, transparent 1px), linear-gradient(90deg, var(--pi-result-grid) 1px, transparent 1px);
+    background-size: 20px 20px;
+    color: var(--mantine-color-white);
+    padding: var(--mantine-spacing-md);
+}
+
+.card .label {
+    grid-column: 1 / -1;
+    color: var(--pi-result-text-soft);
+    font-size: var(--mantine-font-size-sm);
+}
+
+.card .amount {
+    /* 40 px in a narrow card, 52 px in a wide one: a large amount stays inside the card. */
+    font-size: clamp(2.5rem, 17cqi, 3.25rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+}
+
+.dimension {
+    grid-column: 1;
+    display: block;
+    width: 0;
+    min-width: 100%;
+    height: 12px;
+}
+
+.dimension path {
+    stroke: var(--pi-dimension);
+}
