@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { clippedElements, doubleTextSize, field, footer, header, horizontalOverflow, openCosts, openSection, results, section } from "./helpers";
+import { clippedElements, doubleTextSize, expectOpened, field, footer, header, horizontalOverflow, openCosts, openSection, results, section } from "./helpers";
 
 const CURRENT_LOANS_FIELD = /^Crédits en cours$/;
 const MONTHLY_BUDGET_FIELD = /^Budget mensuel$/;
@@ -143,7 +143,10 @@ test.describe("visual identity", () => {
 
     test("the amortization table shows its outline at 320 px, where it scrolls", async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 800 });
-        await page.getByRole("button", { name: "Tableau d’amortissement" }).click();
+        const button = page.getByRole("button", { name: "Tableau d’amortissement" });
+        await button.click();
+        // The panel cuts the outline until it is fully open.
+        await expectOpened(button);
         const table = page.getByRole("region", { name: "Zone de défilement du tableau d’amortissement" });
         await expect(table).toBeVisible();
         await tabTo(page, table);
