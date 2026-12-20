@@ -250,7 +250,7 @@ test.describe("sticky card", () => {
 
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 
-        const bottomZone = await box(tableButton(page));
+        const bottomZone = await box(page.locator("#loan-capacity > div").last());
         const card = await box(stickyBox(page));
         expect(card.y + card.height).toBeLessThanOrEqual(bottomZone.y);
     });

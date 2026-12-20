@@ -10,6 +10,8 @@ import {
     DEBT_TO_INCOME_RATIO,
     findBudgetBlocker,
     getInterestRateWarning,
+    groupByYear,
+    hasInsurance,
     simulateLoan,
     validateApplicationFee,
     validateBudgetInputs,
@@ -21,12 +23,14 @@ import {
 } from "../../lib/loan";
 import { formatCurrency, formatExactCurrency } from "../../lib/number";
 import { buildResultSummary } from "../../lib/resultSummary";
+import { buildYearlyChart } from "../../lib/yearlyChart";
 import { Assumptions } from "../Assumptions/Assumptions";
 import AmortizationTable from "./AmortizationTable";
 import LoanForm from "./LoanForm";
 import type { LoanFormValues } from "./loanFormFields";
 import ResultPanel, { BLOCKED_TITLE, ERROR_TITLE } from "./ResultPanel";
 import { useFieldFocus } from "./useFieldFocus";
+import YearlyChart from "./YearlyChart";
 
 import classes from "./LoanCapacity.module.css";
 
@@ -165,6 +169,8 @@ export default function LoanCapacity() {
           })
         : null;
 
+    const yearlyChart = hasResult ? buildYearlyChart(groupByYear(simulation.amortizationTable, simulation.insurancePerMonth), hasInsurance(insurance)) : null;
+
     // One short message for screen readers, always mounted so that every change is announced.
     // The panel shows the same texts: the message does not repeat the list of amounts.
     const getResultStatus = (): string => {
@@ -215,6 +221,7 @@ export default function LoanCapacity() {
             </div>
 
             <div className={classes.bottomZone}>
+                {yearlyChart !== null && <YearlyChart chart={yearlyChart} />}
                 {hasResult && (
                     <AmortizationTable
                         rows={simulation.amortizationTable}

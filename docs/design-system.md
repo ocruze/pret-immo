@@ -24,7 +24,7 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 | Fond d'attention                         | `#fff4dc`                       | Fond de l'alerte « Aucune capacité »                 |
 | Texte doux sur vert                      | `#c9e0db`                       | Libellés sur la carte de capacité                    |
 | Quadrillage                              | `#1d5c54`                       | Fond de la carte de capacité                         |
-| Graphique : capital, intérêts, assurance | `#00897b`, `#b77900`, `#5a6ad6` | Barre « Vous rembourserez… », barres de durée        |
+| Graphique : capital, intérêts, assurance | `#00897b`, `#b77900`, `#5a6ad6` | Barre « Vous rembourserez… », durées, colonnes       |
 
 ## Règles d'emploi
 
@@ -32,6 +32,8 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 - Le jaune (cote) va seulement sur un fond vert. Sur fond clair, la cote du logo est ocre.
 - Un graphique est sur fond blanc ou sur le fond du panneau (`#eef4f2`). Il a un séparateur de la couleur du fond, de 2 px. Chaque part a une étiquette et un montant écrit à l'encre.
 - Les barres des graphiques gardent leurs couleurs en mode couleurs forcées (`forced-color-adjust: none`) : les montants écrits portent l'information.
+- Le graphique « Votre prêt, année par année » est sur fond blanc, dans la zone basse. Ses colonnes empilent de bas en haut le capital, les intérêts et l'assurance, avec les mêmes couleurs et le même séparateur de 2 px. Sa légende écrit les montants à l'encre, sans centimes.
+- Exception : ce graphique écrit les montants de la première et de la dernière année seulement. Les autres montants sont dans le tableau d'amortissement. Les colonnes et l'axe sont masqués aux lecteurs d'écran : la phrase, la légende et le tableau portent l'information.
 - Le quadrillage est réservé au résultat : la carte de capacité.
 - Un lien dans un texte est souligné. La couleur seule ne le distingue pas.
 - Un lien vers un autre site s'ouvre dans un nouvel onglet. Utilise `ExternalLink` : une icône l'indique à l'écran, et « (nouvel onglet) » aux lecteurs d'écran.
@@ -58,6 +60,9 @@ Axe ne contrôle ni les composants, ni un texte sur le quadrillage. Si tu change
 | Capital sur fond du panneau   | 3,9     |
 | Intérêts sur fond du panneau  | 3,3     |
 | Assurance sur fond du panneau | 4,2     |
+| Capital sur fond blanc        | 4,3     |
+| Intérêts sur fond blanc       | 3,7     |
+| Assurance sur fond blanc      | 4,7     |
 
 ## Logo
 

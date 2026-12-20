@@ -13,6 +13,7 @@ Le projet est **à but éducatif** : les résultats dépendent d’hypothèses s
 - Frais de dossier et garantie (caution ou hypothèque) : impact sur une estimation de TAEG, qui nomme les éléments non saisis
 - Panneau de résultat, qui reste à l’écran en cas d’erreur : capacité, origine du montant (« D’où vient ce montant »), frais et coûts
 - Graphique de ce que vous rembourserez : capital, intérêts et assurance, avec un montant pour chaque part
+- Graphique « Votre prêt, année par année » : une colonne par année, avec le capital remboursé, les intérêts et l’assurance, une phrase qui dit à partir de quelle année le capital dépasse les intérêts, et les montants de la première et de la dernière année
 - Capacité selon la durée : 15, 20 et 25 ans, plus la durée choisie
 - Tableau d’amortissement mensuel
 - Section « Comment c’est calculé » : dix points qui expliquent chaque règle et chaque arrondi
