@@ -26,7 +26,7 @@ function FooterLink({ href, external = false, children }: { href: string; extern
     );
 }
 
-export function Footer() {
+export function Footer({ homeHref, assumptionsHref }: { homeHref: string; assumptionsHref: string }) {
     return (
         <footer className={classes.footer} data-surface="result">
             <div className={classes.blocks}>
@@ -52,7 +52,8 @@ export function Footer() {
                 <section>
                     <h2 className={classes.title}>Le site</h2>
                     <ul className={classes.list}>
-                        <FooterLink href="#hypotheses">Comment c’est calculé</FooterLink>
+                        <FooterLink href={homeHref}>Simulateur</FooterLink>
+                        <FooterLink href={assumptionsHref}>Comment c’est calculé</FooterLink>
                         <FooterLink href={`${import.meta.env.BASE_URL}mentions-legales.html`}>Mentions légales</FooterLink>
                         <FooterLink external href={SOURCE_CODE_URL}>
                             <IconBrandGit size={20} aria-hidden="true" />

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { clippedElements, doubleTextSize, field, horizontalOverflow, openCosts, openSection, results, section } from "./helpers";
+import { clippedElements, doubleTextSize, field, footer, header, horizontalOverflow, openCosts, openSection, results, section } from "./helpers";
 
 const CURRENT_LOANS_FIELD = /^Crédits en cours$/;
 const MONTHLY_BUDGET_FIELD = /^Budget mensuel$/;
@@ -8,8 +8,6 @@ const INTEREST_RATE_FIELD = /^Taux d’intérêt$/;
 const APPLICATION_FEE_FIELD = /^Frais de dossier$/;
 const GUARANTEE_FEE_FIELD = /^Frais de garantie$/;
 
-const header = (page: Page) => page.getByRole("banner");
-const footer = (page: Page) => page.getByRole("contentinfo");
 // The capacity card shows its label, then its amount in the next element.
 const card = (page: Page, label: string) => results(page).getByText(label, { exact: true }).locator("xpath=following-sibling::*[1]");
 // A line of a list of the panel: the term, then its value.
@@ -207,7 +205,7 @@ test.describe("visual identity", () => {
 
     test("every link of the header and the footer is a target of 44 px at least", async ({ page }) => {
         const links = await page.locator("header a, footer a").all();
-        expect(links).toHaveLength(8);
+        expect(links).toHaveLength(9);
         const heights = await Promise.all(links.map((link) => link.evaluate((element) => element.getBoundingClientRect().height)));
         expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
     });
@@ -386,11 +384,17 @@ test.describe("footer", () => {
             "Limite de 35 % et durée (HCSF) (nouvel onglet)": HCSF_URL,
             "Assurance emprunteur (Service Public) (nouvel onglet)": "https://www.service-public.gouv.fr/particuliers/vosdroits/F1671",
             "TAEG (Service Public) (nouvel onglet)": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2456",
+            Simulateur: "#top",
             "Comment c’est calculé": "#hypotheses",
             "Mentions légales": "/pret-immo/mentions-legales.html",
             "Code source (licence MIT) (nouvel onglet)": "https://github.com/ocruze/pret-immo",
         };
         await expect(footer(page).getByRole("link")).toHaveCount(Object.keys(links).length);
+        await expect(footer(page).getByRole("listitem").filter({ hasNotText: "(nouvel onglet)" })).toHaveText([
+            "Simulateur",
+            "Comment c’est calculé",
+            "Mentions légales",
+        ]);
 
         for (const [name, href] of Object.entries(links)) {
             // oxlint-disable-next-line no-await-in-loop -- one assertion after the other keeps the failure readable

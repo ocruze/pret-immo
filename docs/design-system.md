@@ -2,7 +2,7 @@
 
 Cette page décrit l'identité visuelle du simulateur. Les valeurs vivent dans `src/theme.tsx` : c'est le seul fichier où une couleur est écrite. Les composants et les fichiers CSS utilisent des variables.
 
-Exceptions : `public/mentions-legales.html` et `public/favicon.svg` sont des fichiers statiques. Ils recopient les couleurs du thème.
+Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleurs du thème.
 
 ## Couleurs
 

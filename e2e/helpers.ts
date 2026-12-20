@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+export const header = (page: Page) => page.getByRole("banner");
+export const footer = (page: Page) => page.getByRole("contentinfo");
 export const results = (page: Page) => page.getByRole("region", { name: "Résultat", exact: true });
 export const field = (page: Page, name: string | RegExp) => page.getByRole("textbox", { name, exact: true });
 // The title of a section of “Pour affiner” starts the name of its button, which ends with the value of the section.
