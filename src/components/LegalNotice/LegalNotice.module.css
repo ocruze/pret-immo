@@ -1,0 +1,18 @@
+/* The same side padding as the header: the text starts under the logo. The padding is not part of the 40 rem. */
+.text {
+    box-sizing: content-box;
+    max-width: 40rem;
+    padding: var(--mantine-spacing-xl) var(--mantine-spacing-lg) var(--mantine-spacing-2xl);
+
+    @media (min-width: $mantine-breakpoint-sm) {
+        padding-inline: var(--mantine-spacing-2xl);
+    }
+
+    & h2 {
+        margin-top: var(--mantine-spacing-xl);
+    }
+
+    & p {
+        margin: var(--mantine-spacing-sm) 0 0;
+    }
+}

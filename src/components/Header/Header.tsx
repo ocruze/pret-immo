@@ -4,15 +4,16 @@ import { Logo } from "../Logo/Logo";
 
 import classes from "./Header.module.css";
 
-export function Header() {
+export function Header({ homeHref, assumptionsHref }: { homeHref: string; assumptionsHref: string }) {
     return (
-        <header className={classes.header}>
+        // The target of `#top`: the next Tab starts from here.
+        <header id="top" className={classes.header}>
             <div className={classes.inner}>
-                <a href="#top" className={classes.logo}>
+                <a href={homeHref} className={classes.logo}>
                     <Logo variant="light" />
                     Prêt immo
                 </a>
-                <Anchor href="#hypotheses" fw={600} className={classes.link}>
+                <Anchor href={assumptionsHref} fw={600} className={classes.link}>
                     <Box component="span" visibleFrom="sm">
                         Comment c’est calculé
                     </Box>
