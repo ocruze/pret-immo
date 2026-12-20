@@ -263,9 +263,12 @@ export const calculateIrrMonthly = (cashflows: number[]): number | null => {
     return (low + high) / 2;
 };
 
+// With fees at or above the principal, the borrower receives nothing: the effective rates do not exist.
+export const doFeesReachPrincipal = (principal: number, upfrontFees: number): boolean => upfrontFees >= principal;
+
 // Annual effective rate as a fraction: (1 + monthly IRR)^12 - 1. The fees are paid at the start and reduce the amount received.
 export const calculateAnnualEffectiveRate = (principal: number, upfrontFees: number, payments: number[]): number | null => {
-    if (principal <= 0 || payments.length === 0 || upfrontFees >= principal) return null;
+    if (principal <= 0 || payments.length === 0 || doFeesReachPrincipal(principal, upfrontFees)) return null;
 
     const irrMonthly = calculateIrrMonthly([principal - upfrontFees, ...payments.map((payment) => -payment)]);
     if (irrMonthly === null) return null;
@@ -303,6 +306,9 @@ export const calculateTotalPaid = (params: { totalRepaid: number; applicationFee
 };
 
 export type Insurance = { mode: "flat"; monthlyPremium: number } | { mode: "rate"; annualRate: number; basis: InsuranceBasis };
+
+// An insurance of 0 € or 0 % counts as not entered, everywhere.
+export const hasInsurance = (insurance: Insurance): boolean => (insurance.mode === "flat" ? insurance.monthlyPremium > 0 : insurance.annualRate > 0);
 
 // One value per row of the table. The initial capital is the capital before the first month.
 export const calculateInsurancePerMonth = (amortizationTable: AmortizationRow[], insurance: Insurance): number[] => {
@@ -356,6 +362,21 @@ export const calculateMaxLoanPrincipal = (params: { monthlyBudget: number; inter
     }
 
     return calculateLoanPrincipalWithSingleRate(monthlyBudget - insurance.monthlyPremium, interestRate, totalMonths);
+};
+
+// The reference durations of the comparison, in years.
+const COMPARISON_YEARS = [15, 20, 25];
+
+// The capacity of the same budget, rate and insurance over 15, 20 and 25 years, and over the chosen duration. Sorted, without repeat.
+export const calculateCapacityByDuration = (params: {
+    monthlyBudget: number;
+    interestRate: number;
+    insurance: Insurance;
+    durationYears: number;
+}): { years: number; principal: number }[] => {
+    const { monthlyBudget, interestRate, insurance, durationYears } = params;
+    const years = [...new Set([...COMPARISON_YEARS, durationYears])].sort((a, b) => a - b);
+    return years.map((value) => ({ years: value, principal: calculateMaxLoanPrincipal({ monthlyBudget, interestRate, totalMonths: value * 12, insurance }) }));
 };
 
 // Everything the user sees about a loan, from its capital. The budget does not matter here.

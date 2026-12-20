@@ -1,7 +1,10 @@
-import { NumberInput, type NumberInputProps } from "@mantine/core";
+import { NumberInput, VisuallyHidden, type NumberInputProps } from "@mantine/core";
+import { IconAlertCircle } from "@tabler/icons-react";
 import type { ClipboardEvent, DragEvent, InputEvent, KeyboardEvent } from "react";
 
 import { parseFrenchNumber } from "../../lib/number";
+
+import classes from "./FrenchNumberInput.module.css";
 
 const inputFormat = new Intl.NumberFormat("fr-FR", { useGrouping: false, maximumFractionDigits: 20 });
 
@@ -12,8 +15,15 @@ const insertNumber = (text: string) => {
     if (value !== undefined) document.execCommand("insertText", false, inputFormat.format(value));
 };
 
+type FrenchNumberInputProps = NumberInputProps & {
+    // Shown at the right, inside the frame: "€", "€ par mois", "% par an".
+    unit: string;
+};
+
 // Number field for French users. NumberInput handles the typed keys, but it removes the dot of an inserted "3.8".
-export default function FrenchNumberInput(props: NumberInputProps) {
+// The unit is read through the description, which is the only list of ids that Mantine lets through to `aria-describedby`.
+// The visible unit is hidden from screen readers: they would read it twice.
+export default function FrenchNumberInput({ unit, description, error, ...props }: FrenchNumberInputProps) {
     // NumberInput inserts the pasted text too. Stop the event before it, or the number is inserted twice.
     const handlePasteCapture = (event: ClipboardEvent<HTMLInputElement>) => {
         event.preventDefault();
@@ -24,8 +34,6 @@ export default function FrenchNumberInput(props: NumberInputProps) {
     // A dropped number replaces the whole value.
     const handleDrop = (event: DragEvent<HTMLInputElement>) => {
         event.preventDefault();
-        // A disabled field cannot take the focus: the edit would go to another field.
-        if (props.disabled) return;
         event.currentTarget.focus();
         event.currentTarget.select();
         insertNumber(event.dataTransfer.getData("text"));
@@ -48,6 +56,27 @@ export default function FrenchNumberInput(props: NumberInputProps) {
             decimalSeparator=","
             // Mantine stores strings like "3." or "3.50" with a dot while the user types.
             valueIsNumericString
+            hideControls
+            // The error comes right under the field, then the help.
+            inputWrapperOrder={["label", "input", "error", "description"]}
+            rightSection={<span aria-hidden="true">{unit}</span>}
+            rightSectionPointerEvents="none"
+            rightSectionWidth={`${unit.length * 0.55 + 1.25}rem`}
+            classNames={{ label: classes.label, input: classes.input, section: classes.unit, error: classes.error }}
+            description={
+                <>
+                    <VisuallyHidden component="span">{unit}. </VisuallyHidden>
+                    {description}
+                </>
+            }
+            error={
+                error ? (
+                    <>
+                        <IconAlertCircle size={20} aria-hidden="true" />
+                        <span>{error}</span>
+                    </>
+                ) : undefined
+            }
             {...props}
             onPasteCapture={handlePasteCapture}
             onKeyDownCapture={handleKeyDownCapture}

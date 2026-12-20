@@ -1,0 +1,271 @@
+import { Accordion, Anchor, Text } from "@mantine/core";
+import type { UseFormReturnType } from "@mantine/form";
+import type { ReactNode } from "react";
+
+import { FIELD_LABELS, type FieldErrors } from "../../lib/errorFields";
+import type { InputMode } from "../../lib/loan";
+import { formatYears } from "../../lib/number";
+import { GUARANTEES_URL, INSURANCE_URL } from "../../sources";
+import AccordionTitle from "../Accordion/AccordionTitle";
+import FrenchNumberInput from "./FrenchNumberInput";
+import { FIELD_IDS, FORM_SECTIONS, MAX_LOAN_DURATION_YEARS, MIN_LOAN_DURATION_YEARS, type LoanFormValues } from "./loanFormFields";
+import SegmentedRadio from "./SegmentedRadio";
+
+import classes from "./LoanForm.module.css";
+
+type LoanFormProps = {
+    form: UseFormReturnType<LoanFormValues>;
+    errors: FieldErrors;
+    interestRateWarning: string | undefined;
+    // The value of each section, shown on its title when the section is closed.
+    summaries: { insurance: string; guarantee: string; applicationFee: string };
+    openSections: string[];
+    onOpenSectionsChange: (sections: string[]) => void;
+    onInputModeChange: (inputMode: InputMode) => void;
+    // Called when a section has finished opening.
+    onSectionOpened: (section: string) => void;
+};
+
+type SectionProps = { value: string; title: string; summary: string; hasError: boolean; onOpened: (section: string) => void; children: ReactNode };
+
+function Section({ value, title, summary, hasError, onOpened, children }: SectionProps) {
+    return (
+        <Accordion.Item value={value}>
+            <Accordion.Control>
+                <AccordionTitle title={title} value={hasError ? "à corriger" : summary} hasError={hasError} />
+            </Accordion.Control>
+            {/* The fields can take the focus only when the opening is over: before, the content is hidden. */}
+            <Accordion.Panel onTransitionEnd={() => onOpened(value)}>
+                <div className={classes.sectionContent}>{children}</div>
+            </Accordion.Panel>
+        </Accordion.Item>
+    );
+}
+
+export default function LoanForm({
+    form,
+    errors,
+    interestRateWarning,
+    summaries,
+    openSections,
+    onOpenSectionsChange,
+    onInputModeChange,
+    onSectionOpened,
+}: LoanFormProps) {
+    const { values, setFieldValue } = form;
+
+    return (
+        <form className={classes.form} onSubmit={form.onSubmit(() => {})}>
+            <SegmentedRadio
+                legend="Partir de"
+                options={[
+                    { value: "income", label: "mon revenu" },
+                    { value: "installment", label: "mon budget" },
+                ]}
+                value={values.inputMode}
+                onChange={onInputModeChange}
+            />
+
+            <div className={classes.fields}>
+                {values.inputMode === "income" ? (
+                    <>
+                        <FrenchNumberInput
+                            id={FIELD_IDS.monthlyIncome}
+                            label={FIELD_LABELS.monthlyIncome}
+                            unit="€"
+                            description="Net avant impôt."
+                            {...form.getInputProps("monthlyIncome")}
+                            error={errors.monthlyIncome}
+                        />
+                        <FrenchNumberInput
+                            id={FIELD_IDS.currentLoanInstallments}
+                            label={FIELD_LABELS.currentLoanInstallments}
+                            unit="€ par mois"
+                            description="Assurance comprise."
+                            {...form.getInputProps("currentLoanInstallments")}
+                            error={errors.currentLoanInstallments}
+                        />
+                    </>
+                ) : (
+                    <FrenchNumberInput
+                        id={FIELD_IDS.monthlyBudget}
+                        label={FIELD_LABELS.monthlyBudget}
+                        unit="€ par mois"
+                        description="Assurance comprise."
+                        decimalScale={2}
+                        {...form.getInputProps("monthlyBudget")}
+                        error={errors.monthlyBudget}
+                    />
+                )}
+            </div>
+
+            <div className={classes.fields}>
+                <div>
+                    <div className={classes.durationHeader}>
+                        <label htmlFor={FIELD_IDS.durationYears} className={classes.durationLabel}>
+                            Durée du prêt
+                        </label>
+                        <span className={classes.durationValue}>{formatYears(values.durationYears)}</span>
+                    </div>
+                    <input
+                        type="range"
+                        id={FIELD_IDS.durationYears}
+                        className={classes.slider}
+                        min={MIN_LOAN_DURATION_YEARS}
+                        max={MAX_LOAN_DURATION_YEARS}
+                        step={1}
+                        value={values.durationYears}
+                        onChange={(event) => setFieldValue("durationYears", Number(event.currentTarget.value))}
+                        aria-valuetext={formatYears(values.durationYears)}
+                    />
+                    <div className={classes.durationBounds}>
+                        <span>{formatYears(MIN_LOAN_DURATION_YEARS)}</span>
+                        <span>{formatYears(MAX_LOAN_DURATION_YEARS)} au plus</span>
+                    </div>
+                </div>
+
+                <FrenchNumberInput
+                    id={FIELD_IDS.interestRate}
+                    label={FIELD_LABELS.interestRate}
+                    unit="% par an"
+                    description={
+                        <>
+                            <span className={classes.helpLine}>Taux nominal, sans l’assurance.</span>
+                            {interestRateWarning !== undefined && (
+                                <Text component="span" className={classes.helpLine} size="sm" fw={600} c="attention">
+                                    Attention : {interestRateWarning}
+                                </Text>
+                            )}
+                        </>
+                    }
+                    step={0.1}
+                    {...form.getInputProps("interestRate")}
+                    error={errors.interestRate}
+                />
+            </div>
+
+            <div>
+                <h2 className={classes.refineTitle}>Pour affiner</h2>
+                <Accordion multiple order={3} value={openSections} onChange={onOpenSectionsChange}>
+                    <Section
+                        value={FORM_SECTIONS.insurance}
+                        title="Assurance emprunteur"
+                        summary={summaries.insurance}
+                        hasError={errors.insurance !== undefined}
+                        onOpened={onSectionOpened}
+                    >
+                        <SegmentedRadio
+                            legend="Vous connaissez"
+                            options={[
+                                { value: "flat", label: "la prime mensuelle" },
+                                { value: "rate", label: "le taux annuel" },
+                            ]}
+                            value={values.insuranceMode}
+                            onChange={(value) => setFieldValue("insuranceMode", value)}
+                        />
+                        {values.insuranceMode === "flat" ? (
+                            <FrenchNumberInput
+                                id={FIELD_IDS.insuranceMonthly}
+                                label={FIELD_LABELS.insuranceMonthly}
+                                unit="€ par mois"
+                                description="Montant payé chaque mois."
+                                {...form.getInputProps("insuranceMonthly")}
+                                error={errors.insurance}
+                            />
+                        ) : (
+                            <>
+                                <FrenchNumberInput
+                                    id={FIELD_IDS.insuranceRateAnnual}
+                                    label={FIELD_LABELS.insuranceRateAnnual}
+                                    unit="% par an"
+                                    description="Exemple : 0,30 pour 0,30 % par an."
+                                    step={0.05}
+                                    {...form.getInputProps("insuranceRateAnnual")}
+                                    error={errors.insurance}
+                                />
+                                <SegmentedRadio
+                                    legend="Le taux s’applique au"
+                                    options={[
+                                        { value: "initial", label: "capital initial" },
+                                        { value: "remaining", label: "capital restant dû" },
+                                    ]}
+                                    value={values.insuranceBasis}
+                                    onChange={(value) => setFieldValue("insuranceBasis", value)}
+                                />
+                                <Text size="sm" c="dimmed">
+                                    Capital initial : prime constante. Capital restant dû : prime en baisse.
+                                </Text>
+                            </>
+                        )}
+                        <Anchor className={classes.link} href={INSURANCE_URL} target="_blank" rel="noreferrer" fw={600}>
+                            En savoir plus sur l’assurance (Service Public)
+                        </Anchor>
+                    </Section>
+
+                    <Section
+                        value={FORM_SECTIONS.guarantee}
+                        title="Garantie"
+                        summary={summaries.guarantee}
+                        hasError={errors.guaranteeFee !== undefined}
+                        onOpened={onSectionOpened}
+                    >
+                        <SegmentedRadio
+                            legend="Type de garantie"
+                            options={[
+                                { value: "none", label: "aucune" },
+                                { value: "caution", label: "caution" },
+                                { value: "mortgage", label: "hypothèque" },
+                            ]}
+                            value={values.guaranteeType}
+                            onChange={(value) => setFieldValue("guaranteeType", value)}
+                        />
+                        <Text size="sm" c="dimmed">
+                            Elle protège la banque si vous ne remboursez plus.
+                        </Text>
+                        {values.guaranteeType !== "none" && (
+                            <>
+                                <FrenchNumberInput
+                                    id={FIELD_IDS.guaranteeFee}
+                                    label={FIELD_LABELS.guaranteeFee}
+                                    unit="€"
+                                    description="Ils entrent dans le TAEG."
+                                    {...form.getInputProps("guaranteeFee")}
+                                    error={errors.guaranteeFee}
+                                />
+                                <SegmentedRadio
+                                    legend="Ces frais sont payés"
+                                    options={[
+                                        { value: "upfront", label: "comptant" },
+                                        { value: "financed", label: "avec le prêt" },
+                                    ]}
+                                    value={values.guaranteePayment}
+                                    onChange={(value) => setFieldValue("guaranteePayment", value)}
+                                />
+                            </>
+                        )}
+                        <Anchor className={classes.link} href={GUARANTEES_URL} target="_blank" rel="noreferrer" fw={600}>
+                            En savoir plus sur les garanties (La finance pour tous)
+                        </Anchor>
+                    </Section>
+
+                    <Section
+                        value={FORM_SECTIONS.applicationFee}
+                        title="Frais de dossier"
+                        summary={summaries.applicationFee}
+                        hasError={errors.applicationFee !== undefined}
+                        onOpened={onSectionOpened}
+                    >
+                        <FrenchNumberInput
+                            id={FIELD_IDS.applicationFee}
+                            label={FIELD_LABELS.applicationFee}
+                            unit="€"
+                            description="Payés au départ, hors prêt. Ils entrent dans le TAEG."
+                            {...form.getInputProps("applicationFee")}
+                            error={errors.applicationFee}
+                        />
+                    </Section>
+                </Accordion>
+            </div>
+        </form>
+    );
+}

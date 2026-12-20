@@ -1,21 +1,86 @@
-import { Accordion, Box, Text } from "@mantine/core";
+import { Accordion, Box } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
+
+import AccordionTitle from "../Accordion/AccordionTitle";
+
+import classes from "./Assumptions.module.css";
 
 const ASSUMPTIONS_HASH = "#hypotheses";
 const OPEN_VALUE = "assumptions";
 
-// The calculation hypotheses, always shown below the results.
+// The ten points of the calculation, one term and one definition each. Together they hold every hypothesis of the simulator.
+const POINTS = [
+    {
+        term: "Revenu mensuel",
+        definition: "Le revenu net avant impôt, sans les revenus exceptionnels. La banque ne retient qu’une partie des loyers.",
+    },
+    {
+        term: "Crédits en cours",
+        definition:
+            "Toutes les mensualités, assurance comprise : auto, consommation, immobilier. Un prêt relais ne compte pas s’il finance au plus 80 % de la valeur nette du bien vendu.",
+    },
+    {
+        term: "Taux d’intérêt",
+        definition: "Le taux nominal annuel, sans l’assurance ni les frais. Il figure sur la proposition de la banque.",
+    },
+    {
+        term: "Garantie",
+        definition:
+            "Elle protège la banque si vous ne remboursez plus. Une caution passe par un organisme : son coût et ses modalités dépendent du dossier. Une hypothèque porte sur le bien, avec des frais d’inscription. La banque peut utiliser l’hypothèque légale spéciale du prêteur de deniers. Elle remplace le privilège de prêteur de deniers (PPD) depuis le 1er janvier 2022.",
+    },
+    {
+        term: "Budget mensuel",
+        definition:
+            "35 % du revenu net avant impôt, moins les mensualités des crédits en cours, assurance comprise. C’est la règle du Haut Conseil de stabilité financière (HCSF). Le budget est un plafond : il couvre la mensualité de crédit et l’assurance.",
+    },
+    {
+        term: "Mensualité",
+        definition: "Elle est constante. Le taux mensuel est le taux nominal annuel divisé par 12.",
+    },
+    {
+        term: "Mois le plus élevé",
+        definition:
+            "Le simulateur retient le mois le plus cher, le HCSF l’année la plus chère. Si l’assurance porte sur le capital restant dû, le résultat est un peu plus prudent.",
+    },
+    {
+        term: "TAEG",
+        definition:
+            "Il exprime le coût complet du prêt : intérêts, assurance et frais. Il est estimé à partir des paiements mensuels (taux de rendement interne). Les frais de dossier et de garantie comptent comme payés au départ. Toute l’assurance saisie est comptée, même la part que la banque n’exige pas.",
+    },
+    {
+        term: "Ce que le TAEG ne compte pas",
+        definition: "Les frais de notaire de l’achat, de courtier, de compte bancaire et d’évaluation du bien.",
+    },
+    {
+        term: "Arrondis",
+        definition:
+            "La capacité et le montant net disponible sont affichés à l’euro inférieur, pour ne jamais dépasser le budget. Les totaux sont arrondis à l’euro : un écart de 1 € entre deux totaux est possible.",
+    },
+];
+
+// The explanation of the calculation, always shown below the results.
 // Every link to `#hypotheses` opens the panel and puts the focus on its button, even if the address already has this fragment.
 export function Assumptions() {
     const [opened, setOpened] = useState(() => window.location.hash === ASSUMPTIONS_HASH);
     const button = useRef<HTMLButtonElement>(null);
+    // True from the moment a link opens the closed panel, until its opening ends.
+    const scrollAfterOpening = useRef(false);
+    const openedRef = useRef(opened);
+    useEffect(() => {
+        openedRef.current = opened;
+    }, [opened]);
+
+    const scrollToTitle = () => {
+        // The top of the section goes to the top of the screen, so that the text is visible.
+        button.current?.scrollIntoView();
+    };
 
     useEffect(() => {
         const reveal = () => {
+            if (!openedRef.current) scrollAfterOpening.current = true;
             setOpened(true);
             button.current?.focus({ preventScroll: true });
-            // The top of the panel goes to the top of the screen, so that the text is visible.
-            button.current?.scrollIntoView();
+            scrollToTitle();
         };
         const revealFromAddress = () => {
             if (window.location.hash === ASSUMPTIONS_HASH) reveal();
@@ -39,27 +104,36 @@ export function Assumptions() {
         };
     }, []);
 
+    // The page is short until the panel is full, and a short page cannot scroll far enough: scroll again at the end of the opening.
+    const handleTransitionEnd = () => {
+        if (!scrollAfterOpening.current) return;
+        scrollAfterOpening.current = false;
+        scrollToTitle();
+    };
+
     return (
-        <Box id="hypotheses" w={{ base: "100%", sm: "90%" }} px={{ base: "md", sm: 0 }}>
-            <Accordion variant="contained" order={2} value={opened ? OPEN_VALUE : null} onChange={(value) => setOpened(value === OPEN_VALUE)}>
+        <Box id="hypotheses">
+            <Accordion
+                order={2}
+                value={opened ? OPEN_VALUE : null}
+                onChange={(value) => {
+                    scrollAfterOpening.current = false;
+                    setOpened(value === OPEN_VALUE);
+                }}
+            >
                 <Accordion.Item value={OPEN_VALUE}>
                     <Accordion.Control ref={button}>
-                        <Text fw={600} style={{ overflowWrap: "anywhere" }}>
-                            Hypothèses (pédagogiques)
-                        </Text>
+                        <AccordionTitle title="Comment c’est calculé" />
                     </Accordion.Control>
-                    <Accordion.Panel>
-                        <Text size="sm" c="dimmed">
-                            Budget mensuel : 35 % du revenu net avant impôt, moins les mensualités des crédits en cours (règle du Haut Conseil de stabilité
-                            financière, HCSF, assurance comprise). Mensualités constantes, taux nominal annuel converti en taux mensuel par division par 12,
-                            budget mensuel traité comme un plafond (mensualité crédit + assurance). L’application retient le mois le plus élevé, le HCSF l’année
-                            la plus élevée. Le résultat est un peu plus prudent si l’assurance porte sur le capital restant dû. TAEG estimé via un calcul d’IRR
-                            sur des flux mensuels, avec les frais de dossier et de garantie modélisés comme payés au départ. Les frais de notaire de l’achat ne
-                            sont pas dans le TAEG. Le TAEG compte toute l’assurance saisie, même la part que la banque n’exige pas. Il ne compte pas les frais
-                            de courtier, de compte bancaire et d’évaluation du bien. La capacité d’emprunt et le montant net disponible sont affichés à l’euro
-                            inférieur, pour ne jamais dépasser le budget mensuel. Les totaux sont arrondis à l’euro : un écart de 1 € entre deux totaux est
-                            possible.
-                        </Text>
+                    <Accordion.Panel onTransitionEnd={handleTransitionEnd}>
+                        <dl className={classes.list}>
+                            {POINTS.map(({ term, definition }) => (
+                                <div key={term} className={classes.point}>
+                                    <dt className={classes.term}>{term}</dt>
+                                    <dd className={classes.definition}>{definition}</dd>
+                                </div>
+                            ))}
+                        </dl>
                     </Accordion.Panel>
                 </Accordion.Item>
             </Accordion>

@@ -43,12 +43,6 @@ body {
     margin-bottom: 6px;
 }
 
-/* A calculated budget is shown in a disabled field: it must stay readable. */
-:root .mantine-Input-input:disabled {
-    opacity: 1;
-    color: var(--mantine-color-dimmed);
-}
-
 /* Large titles are set a little tighter. */
 h1,
 h2 {

@@ -1,0 +1,29 @@
+import { useId } from "react";
+
+import classes from "./SegmentedRadio.module.css";
+
+type SegmentedRadioProps<Value extends string> = {
+    legend: string;
+    options: { value: Value; label: string }[];
+    value: Value;
+    onChange: (value: Value) => void;
+};
+
+// A choice between a few options, in one segmented bar. The options are native radio buttons in a group with a legend.
+export default function SegmentedRadio<Value extends string>({ legend, options, value, onChange }: SegmentedRadioProps<Value>) {
+    const name = useId();
+
+    return (
+        <fieldset className={classes.group}>
+            <legend className={classes.legend}>{legend}</legend>
+            <div className={classes.bar}>
+                {options.map((option) => (
+                    <label key={option.value} className={classes.option} data-checked={option.value === value || undefined}>
+                        <input type="radio" name={name} value={option.value} checked={option.value === value} onChange={() => onChange(option.value)} />
+                        {option.label}
+                    </label>
+                ))}
+            </div>
+        </fieldset>
+    );
+}

@@ -1,0 +1,31 @@
+.list {
+    margin: 0;
+}
+
+/* At a large text size, the value goes under the label instead of squeezing it. */
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 var(--mantine-spacing-lg);
+    padding: 10px 0;
+    border-top: 1px solid var(--mantine-color-gray-3);
+}
+
+.term {
+    flex: 1 1 9rem;
+    min-width: 0;
+}
+
+.note {
+    display: block;
+    color: var(--mantine-color-dimmed);
+    font-size: var(--mantine-font-size-sm);
+}
+
+.value {
+    margin: 0 0 0 auto;
+    font-weight: 700;
+    white-space: nowrap;
+}

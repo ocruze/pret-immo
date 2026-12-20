@@ -1,7 +1,6 @@
 .footer {
     background-color: var(--pi-result);
     color: var(--pi-result-text-soft);
-    margin-top: var(--mantine-spacing-xl);
     padding: var(--mantine-spacing-2xl) var(--mantine-spacing-lg) var(--mantine-spacing-lg);
 
     @media (min-width: $mantine-breakpoint-sm) {

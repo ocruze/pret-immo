@@ -1,0 +1,47 @@
+.group {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.legend {
+    padding: 0 0 var(--mantine-spacing-xs);
+    font-weight: 600;
+}
+
+.bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    background-color: var(--mantine-color-gray-1);
+}
+
+.option {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: var(--mantine-spacing-sm);
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 4px 10px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    /* The chosen option stands out by its white background and its green text, not by the color alone: its radio button is filled. */
+    &[data-checked] {
+        background-color: var(--mantine-color-white);
+        color: var(--mantine-primary-color-filled);
+    }
+}
+
+.option input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--mantine-primary-color-filled);
+}

@@ -1,0 +1,85 @@
+import { expect, type Locator, type Page } from "@playwright/test";
+
+export const results = (page: Page) => page.getByRole("region", { name: "Résultat", exact: true });
+export const field = (page: Page, name: string | RegExp) => page.getByRole("textbox", { name, exact: true });
+// The title of a section of “Pour affiner” starts the name of its button, which ends with the value of the section.
+export const section = (page: Page, name: string) => page.getByRole("button", { name: new RegExp(`^${name}\\s`) });
+export const costsButton = (page: Page) => results(page).getByRole("button", { name: /^Frais et coûts/ });
+
+// The content of an accordion has its final height when the opening is over: Mantine removes the height from the style.
+export const expectOpened = async (button: Locator) => {
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+    const content = button.locator("xpath=ancestor::*[contains(concat(' ', normalize-space(@class), ' '), ' mantine-Accordion-item ')]//*[@role='region']");
+    await expect(content).not.toHaveAttribute("style", /height/);
+};
+export const openSection = async (page: Page, name: string) => {
+    await section(page, name).click();
+    await expectOpened(section(page, name));
+};
+export const openCosts = async (page: Page) => {
+    await costsButton(page).click();
+    await expectOpened(costsButton(page));
+};
+
+export const chooseInsuranceRate = async (page: Page) => {
+    await openSection(page, "Assurance emprunteur");
+    await page.getByRole("radio", { name: "le taux annuel" }).check();
+};
+export const addFinancedGuarantee = async (page: Page, fee: string) => {
+    await openSection(page, "Garantie");
+    await page.getByRole("radio", { name: "caution" }).check();
+    await field(page, "Frais de garantie").fill(fee);
+    await page.getByRole("radio", { name: "avec le prêt" }).check();
+};
+
+// 2 600 € of income, 300 € of loans, 22 years, 3.8 %, an insurance of 0.30 % of the initial capital,
+// 500 € of application fee, a guarantee of 2 000 € paid with the loan.
+export const fillFullExample = async (page: Page) => {
+    await field(page, "Crédits en cours").fill("300");
+    await page.getByRole("slider", { name: "Durée du prêt" }).fill("22");
+    await chooseInsuranceRate(page);
+    await addFinancedGuarantee(page, "2000");
+    await openSection(page, "Frais de dossier");
+    await field(page, "Frais de dossier").fill("500");
+};
+
+// The three states of the simulator.
+export const states: Record<string, (page: Page) => Promise<void>> = {
+    "the initial state": async (page) => {
+        await expect(results(page).getByText("Capacité d’emprunt maximale", { exact: true })).toBeVisible();
+    },
+    "an input error": async (page) => {
+        await field(page, "Taux d’intérêt").fill("");
+        await expect(page.getByRole("group", { name: /Résultat non calculé/ })).toBeVisible();
+    },
+    "no capacity": async (page) => {
+        await field(page, "Crédits en cours").fill("1000");
+        await expect(page.getByRole("group", { name: /Aucune capacité d’emprunt calculable/ })).toBeVisible();
+    },
+};
+
+export const box = async (target: Locator) => {
+    const result = await target.boundingBox();
+    if (result === null) throw new Error("The element has no box.");
+    return result;
+};
+
+// A text size of 200 %.
+export const doubleTextSize = (page: Page) => page.addStyleTag({ content: "html { font-size: 32px; }" });
+
+export const horizontalOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+// The elements whose content is cut, or that leave the screen at the sides.
+export const clippedElements = (target: Locator) =>
+    target.evaluate((root) => {
+        const found: string[] = [];
+        for (const element of [root, ...root.querySelectorAll("*")]) {
+            // The text for screen readers is cut on purpose.
+            if (element.closest(".mantine-VisuallyHidden-root") !== null) continue;
+            if (element instanceof SVGElement && !(element instanceof SVGSVGElement)) continue;
+            const area = element.getBoundingClientRect();
+            const overflowing = element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + 1;
+            if (overflowing || area.left < -1 || area.right > window.innerWidth + 1) found.push(`${element.tagName}.${element.getAttribute("class")}`);
+        }
+        return found;
+    });

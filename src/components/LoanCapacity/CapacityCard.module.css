@@ -8,13 +8,17 @@
     background-image: linear-gradient(var(--pi-result-grid) 1px, transparent 1px), linear-gradient(90deg, var(--pi-result-grid) 1px, transparent 1px);
     background-size: 20px 20px;
     color: var(--mantine-color-white);
-    padding: var(--mantine-spacing-md);
+    padding: 1rem;
+
+    @media (min-width: $mantine-breakpoint-sm) {
+        padding: 1.5rem 1.5rem 1.25rem;
+    }
 }
 
 .label {
     grid-column: 1 / -1;
     color: var(--pi-result-text-soft);
-    font-size: var(--mantine-font-size-sm);
+    font-size: var(--mantine-font-size-md);
 }
 
 .amount {
@@ -36,4 +40,8 @@
 
 .dimension path {
     stroke: var(--pi-dimension);
+}
+
+.note {
+    grid-column: 1 / -1;
 }

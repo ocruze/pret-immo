@@ -40,9 +40,20 @@ export const formatWholeCurrency = (value: number): string => euroWhole.format(r
 // Borrowing capacity: the lower euro, so that the displayed amount never exceeds the 35 % limit.
 export const formatFlooredCurrency = (value: number): string => euroWhole.format(Math.floor(removeResidue(value)));
 
+// An amount the user typed: cents appear only when there are some. A whole 500 € never becomes 500,00 €, and 500,50 € never becomes 500 €.
+export const formatExactCurrency = (value: number): string => {
+    const clean = removeResidue(value);
+    return (Number.isInteger(clean) ? euroWhole : euroWithCents).format(clean);
+};
+
 const rateFormat = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 3 });
 
 // The rate is already a percentage (3.8 for 3.8 %). A no-break space keeps the number and the sign together.
 export const formatRate = (value: number): string => `${rateFormat.format(value)}\u00A0%`;
 
 export const formatYears = (years: number): string => `${years} ${years === 1 ? "an" : "ans"}`;
+
+const effectiveRateFormat = new Intl.NumberFormat("fr-FR", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// An effective rate comes as a fraction (0.0462 for 4.62 %), with two decimals.
+export const formatEffectiveRate = (value: number): string => effectiveRateFormat.format(value);

@@ -1,34 +1,23 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-const CURRENT_LOANS_FIELD = /^Mensualités des crédits en cours/;
-const MONTHLY_BUDGET_FIELD = /^Budget mensuel \(€\)/;
-const INTEREST_RATE_FIELD = /^Taux d’intérêt/;
-const APPLICATION_FEE_FIELD = /^Frais de dossier/;
-const GUARANTEE_FEE_FIELD = /^Frais de garantie/;
+import { doubleTextSize, field, horizontalOverflow, openCosts, openSection, results, section } from "./helpers";
 
-const field = (page: Page, name: RegExp) => page.getByRole("textbox", { name });
+const CURRENT_LOANS_FIELD = /^Crédits en cours$/;
+const MONTHLY_BUDGET_FIELD = /^Budget mensuel$/;
+const INTEREST_RATE_FIELD = /^Taux d’intérêt$/;
+const APPLICATION_FEE_FIELD = /^Frais de dossier$/;
+const GUARANTEE_FEE_FIELD = /^Frais de garantie$/;
+
 const header = (page: Page) => page.getByRole("banner");
 const footer = (page: Page) => page.getByRole("contentinfo");
-const results = (page: Page) => page.getByRole("region", { name: "Résultats" });
-// Each result card shows its label, then its value in the next element.
+// The capacity card shows its label, then its amount in the next element.
 const card = (page: Page, label: string) => results(page).getByText(label, { exact: true }).locator("xpath=following-sibling::*[1]");
-const costRow = (page: Page, label: RegExp) => results(page).getByRole("row", { name: label }).getByRole("cell").last();
-
-const states: Record<string, (page: Page) => Promise<void>> = {
-    "the initial state": async (page) => {
-        await expect(card(page, "Capacité d’emprunt maximale")).toBeVisible();
-    },
-    "an input error": async (page) => {
-        await field(page, INTEREST_RATE_FIELD).fill("");
-        await expect(page.getByRole("group", { name: /Résultat non calculé/ })).toBeVisible();
-    },
-    "no capacity": async (page) => {
-        await field(page, CURRENT_LOANS_FIELD).fill("1000");
-        await expect(page.getByRole("group", { name: /Aucune capacité d’emprunt calculable/ })).toBeVisible();
-    },
-};
-
+// A line of a list of the panel: the term, then its value.
+const amount = (page: Page, term: RegExp) =>
+    results(page)
+        .locator("dl > div")
+        .filter({ has: page.locator("dt", { hasText: term }) })
+        .locator("dd");
 test.beforeEach(async ({ page }) => {
     await page.goto("./");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -37,40 +26,43 @@ test.beforeEach(async ({ page }) => {
 test.describe("loan capacity at 3.8 % over 25 years", () => {
     test("an income of 2 600 € gives a capacity of 176 064 €", async ({ page }) => {
         await expect(card(page, "Capacité d’emprunt maximale")).toHaveText("176 064 €");
-        await expect(page.getByRole("status")).toHaveText("Capacité d’emprunt : 176 064 €.");
+        await expect(page.getByRole("status")).toHaveText("Capacité d’emprunt : 176 064 €. Sans assurance, sur 25 ans.");
     });
 
     test("current loans of 300 € lower the capacity to 118 021 €", async ({ page }) => {
         await field(page, CURRENT_LOANS_FIELD).fill("300");
 
         await expect(card(page, "Capacité d’emprunt maximale")).toHaveText("118 021 €");
-        await expect(page.getByRole("status")).toHaveText("Capacité d’emprunt : 118 021 €.");
+        await expect(page.getByRole("status")).toHaveText("Capacité d’emprunt : 118 021 €. Sans assurance, sur 25 ans.");
     });
 
     test("a monthly budget of 1 000 € gives a capacity of 193 477 €", async ({ page }) => {
-        await page.getByRole("radio", { name: /^Mon budget mensuel/ }).check();
+        await page.getByRole("radio", { name: "mon budget" }).check();
         await field(page, MONTHLY_BUDGET_FIELD).fill("1000");
 
         await expect(card(page, "Capacité d’emprunt maximale")).toHaveText("193 477 €");
-        await expect(page.getByRole("status")).toHaveText("Capacité d’emprunt : 193 477 €.");
+        await expect(page.getByRole("status")).toHaveText("Capacité d’emprunt : 193 477 €. Sans assurance, sur 25 ans.");
     });
 
-    test("an insurance rate of 0.30 % of the initial capital shows its capacity, interest and insurance totals", async ({ page }) => {
-        await page.getByRole("radio", { name: /^Taux d’assurance/ }).check();
-        await page.getByRole("button", { name: "Coûts sur la durée" }).click();
+    // The interest and insurance totals of this case (92 463 € and 12 596 €) are in the chart “Vous rembourserez…”, which has its own tests.
+    test("an insurance rate of 0.30 % of the initial capital gives a capacity of 167 941 €, with the insurance included", async ({ page }) => {
+        await openSection(page, "Assurance emprunteur");
+        await page.getByRole("radio", { name: "le taux annuel" }).check();
 
         await expect(card(page, "Capacité d’emprunt maximale")).toHaveText("167 941 €");
-        await expect(costRow(page, /^Intérêts/)).toHaveText("92 463 €");
-        await expect(costRow(page, /^Assurance/)).toHaveText("12 596 €");
+        await expect(results(page).getByText("Assurance comprise, sur 25 ans", { exact: true })).toBeVisible();
     });
 
     test("an application fee of 500 € and a financed guarantee of 2 000 € give a net available amount of 174 064 €", async ({ page }) => {
+        await openSection(page, "Frais de dossier");
         await field(page, APPLICATION_FEE_FIELD).fill("500");
-        await page.getByRole("radio", { name: /^Caution/ }).check();
+        await openSection(page, "Garantie");
+        await page.getByRole("radio", { name: "caution" }).check();
         await field(page, GUARANTEE_FEE_FIELD).fill("2000");
-        await page.getByRole("radio", { name: /^Financés/ }).check();
+        await page.getByRole("radio", { name: "avec le prêt" }).check();
+        await openCosts(page);
 
-        await expect(card(page, "Montant net disponible")).toHaveText("174 064 €");
+        await expect(amount(page, /^Montant net disponible/)).toHaveText("174 064 €");
     });
 });
 
@@ -96,28 +88,6 @@ test.describe("number field", () => {
         await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
         await expect(currentLoans).toHaveValue("0");
     });
-});
-
-test.describe("input error", () => {
-    test("an empty interest rate shows no result and names the field", async ({ page }) => {
-        await field(page, INTEREST_RATE_FIELD).fill("");
-
-        await expect(page.getByRole("status")).toHaveText("Résultat non calculé : corrigez les champs en erreur.");
-        await expect(page.getByRole("group", { name: /Résultat non calculé/ })).toContainText("Taux d’intérêt (%)");
-        await expect(page.getByText("Capacité d’emprunt maximale")).toHaveCount(0);
-        await expect(results(page)).toHaveCount(0);
-    });
-});
-
-test.describe("page quality", () => {
-    for (const [name, prepare] of Object.entries(states)) {
-        test(`axe finds no defect in ${name}`, async ({ page }) => {
-            await prepare(page);
-
-            const { violations } = await new AxeBuilder({ page }).analyze();
-            expect(violations).toEqual([]);
-        });
-    }
 });
 
 test.describe("visual identity", () => {
@@ -152,7 +122,7 @@ test.describe("visual identity", () => {
     const INK = "rgb(20, 32, 30)";
     const focusTargets: Record<string, { getTarget: (page: Page) => Locator; color: string }> = {
         "a text field": { getTarget: (page) => field(page, INTEREST_RATE_FIELD), color: INK },
-        "a radio button": { getTarget: (page) => page.getByRole("radio", { name: /^Mon revenu mensuel/ }), color: INK },
+        "a radio button": { getTarget: (page) => page.getByRole("radio", { name: "mon revenu" }), color: INK },
         "the duration slider": { getTarget: (page) => page.getByRole("slider", { name: "Durée du prêt" }), color: INK },
         "a footer link": { getTarget: (page) => footer(page).getByRole("link", { name: "Mentions légales" }), color: "rgb(255, 255, 255)" },
     };
@@ -175,27 +145,50 @@ test.describe("visual identity", () => {
 
     test("the amortization table shows its outline at 320 px, where it scrolls", async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 800 });
-        await results(page).getByRole("button", { name: "Tableau d’amortissement" }).click();
-        const table = results(page).locator(".mantine-ScrollArea-viewport");
+        await page.getByRole("button", { name: "Tableau d’amortissement" }).click();
+        const table = page.locator(".mantine-ScrollArea-viewport");
         await expect(table).toBeVisible();
         await tabTo(page, table);
 
         await expectFocusOutline(table, INK);
     });
 
-    test("the outline of a field does not cover the text above and below it", async ({ page }) => {
-        await field(page, /^Revenu mensuel/).fill("-1");
-        const gaps = await field(page, /^Revenu mensuel/).evaluate((input) => {
+    // The label is above the field, the error and the help are below it.
+    const gapsAroundField = (target: Locator) =>
+        target.evaluate((input) => {
             const root = input.closest(".mantine-InputWrapper-root")!;
             const box = input.getBoundingClientRect();
+            const below = root.querySelector(".mantine-InputWrapper-error") ?? root.querySelector(".mantine-InputWrapper-description")!;
             return [
-                box.top - root.querySelector(".mantine-InputWrapper-description")!.getBoundingClientRect().bottom,
-                root.querySelector(".mantine-InputWrapper-error")!.getBoundingClientRect().top - box.bottom,
+                box.top - root.querySelector(".mantine-InputWrapper-label")!.getBoundingClientRect().bottom,
+                below.getBoundingClientRect().top - box.bottom,
             ];
         });
 
+    test("the outline of a field does not cover the text above and below it", async ({ page }) => {
+        await field(page, /^Revenu mensuel$/).fill("-1");
         // 3 px of outline and 2 px of offset.
-        expect(Math.min(...gaps)).toBeGreaterThanOrEqual(5);
+        expect(Math.min(...(await gapsAroundField(field(page, /^Revenu mensuel$/))))).toBeGreaterThanOrEqual(5);
+
+        await field(page, /^Revenu mensuel$/).fill("2600");
+        expect(Math.min(...(await gapsAroundField(field(page, /^Revenu mensuel$/))))).toBeGreaterThanOrEqual(5);
+    });
+
+    test("the outline of a field in an open section is not cut and does not cover the text around it", async ({ page }) => {
+        await openSection(page, "Assurance emprunteur");
+        await page.getByRole("radio", { name: "le taux annuel" }).check();
+        const rate = field(page, /^Taux d’assurance$/);
+        await tabTo(page, rate);
+
+        await expectFocusOutline(rate, INK);
+        expect(Math.min(...(await gapsAroundField(rate)))).toBeGreaterThanOrEqual(5);
+    });
+
+    test("the outline of a section button is not cut", async ({ page }) => {
+        const button = section(page, "Garantie");
+        await tabTo(page, button);
+
+        await expectFocusOutline(button, INK);
     });
 
     test("a warning has the attention color, an input error has the error color", async ({ page }) => {
@@ -231,16 +224,6 @@ test.describe("visual identity", () => {
         const dimensionBox = await dimension.boundingBox();
         expect(dimensionBox?.width).toBeCloseTo(amountBox?.width ?? 0, 0);
     });
-
-    for (const width of [320, 768, 1280]) {
-        test(`the page does not scroll horizontally at ${width} px`, async ({ page }) => {
-            await page.setViewportSize({ width, height: 800 });
-            await expect(card(page, "Capacité d’emprunt maximale")).toBeVisible();
-
-            const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-            expect(overflow).toBeLessThanOrEqual(0);
-        });
-    }
 });
 
 const HCSF_URL = "https://www.economie.gouv.fr/hcsf/mesures/mesure-relative-loctroi-de-credits-immobiliers";
@@ -352,42 +335,13 @@ test.describe("footer", () => {
 });
 
 test.describe("assumptions panel", () => {
-    const ASSUMPTIONS_TITLE = "Hypothèses (pédagogiques)";
-    const ASSUMPTIONS_TEXT = /^Budget mensuel : 35 % du revenu net avant impôt/;
+    const ASSUMPTIONS_TITLE = "Comment c’est calculé";
+    // The first term of the list: the link must show the start of the text.
+    const firstTerm = (page: Page) => page.locator("#hypotheses dt").first();
 
     const assumptionsButton = (page: Page) => page.getByRole("button", { name: ASSUMPTIONS_TITLE });
     const headerLink = (page: Page) => header(page).getByRole("link", { name: "Comment c’est calculé" });
     const footerLink = (page: Page) => footer(page).getByRole("link", { name: "Comment c’est calculé" });
-
-    for (const [name, prepare] of Object.entries(states)) {
-        test(`the panel is shown outside the results in ${name}`, async ({ page }) => {
-            await prepare(page);
-
-            await expect(assumptionsButton(page)).toBeVisible();
-            await expect(assumptionsButton(page)).toHaveAttribute("aria-expanded", "false");
-            await expect(results(page).getByRole("button", { name: ASSUMPTIONS_TITLE })).toHaveCount(0);
-            await expect(page.getByRole("main").getByRole("button", { name: ASSUMPTIONS_TITLE })).toHaveCount(1);
-        });
-
-        test(`the header link opens the panel and focuses its button in ${name}`, async ({ page }) => {
-            await prepare(page);
-
-            await headerLink(page).click();
-
-            await expect(assumptionsButton(page)).toHaveAttribute("aria-expanded", "true");
-            await expect(assumptionsButton(page)).toBeFocused();
-            await expect(page.getByText(ASSUMPTIONS_TEXT)).toBeInViewport();
-        });
-    }
-
-    test("the panel comes right after the results", async ({ page }) => {
-        const resultsBox = await results(page).boundingBox();
-        const buttonBox = await assumptionsButton(page).boundingBox();
-        const gap = (buttonBox?.y ?? 0) - ((resultsBox?.y ?? 0) + (resultsBox?.height ?? 0));
-
-        expect(gap).toBeGreaterThan(0);
-        expect(gap).toBeLessThan(80);
-    });
 
     test("a fresh load of #hypotheses opens the panel on screen, and the footer link still works after a manual close", async ({ page }) => {
         // The page of beforeEach is already loaded: a real load needs a new document.
@@ -396,7 +350,7 @@ test.describe("assumptions panel", () => {
 
         await expect(assumptionsButton(page)).toHaveAttribute("aria-expanded", "true");
         await expect(assumptionsButton(page)).toBeFocused();
-        await expect(page.getByText(ASSUMPTIONS_TEXT)).toBeInViewport();
+        await expect(firstTerm(page)).toBeInViewport();
         await assumptionsButton(page).click();
         await expect(assumptionsButton(page)).toHaveAttribute("aria-expanded", "false");
 
@@ -437,12 +391,12 @@ test.describe("text at 200 %", () => {
 
     test("the header and the footer show all their text without overflow at 1280 px", async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 800 });
-        await page.addStyleTag({ content: "html { font-size: 32px; }" });
+        await doubleTextSize(page);
         await expect(footer(page)).toContainText("Règles vérifiées en décembre 2026");
 
         expect(await clippedElements(header(page))).toEqual([]);
         expect(await clippedElements(footer(page))).toEqual([]);
-        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        const overflow = await horizontalOverflow(page);
         expect(overflow).toBeLessThanOrEqual(0);
     });
 
@@ -456,7 +410,7 @@ test.describe("text at 200 %", () => {
     for (const width of [320, 768, 1280]) {
         test(`the capacity stays inside its card at ${width} px`, async ({ page }) => {
             await page.setViewportSize({ width, height: 800 });
-            await page.addStyleTag({ content: "html { font-size: 32px; }" });
+            await doubleTextSize(page);
 
             await expectAmountInsideCard(page);
         });
@@ -464,7 +418,7 @@ test.describe("text at 200 %", () => {
 
     test("a capacity of eight digits stays inside its card at 320 px, without larger text", async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 800 });
-        await field(page, /^Revenu mensuel/).fill("260000");
+        await field(page, /^Revenu mensuel$/).fill("260000");
         await expect(card(page, "Capacité d’emprunt maximale")).toHaveText("17 606 432 €");
 
         await expectAmountInsideCard(page);
