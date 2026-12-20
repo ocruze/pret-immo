@@ -54,3 +54,14 @@
         background-color: var(--mantine-color-white);
     }
 }
+
+/* While the table is scrolled, the first column has a shadow on its right side: an amount that the column cuts does not look complete. */
+.scroller[data-scrolled] th:first-child::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 100%;
+    width: 10px;
+    background-image: linear-gradient(to right, color-mix(in srgb, var(--mantine-color-black) 30%, transparent), transparent);
+    pointer-events: none;
+}

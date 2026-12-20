@@ -232,6 +232,22 @@ test.describe("the first column", () => {
             await expect(table(page).getByRole("columnheader").last()).toBeInViewport({ ratio: 1 });
         });
     }
+
+    test("has a shadow on its right side only while the table is scrolled: an amount cut by the column does not look complete", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 800 });
+        await openTable(page);
+        const shadows = () =>
+            table(page)
+                .locator("tr > :first-child")
+                .evaluateAll((cells) => [...new Set(cells.map((cell) => getComputedStyle(cell, "::after").content !== "none"))]);
+        expect(await shadows()).toEqual([false]);
+
+        await scroller(page).evaluate((element) => element.scrollTo({ left: 70 }));
+        await expect.poll(shadows).toEqual([true]);
+
+        await scroller(page).evaluate((element) => element.scrollTo({ left: 0 }));
+        await expect.poll(shadows).toEqual([false]);
+    });
 });
 
 // The other checks of the page with the table open by year are in panel.spec.ts.

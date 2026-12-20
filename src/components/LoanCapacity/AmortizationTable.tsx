@@ -43,8 +43,14 @@ export default function AmortizationTable({ years, months, hasInsurance, opened,
                         <div className={classes.choice}>
                             <SegmentedRadio legend="Afficher" options={VIEW_OPTIONS} value={view} onChange={onViewChange} />
                         </div>
-                        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a zone that scrolls must take the focus, so that the keyboard can scroll it */}
-                        <section className={classes.scroller} aria-label="Zone de défilement du tableau d’amortissement" tabIndex={0}>
+                        <section
+                            className={classes.scroller}
+                            aria-label="Zone de défilement du tableau d’amortissement"
+                            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a zone that scrolls must take the focus, so that the keyboard can scroll it
+                            tabIndex={0}
+                            // The style reads this attribute. It is set on the element, without a state: a scroll does not render the 300 rows again.
+                            onScroll={(event) => event.currentTarget.toggleAttribute("data-scrolled", event.currentTarget.scrollLeft > 0)}
+                        >
                             <Table aria-label={TITLE} classNames={{ table: classes.table }} withRowBorders={false}>
                                 <Table.Thead>
                                     <Table.Tr>
