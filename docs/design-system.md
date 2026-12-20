@@ -1,0 +1,69 @@
+# Charte graphique
+
+Cette page décrit l'identité visuelle du simulateur. Les valeurs vivent dans `src/theme.ts` : c'est le seul fichier où une couleur est écrite. Les composants et les fichiers CSS utilisent des variables.
+
+Exceptions : `public/mentions-legales.html` et `public/favicon.svg` sont des fichiers statiques. Ils recopient les couleurs du thème.
+
+## Couleurs
+
+| Rôle                                     | Valeur                          | Où                                                   |
+| ---------------------------------------- | ------------------------------- | ---------------------------------------------------- |
+| Encre                                    | `#14201e`                       | Texte, contour de focus sur fond clair               |
+| Texte secondaire                         | `#4c5a57`                       | Aides, descriptions (`dimmed`)                       |
+| Action                                   | `#0f5a52`                       | Liens, boutons, curseur                              |
+| Résultat                                 | `#0a433d`                       | Carte de capacité, pied de page                      |
+| Cote                                     | `#ffdf5e`                       | Ligne de cote sous le montant, détails sur fond vert |
+| Cote du logo clair                       | `#b77900`                       | Ligne de cote du logo sur fond clair                 |
+| Fond doux                                | `#dde8e5`                       | Champs désactivés                                    |
+| Bordure de champ et de bouton radio      | `#74837f`                       | Champs, boutons radio (`gray-4`)                     |
+| Séparateurs et cadres                    | `#cfdad7`                       | Cadres, séparateurs, tableaux, accordéons (`gray-3`) |
+| Erreur                                   | `#a8201a`                       | Erreurs de champ, alerte de saisie (`red-6`)         |
+| Fond d'erreur                            | `#fdeeec`                       | Fond de l'alerte de saisie                           |
+| Attention                                | `#7a4b00`                       | Avertissement de taux, alerte « Aucune capacité »    |
+| Fond d'attention                         | `#fff4dc`                       | Fond de l'alerte « Aucune capacité »                 |
+| Texte doux sur vert                      | `#c9e0db`                       | Libellés sur la carte de capacité                    |
+| Quadrillage                              | `#1d5c54`                       | Fond de la carte de capacité                         |
+| Graphique : capital, intérêts, assurance | `#00897b`, `#b77900`, `#5a6ad6` | Déclarées, sans graphique pour l'instant             |
+
+## Règles d'emploi
+
+- Le jaune (cote) va seulement sur un fond vert. Sur fond clair, la cote du logo est ocre.
+- Un graphique est toujours sur fond blanc. Il a un séparateur blanc et, pour chaque part, une étiquette à l'encre.
+- Le quadrillage est réservé au résultat : la carte de capacité.
+- Un lien dans un texte est souligné. La couleur seule ne le distingue pas.
+- Les angles sont droits. Seuls les boutons radio restent ronds.
+- Le contour de focus fait 3 px : encre sur fond clair, blanc sur fond vert. Aucun parent ne le coupe.
+- Les montants utilisent des chiffres de même largeur (`tnum`).
+
+## Contrastes
+
+Le seuil est 4,5 pour un texte et 3 pour un composant. Playwright contrôle les textes avec axe, dans les trois états de la page : résultat, saisie en erreur, aucune capacité.
+
+Axe ne contrôle ni les composants, ni un texte sur le quadrillage. Si tu changes une de ces couleurs, recalcule son rapport :
+
+| Couleur                       | Rapport |
+| ----------------------------- | ------- |
+| Bordure de champ sur blanc    | 4,0     |
+| Cote ocre du logo sur blanc   | 3,7     |
+| Cote jaune sur quadrillage    | 5,9     |
+| Texte doux sur quadrillage    | 5,6     |
+| Montant blanc sur quadrillage | 7,8     |
+
+## Logo
+
+Une maison et une ligne de cote dessous (`src/components/Logo/Logo.tsx`). Sur fond clair : maison verte, cote ocre. Sur fond vert : maison blanche, cote jaune. L'icône `public/favicon.svg` est la version claire.
+
+## Police
+
+Archivo, licence SIL Open Font License 1.1 (`public/fonts/OFL.txt`). Le site sert un seul fichier, `public/fonts/archivo.woff2` : graisses 400 à 700, largeur normale, caractères latins et ponctuation utile. Il garde `tnum`. Le site ne charge aucune police depuis un autre site.
+
+Source : dépôt `google/fonts`, commit `56384eb502e39b51e8f286b4655f1414241b9e93`, fichier `ofl/archivo/Archivo[wdth,wght].ttf`.
+
+Pour refaire le fichier, avec fonttools 4.60.1 et brotli 1.1.0 :
+
+```sh
+fonttools varLib.instancer Archivo.ttf wdth=100 wght=400:700 -o Archivo-wght.ttf
+pyftsubset Archivo-wght.ttf --unicodes='U+0020-017F,U+2009,U+2013,U+2014,U+2018,U+2019,U+201C,U+201D,U+2022,U+2026,U+202F,U+20AC,U+2192,U+2212' --layout-features='*' --flavor=woff2 --output-file=archivo.woff2
+```
+
+`--layout-features='*'` garde `tnum`.

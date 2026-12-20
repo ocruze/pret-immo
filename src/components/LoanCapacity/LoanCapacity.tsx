@@ -44,6 +44,9 @@ import {
     type InsuranceMode,
 } from "../../lib/loan";
 import { formatCurrency, formatFlooredCurrency, formatRate, formatWholeCurrency, formatYears } from "../../lib/number";
+import { APR_URL, INSURANCE_URL } from "../../sources";
+import { Assumptions } from "../Assumptions/Assumptions";
+import CapacityCard from "./CapacityCard";
 import FrenchNumberInput from "./FrenchNumberInput";
 
 type GuaranteePayment = "upfront" | "financed";
@@ -306,7 +309,7 @@ export default function LoanCapacity() {
                                             plutôt constante ; base « capital restant dû » = prime décroissante.
                                         </Text>
                                         <Text size="sm" mt={4}>
-                                            <Anchor href="https://www.service-public.gouv.fr/particuliers/vosdroits/F1671" target="_blank" rel="noreferrer">
+                                            <Anchor href={INSURANCE_URL} target="_blank" rel="noreferrer">
                                                 En savoir plus sur l’assurance emprunteur (service-public.gouv.fr)
                                             </Anchor>
                                         </Text>
@@ -471,12 +474,12 @@ export default function LoanCapacity() {
                                         <>
                                             <Text component="span" style={{ display: "block" }} size="sm" c="dimmed">
                                                 Taux nominal annuel du prêt (hors assurance). Le TAEG inclut aussi l’assurance et les frais.{" "}
-                                                <Anchor href="https://www.service-public.gouv.fr/particuliers/vosdroits/F2456" target="_blank" rel="noreferrer">
+                                                <Anchor href={APR_URL} target="_blank" rel="noreferrer">
                                                     En savoir plus
                                                 </Anchor>
                                             </Text>
                                             {interestRateWarning !== undefined && (
-                                                <Text component="span" style={{ display: "block" }} size="sm" fw={600} c="red.9">
+                                                <Text component="span" style={{ display: "block" }} size="sm" fw={600} c="attention">
                                                     Attention : {interestRateWarning}
                                                 </Text>
                                             )}
@@ -498,11 +501,10 @@ export default function LoanCapacity() {
                 {(hasInputErrors || blockerMessage !== null) && (
                     <Box w={{ base: "100%", sm: "90%" }} px={{ base: "md", sm: 0 }}>
                         <Alert
-                            color={hasInputErrors ? "red" : "orange"}
+                            color={hasInputErrors ? "red" : "attention"}
                             title={hasInputErrors ? ERROR_TITLE : BLOCKED_TITLE}
                             // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the Mantine component renders the group role
                             role="group"
-                            styles={{ title: { color: "var(--mantine-color-black)" } }}
                         >
                             {hasInputErrors ? (
                                 <List>
@@ -519,7 +521,7 @@ export default function LoanCapacity() {
 
                 {!hasInputErrors && budgetBlocker === null && maxLoanPrincipal > 0 && (
                     <Box w={{ base: "100%", sm: "90%" }} px={{ base: "md", sm: 0 }}>
-                        <Paper withBorder radius="md" p="lg" component="section" aria-label="Résultats">
+                        <Paper withBorder p="lg" component="section" aria-label="Résultats">
                             <Group justify="space-between" align="flex-end" gap="xs">
                                 <Title order={2}>Résultats</Title>
                                 <Text size="sm" c="dimmed">
@@ -531,18 +533,9 @@ export default function LoanCapacity() {
                             <Divider my="md" />
 
                             <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
-                                <Paper withBorder radius="md" p="md">
-                                    <Stack gap={2}>
-                                        <Text size="xs" c="dimmed">
-                                            Capacité d’emprunt maximale
-                                        </Text>
-                                        <Text fw={700} size="xl">
-                                            {formatFlooredCurrency(maxLoanPrincipal)}
-                                        </Text>
-                                    </Stack>
-                                </Paper>
+                                <CapacityCard label="Capacité d’emprunt maximale" amount={formatFlooredCurrency(maxLoanPrincipal)} />
 
-                                <Paper withBorder radius="md" p="md">
+                                <Paper withBorder p="md">
                                     <Stack gap={2}>
                                         <Text size="xs" c="dimmed">
                                             Budget mensuel (crédit + assurance)
@@ -553,7 +546,7 @@ export default function LoanCapacity() {
                                     </Stack>
                                 </Paper>
 
-                                <Paper withBorder radius="md" p="md">
+                                <Paper withBorder p="md">
                                     <Stack gap={2}>
                                         <Text size="xs" c="dimmed">
                                             Mensualité crédit (hors assurance)
@@ -564,7 +557,7 @@ export default function LoanCapacity() {
                                     </Stack>
                                 </Paper>
 
-                                <Paper withBorder radius="md" p="md">
+                                <Paper withBorder p="md">
                                     <Stack gap={2}>
                                         <Text size="xs" c="dimmed">
                                             Assurance
@@ -579,7 +572,7 @@ export default function LoanCapacity() {
                                     </Stack>
                                 </Paper>
 
-                                <Paper withBorder radius="md" p="md">
+                                <Paper withBorder p="md">
                                     <Stack gap={2}>
                                         <Text size="xs" c="dimmed">
                                             {annualEffectiveRateLabel}
@@ -591,7 +584,7 @@ export default function LoanCapacity() {
                                 </Paper>
 
                                 {guaranteeType !== "none" && guaranteePayment === "financed" && (
-                                    <Paper withBorder radius="md" p="md">
+                                    <Paper withBorder p="md">
                                         <Stack gap={2}>
                                             <Text size="xs" c="dimmed">
                                                 Montant net disponible
@@ -765,26 +758,6 @@ export default function LoanCapacity() {
                                     </Accordion.Panel>
                                 </Accordion.Item>
 
-                                <Accordion.Item value="assumptions">
-                                    <Accordion.Control>
-                                        <Text fw={600}>Hypothèses (pédagogiques)</Text>
-                                    </Accordion.Control>
-                                    <Accordion.Panel>
-                                        <Text size="sm" c="dimmed">
-                                            Budget mensuel : 35 % du revenu net avant impôt, moins les mensualités des crédits en cours (règle du Haut Conseil
-                                            de stabilité financière, HCSF, assurance comprise). Mensualités constantes, taux nominal annuel converti en taux
-                                            mensuel par division par 12, budget mensuel traité comme un plafond (mensualité crédit + assurance). L’application
-                                            retient le mois le plus élevé, le HCSF l’année la plus élevée. Le résultat est un peu plus prudent si l’assurance
-                                            porte sur le capital restant dû. TAEG estimé via un calcul d’IRR sur des flux mensuels, avec les frais de dossier et
-                                            de garantie modélisés comme payés au départ. Les frais de notaire de l’achat ne sont pas dans le TAEG. Le TAEG
-                                            compte toute l’assurance saisie, même la part que la banque n’exige pas. Il ne compte pas les frais de courtier, de
-                                            compte bancaire et d’évaluation du bien. La capacité d’emprunt et le montant net disponible sont affichés à l’euro
-                                            inférieur, pour ne jamais dépasser le budget mensuel. Les totaux sont arrondis à l’euro : un écart de 1 € entre deux
-                                            totaux est possible.
-                                        </Text>
-                                    </Accordion.Panel>
-                                </Accordion.Item>
-
                                 <Accordion.Item value="amortization">
                                     <Accordion.Control>
                                         <Text fw={600}>Tableau d’amortissement</Text>
@@ -828,6 +801,8 @@ export default function LoanCapacity() {
                         </Paper>
                     </Box>
                 )}
+
+                <Assumptions />
             </Flex>
         </Container>
     );

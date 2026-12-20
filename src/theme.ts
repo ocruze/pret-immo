@@ -1,0 +1,85 @@
+import { Alert, Anchor, createTheme, rem, type CSSVariablesResolver, type MantineColorsTuple } from "@mantine/core";
+
+// The only place where a color is written. Components and CSS files use variables.
+// Roles and rules of use: docs/design-system.md.
+const palette = {
+    white: "#ffffff",
+    ink: "#14201e",
+    secondaryText: "#4c5a57",
+    action: "#0f5a52",
+    result: "#0a433d",
+    dimension: "#ffdf5e",
+    dimensionOnLight: "#b77900",
+    softBackground: "#dde8e5",
+    fieldBorder: "#74837f",
+    error: "#a8201a",
+    attention: "#7a4b00",
+    separator: "#cfdad7",
+    softTextOnResult: "#c9e0db",
+    grid: "#1d5c54",
+    errorBackground: "#fdeeec",
+    attentionBackground: "#fff4dc",
+} as const;
+
+// Shade 6 is used for filled components and field errors, shade 1 for the background of an alert, shade 9 for its text.
+const tone = (color: string, background: string): MantineColorsTuple => [background, background, background, color, color, color, color, color, color, color];
+
+// Mantine uses gray-2 for disabled fields, gray-3 for frames, separators and tables, gray-4 for fields and radio buttons, gray-6 for secondary text.
+const gray: MantineColorsTuple = [
+    "#eef4f2",
+    palette.softBackground,
+    palette.softBackground,
+    palette.separator,
+    palette.fieldBorder,
+    "#606f6b",
+    palette.secondaryText,
+    "#364340",
+    "#25312f",
+    palette.ink,
+];
+
+export const theme = createTheme({
+    primaryColor: "action",
+    colors: {
+        action: tone(palette.action, palette.softBackground),
+        gray,
+        red: tone(palette.error, palette.errorBackground),
+        attention: tone(palette.attention, palette.attentionBackground),
+    },
+    white: palette.white,
+    black: palette.ink,
+    fontFamily: "Archivo, system-ui, sans-serif",
+    fontSizes: { xs: rem(14), sm: rem(14), md: rem(16), lg: rem(18), xl: rem(24) },
+    lineHeights: { xs: "1.4", sm: "1.5", md: "1.55", lg: "1.5", xl: "1.4" },
+    headings: {
+        sizes: {
+            h1: { fontSize: "clamp(1.5rem, 1.1rem + 1.9vw, 2.375rem)", lineHeight: "1.2" },
+            h2: { fontSize: "clamp(1.125rem, 1rem + 0.6vw, 1.5rem)", lineHeight: "1.3" },
+        },
+    },
+    spacing: { xs: rem(4), sm: rem(8), md: rem(12), lg: rem(20), xl: rem(32), "2xl": rem(48) },
+    // Right angles. Radio buttons stay round: Mantine draws them as circles when no radius is set.
+    defaultRadius: 0,
+    components: {
+        // A link inside a text is underlined, so that its color is not the only cue.
+        Anchor: Anchor.extend({ defaultProps: { underline: "always" } }),
+        Alert: Alert.extend({ styles: { root: { borderColor: "currentColor" } } }),
+    },
+});
+
+// Colors that Mantine has no name for. They become CSS variables for components and CSS files.
+export const cssVariablesResolver: CSSVariablesResolver = () => ({
+    variables: {
+        // Charts: always on a white background, with a white separator and a label in ink for each part.
+        "--pi-chart-capital": "#00897b",
+        "--pi-chart-interest": "#b77900",
+        "--pi-chart-insurance": "#5a6ad6",
+        "--pi-result": palette.result,
+        "--pi-result-grid": palette.grid,
+        "--pi-result-text-soft": palette.softTextOnResult,
+        "--pi-dimension": palette.dimension,
+        "--pi-dimension-on-light": palette.dimensionOnLight,
+    },
+    light: {},
+    dark: {},
+});

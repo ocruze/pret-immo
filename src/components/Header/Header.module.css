@@ -1,32 +1,37 @@
 .header {
-    height: 56px;
-    background-color: var(--mantine-color-body);
-    border-bottom: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+    background-color: var(--mantine-color-white);
+    border-bottom: 1px solid var(--mantine-color-gray-3);
 }
 
+/* The height has a minimum, not a fixed value: a larger text makes the header taller. */
 .inner {
-    height: 56px;
     display: flex;
-    justify-content: space-between;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
+    gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+    min-height: 4rem;
+    padding: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
+
+    @media (min-width: $mantine-breakpoint-sm) {
+        padding-inline: var(--mantine-spacing-2xl);
+    }
 }
 
-.link {
-    display: block;
-    line-height: 1;
-    padding: 8px 12px;
-    border-radius: var(--mantine-radius-sm);
+.logo {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--mantine-spacing-sm);
+    min-height: 44px;
+    color: var(--mantine-color-text);
+    font-size: 1.1875rem;
+    font-weight: 700;
     text-decoration: none;
-    color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-0));
-    font-size: var(--mantine-font-size-sm);
-    font-weight: 500;
+}
 
-    @mixin hover {
-        background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
-    }
-
-    [data-mantine-color-scheme] &[data-active] {
-        background-color: var(--mantine-primary-color-filled);
-        color: var(--mantine-color-white);
-    }
+/* A target of 44 px at least. */
+.link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
 }

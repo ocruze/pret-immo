@@ -1,0 +1,24 @@
+.light {
+    --logo-house: var(--mantine-primary-color-filled);
+    --logo-door: var(--mantine-color-white);
+    --logo-dimension: var(--pi-dimension-on-light);
+}
+
+.onResult {
+    --logo-house: var(--mantine-color-white);
+    --logo-door: var(--pi-result);
+    --logo-dimension: var(--pi-dimension);
+}
+
+.house {
+    fill: var(--logo-house);
+}
+
+.door {
+    fill: var(--logo-door);
+}
+
+.dimension {
+    fill: none;
+    stroke: var(--logo-dimension);
+}

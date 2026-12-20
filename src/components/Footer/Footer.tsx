@@ -1,53 +1,57 @@
-import { Anchor, Container, Flex, Group, Text } from "@mantine/core";
+import { Anchor } from "@mantine/core";
+import { IconBrandGit } from "@tabler/icons-react";
+import type { ReactNode } from "react";
 
-import { links } from "../../links";
+import { APR_URL, HCSF_URL, INSURANCE_URL } from "../../sources";
+import { Logo } from "../Logo/Logo";
+
 import classes from "./Footer.module.css";
 
-export function Footer() {
-    const items = links.map((link) => (
-        <Anchor<"a"> c="dimmed" key={link.label} href={link.link} size="sm">
-            {link.label}
-        </Anchor>
-    ));
+const SOURCE_CODE_URL = "https://github.com/ocruze/pret-immo";
 
-    const legalLink = (
-        <Anchor<"a"> c="dimmed" key="legal" href={`${import.meta.env.BASE_URL}mentions-legales.html`} size="sm">
-            Mentions légales
-        </Anchor>
-    );
-
+function FooterLink({ href, children }: { href: string; children: ReactNode }) {
     return (
-        <div className={classes.footer}>
-            <Container className={classes.inner}>
-                <Flex
-                    direction={{
-                        base: "column",
-                        sm: "row",
-                    }}
-                    justify={"space-between"}
-                    align="center"
-                    gap={{ base: "1rem", sm: "6rem" }}
-                    w={"100%"}
-                >
-                    <span>Prêt immo</span>
-                    <Text
-                        size="sm"
-                        c="dimmed"
-                        w={{
-                            base: "100%",
-                            sm: "400px",
-                        }}
-                        ta={"center"}
-                    >
-                        Petit site vibe-codé pour calculer la capacité d’emprunt immobilier. À but éducatif uniquement, ne pas utiliser pour des demandes
-                        réelles.
-                    </Text>
-                    <Group className={classes.links}>
-                        {items}
-                        {legalLink}
-                    </Group>
-                </Flex>
-            </Container>
-        </div>
+        <li>
+            <Anchor href={href} c="white" fw={600} className={classes.link}>
+                {children}
+            </Anchor>
+        </li>
+    );
+}
+
+export function Footer() {
+    return (
+        <footer className={classes.footer} data-surface="result">
+            <div className={classes.blocks}>
+                <section>
+                    <h2 className={classes.title}>Un simulateur pour comprendre</h2>
+                    <p className={classes.text}>Le résultat est une estimation, pas une offre de crédit ni un conseil.</p>
+                    <p className={classes.text}>Vos saisies restent dans votre navigateur.</p>
+                </section>
+                <section>
+                    <h2 className={classes.title}>Les règles utilisées</h2>
+                    <ul className={classes.list}>
+                        <FooterLink href={HCSF_URL}>Limite de 35 % et durée (HCSF)</FooterLink>
+                        <FooterLink href={INSURANCE_URL}>Assurance emprunteur (Service Public)</FooterLink>
+                        <FooterLink href={APR_URL}>TAEG (Service Public)</FooterLink>
+                    </ul>
+                </section>
+                <section>
+                    <h2 className={classes.title}>Le site</h2>
+                    <ul className={classes.list}>
+                        <FooterLink href="#hypotheses">Comment c’est calculé</FooterLink>
+                        <FooterLink href={`${import.meta.env.BASE_URL}mentions-legales.html`}>Mentions légales</FooterLink>
+                        <FooterLink href={SOURCE_CODE_URL}>
+                            <IconBrandGit size={20} aria-hidden="true" />
+                            Code source (licence MIT)
+                        </FooterLink>
+                    </ul>
+                </section>
+            </div>
+            <div className={classes.bottom}>
+                <Logo variant="onResult" size={24} />
+                Règles vérifiées en décembre 2026
+            </div>
+        </footer>
     );
 }

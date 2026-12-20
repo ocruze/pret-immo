@@ -1,22 +1,61 @@
 .footer {
-    margin-top: 10px;
-    border-top: 1px solid light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
+    background-color: var(--pi-result);
+    color: var(--pi-result-text-soft);
+    margin-top: var(--mantine-spacing-xl);
+    padding: var(--mantine-spacing-2xl) var(--mantine-spacing-lg) var(--mantine-spacing-lg);
+
+    @media (min-width: $mantine-breakpoint-sm) {
+        padding-inline: var(--mantine-spacing-2xl);
+    }
 }
 
-.inner {
-    display: flex;
-    justify-content: space-between;
+/* One column on a phone, three blocks from 768 px. */
+.blocks {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mantine-spacing-xl);
+
+    @media (min-width: $mantine-breakpoint-sm) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.title {
+    margin: 0 0 var(--mantine-spacing-sm);
+    color: var(--mantine-color-white);
+    font-size: 1.0625rem;
+}
+
+.text {
+    margin: 0;
+}
+
+.list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* A target of 44 px at least. */
+.link {
+    display: inline-flex;
     align-items: center;
-    padding-top: var(--mantine-spacing-xl);
-    padding-bottom: var(--mantine-spacing-xl);
-
-    @media (max-width: $mantine-breakpoint-xs) {
-        flex-direction: column;
-    }
+    gap: var(--mantine-spacing-sm);
+    min-height: 44px;
 }
 
-.links {
-    @media (max-width: $mantine-breakpoint-xs) {
-        margin-top: var(--mantine-spacing-md);
-    }
+/* The icon keeps its size when the text is enlarged. */
+.link svg {
+    flex-shrink: 0;
+}
+
+.bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--mantine-spacing-sm);
+    margin-top: var(--mantine-spacing-xl);
+    padding-top: var(--mantine-spacing-md);
+    border-top: 1px solid var(--pi-result-grid);
+    font-size: 0.9375rem;
 }
