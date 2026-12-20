@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { box, chooseInsuranceRate, doubleTextSize, horizontalOverflow } from "./helpers";
+import { box, chooseInsuranceRate, doubleTextSize, expectOpened, horizontalOverflow } from "./helpers";
 
 const tableButton = (page: Page) => page.getByRole("button", { name: "Tableau d’amortissement" });
 const table = (page: Page) => page.getByRole("table", { name: "Tableau d’amortissement" });
@@ -19,7 +19,7 @@ const COLUMNS = ["Capital remboursé", "Intérêts", "Assurance", "Total rembour
 const openTable = async (page: Page, { insurance = true }: { insurance?: boolean } = {}) => {
     if (insurance) await chooseInsuranceRate(page);
     await tableButton(page).click();
-    await expect(tableButton(page)).toHaveAttribute("aria-expanded", "true");
+    await expectOpened(tableButton(page));
     await expect(table(page)).toBeVisible();
 };
 
@@ -247,6 +247,119 @@ test.describe("the first column", () => {
 
         await scroller(page).evaluate((element) => element.scrollTo({ left: 0 }));
         await expect.poll(shadows).toEqual([false]);
+
+        // The screen turns: the table fits, so nothing goes under the column.
+        await scroller(page).evaluate((element) => element.scrollTo({ left: 70 }));
+        await expect.poll(shadows).toEqual([true]);
+        await page.setViewportSize({ width: 800, height: 320 });
+        await expect.poll(shadows).toEqual([false]);
+    });
+});
+
+// Scrolls the page until a row, counted from 1, is in the middle of the screen.
+const scrollToRow = (page: Page, row: number) =>
+    bodyRows(page)
+        .nth(row - 1)
+        .evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+
+// For each element: true when nothing covers its center.
+const uncovered = (targets: Locator) =>
+    targets.evaluateAll((elements) =>
+        elements.map((element) => {
+            const area = element.getBoundingClientRect();
+            return element.contains(document.elementFromPoint(area.x + area.width / 2, area.y + area.height / 2));
+        })
+    );
+const uncoveredHeaders = (page: Page) => uncovered(table(page).getByRole("columnheader"));
+
+test.describe("the column headers", () => {
+    for (const [width, height] of [
+        [320, 640],
+        [768, 1024],
+        [1280, 800],
+    ] as const) {
+        test(`stay at the top of the screen at month 151, at ${width} px`, async ({ page }) => {
+            await page.setViewportSize({ width, height });
+            await openTable(page);
+            await byMonth(page).check();
+
+            await scrollToRow(page, 151);
+
+            await expect(bodyRows(page).nth(150)).toBeInViewport();
+            const headers = table(page).getByRole("columnheader");
+            await expect.poll(async () => (await box(headers.first())).y).toBeCloseTo(0, 0);
+            expect((await box(headers.last())).y).toBeCloseTo(0, 0);
+            await expect(headers.last()).toHaveCSS("background-color", "rgb(255, 255, 255)");
+            // At 320 px, the last columns are outside the screen until the table scrolls.
+            if (width > 320) expect(await uncoveredHeaders(page)).toEqual(Array(6).fill(true));
+        });
+    }
+
+    test("stay at the top of the screen by year too", async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 500 });
+        await openTable(page);
+
+        await scrollToRow(page, 15);
+
+        await expect.poll(async () => (await box(table(page).getByRole("columnheader").first())).y).toBeCloseTo(0, 0);
+        expect(await uncoveredHeaders(page)).toEqual(Array(6).fill(true));
+    });
+
+    test("“Mois” stays in view, over the rows and the other headers, when the table scrolls both ways at 320 px", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await openTable(page);
+        await byMonth(page).check();
+
+        await scrollToRow(page, 151);
+        await scroller(page).evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
+
+        const corner = await box(table(page).getByRole("columnheader", { name: "Mois" }));
+        expect(corner.y).toBeCloseTo(0, 0);
+        expect(corner.x).toBeCloseTo((await box(scroller(page))).x, 0);
+        const uncovered = await uncoveredHeaders(page);
+        expect(uncovered[0]).toBe(true);
+        expect(uncovered.at(-1)).toBe(true);
+    });
+
+    test("leave the screen with the end of the table", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await openTable(page);
+        await byMonth(page).check();
+
+        await page.getByRole("contentinfo").evaluate((footer) => footer.scrollIntoView({ block: "start", behavior: "instant" }));
+
+        await expect(table(page).getByRole("columnheader").first()).not.toBeInViewport();
+    });
+
+    // A browser without `overflow: auto clip` keeps the headers in view only when the zone does not scroll.
+    for (const width of [768, 1280]) {
+        test(`do not need a zone that scrolls at ${width} px, where the table fits`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 800 });
+            await openTable(page);
+
+            await expect(scroller(page)).toHaveCSS("overflow", "visible");
+        });
+    }
+
+    test("do not cover an element that takes the focus, before or after the table", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await openTable(page);
+        await byMonth(page).check();
+        await scrollToRow(page, 151);
+        await scroller(page).evaluate((element) => element.focus({ preventScroll: true }));
+
+        await page.keyboard.press("Tab");
+        const next = page.getByRole("button", { name: "Comment c’est calculé" });
+        await expect(next).toBeFocused();
+        await expect(next).toBeInViewport({ ratio: 1 });
+        expect(await uncovered(next)).toEqual([true]);
+
+        // Back to the choice, over the table.
+        await page.keyboard.press("Shift+Tab");
+        await page.keyboard.press("Shift+Tab");
+        await expect(byMonth(page)).toBeFocused();
+        await expect(choice(page)).toBeInViewport();
+        expect(await uncovered(choice(page).getByText("mois par mois"))).toEqual([true]);
     });
 });
 
@@ -260,14 +373,18 @@ test.describe("page quality, month by month", () => {
         expect(violations).toEqual([]);
     });
 
-    test("the page does not scroll horizontally at 320 px, with a text size of 200 %", async ({ page }) => {
-        await page.setViewportSize({ width: 320, height: 800 });
-        await openTable(page);
-        await byMonth(page).check();
-        await doubleTextSize(page);
+    for (const width of [320, 768, 1280]) {
+        test(`the page does not scroll horizontally at ${width} px, with a text size of 200 %`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 800 });
+            await openTable(page);
+            await byMonth(page).check();
+            await doubleTextSize(page);
 
-        expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-        const choiceBox = await box(choice(page));
-        expect(choiceBox.x + choiceBox.width).toBeLessThanOrEqual(320);
-    });
+            expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+            const choiceBox = await box(choice(page));
+            expect(choiceBox.x + choiceBox.width).toBeLessThanOrEqual(width);
+            await scrollToRow(page, 151);
+            await expect.poll(async () => (await box(table(page).getByRole("columnheader").first())).y).toBeCloseTo(0, 0);
+        });
+    }
 });
