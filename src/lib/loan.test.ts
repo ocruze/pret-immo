@@ -27,6 +27,8 @@ import {
     calculateCapacityByDuration,
     calculateMaxLoanPrincipal,
     simulateLoan,
+    listMonths,
+    groupByYear,
     type AmortizationRow,
 } from "./loan";
 
@@ -773,5 +775,96 @@ describe("capacity by duration", () => {
     it("gives the same capacity as the capacity for the chosen duration alone", () => {
         const [capacity] = calculateCapacityByDuration({ monthlyBudget: 910, interestRate: 0, insurance: noInsurance, durationYears: 5 });
         expect(capacity.principal).toBe(calculateMaxLoanPrincipal({ monthlyBudget: 910, interestRate: 0, totalMonths: 60, insurance: noInsurance }));
+    });
+});
+
+describe("loan periods", () => {
+    const noInsurance = { mode: "flat", monthlyPremium: 0 } as const;
+    const noFees = { applicationFee: 0, guaranteeFee: 0, isGuaranteeFinanced: false };
+
+    // The loan of the mockup: budget of 910 €, 3.8 %, 25 years.
+    const simulateBudgetLoan = (insurance: Parameters<typeof calculateMaxLoanPrincipal>[0]["insurance"], totalMonths = 300) => {
+        const principal = calculateMaxLoanPrincipal({ monthlyBudget: 910, interestRate: 3.8, totalMonths, insurance });
+        return simulateLoan({ principal, interestRate: 3.8, totalMonths, insurance, ...noFees });
+    };
+
+    describe("with an insurance of 0.30 % of the initial capital", () => {
+        const simulation = simulateBudgetLoan({ mode: "rate", annualRate: 0.3, basis: "initial" });
+        const years = groupByYear(simulation.amortizationTable, simulation.insurancePerMonth);
+
+        it("gives month 1 as in the mockup", () => {
+            const [month] = listMonths(simulation.amortizationTable, simulation.insurancePerMonth);
+
+            expect(month.period).toBe(1);
+            expect(month.capital).toBeCloseTo(336.2, 2);
+            expect(month.interest).toBeCloseTo(531.81, 2);
+            expect(month.insurance).toBeCloseTo(41.99, 2);
+            expect(month.total).toBeCloseTo(910, 2);
+            expect(month.capitalAfter).toBeCloseTo(167604.92, 2);
+        });
+
+        it("lists one row per month, numbered from 1", () => {
+            const months = listMonths(simulation.amortizationTable, simulation.insurancePerMonth);
+
+            expect(months).toHaveLength(300);
+            expect(months.map((month) => month.period)).toEqual(Array.from({ length: 300 }, (_, index) => index + 1));
+        });
+
+        it("gives year 1 as in the mockup", () => {
+            expect(years[0].period).toBe(1);
+            expect(years[0].capital).toBeCloseTo(4105.43, 2);
+            expect(years[0].interest).toBeCloseTo(6310.75, 2);
+            expect(years[0].insurance).toBeCloseTo(503.82, 2);
+            expect(years[0].total).toBeCloseTo(10920, 2);
+            expect(years[0].capitalAfter).toBeCloseTo(163835.7, 2);
+        });
+
+        it("gives year 25 as in the mockup, with no capital left", () => {
+            expect(years[24].period).toBe(25);
+            expect(years[24].capital).toBeCloseTo(10204.91, 2);
+            expect(years[24].interest).toBeCloseTo(211.27, 2);
+            expect(years[24].insurance).toBeCloseTo(503.82, 2);
+            expect(years[24].total).toBeCloseTo(10920, 2);
+            expect(years[24].capitalAfter).toBeCloseTo(0, 6);
+        });
+
+        it("gives one row per year of the loan, numbered from 1", () => {
+            expect(years.map((year) => year.period)).toEqual(Array.from({ length: 25 }, (_, index) => index + 1));
+        });
+
+        it("adds up to the loan totals", () => {
+            const totals = calculateLoanTotals({ ...simulation, applicationFee: 0, guaranteeFee: 0, isGuaranteeFinanced: false });
+            const sum = (key: "capital" | "interest" | "insurance" | "total") => years.reduce((acc, year) => acc + year[key], 0);
+
+            expect(sum("interest")).toBeCloseTo(totals.totalInterest, 6);
+            expect(sum("insurance")).toBeCloseTo(totals.totalInsurance, 6);
+            expect(sum("total")).toBeCloseTo(totals.totalRepaid, 6);
+            expect(sum("capital")).toBeCloseTo(simulation.amortizationTable[0].capitalBefore, 6);
+        });
+    });
+
+    it("follows the falling insurance on the remaining capital: 10 914.39 € in year 1, 10 432.86 € in year 25", () => {
+        const simulation = simulateBudgetLoan({ mode: "rate", annualRate: 0.3, basis: "remaining" });
+        const years = groupByYear(simulation.amortizationTable, simulation.insurancePerMonth);
+
+        expect(years[0].total).toBeCloseTo(10914.39, 2);
+        expect(years[24].total).toBeCloseTo(10432.86, 2);
+    });
+
+    it("gives a single year for a loan of 1 year, with no capital left", () => {
+        const simulation = simulateBudgetLoan(noInsurance, 12);
+        const years = groupByYear(simulation.amortizationTable, simulation.insurancePerMonth);
+
+        expect(years).toHaveLength(1);
+        expect(Math.floor(years[0].capital)).toBe(10698);
+        expect(Math.floor(years[0].interest)).toBe(221);
+        expect(years[0].insurance).toBe(0);
+        expect(years[0].total).toBeCloseTo(10920, 2);
+        expect(years[0].capitalAfter).toBeCloseTo(0, 6);
+    });
+
+    it("gives no row for an empty table", () => {
+        expect(listMonths([], [])).toEqual([]);
+        expect(groupByYear([], [])).toEqual([]);
     });
 });
