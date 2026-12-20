@@ -35,6 +35,7 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 - Le graphique « Votre prêt, année par année » est sur fond blanc, dans la zone basse. Ses colonnes empilent de bas en haut le capital, les intérêts et l'assurance, avec les mêmes couleurs et le même séparateur de 2 px. Sa légende écrit les montants à l'encre, sans centimes.
 - Exception : ce graphique écrit les montants de la première et de la dernière année seulement. Les autres montants sont dans le tableau d'amortissement. Les colonnes et l'axe sont masqués aux lecteurs d'écran : la phrase, la légende et le tableau portent l'information.
 - Dans un tableau qui défile, la première colonne reste visible. Pendant le défilement, une ombre à sa droite montre que le contenu passe dessous.
+- Dans un tableau plus haut que l'écran, les en-têtes de colonnes restent en haut de l'écran, sur fond blanc. Ils partent avec la fin du tableau.
 - Le quadrillage est réservé au résultat : la carte de capacité.
 - Un lien dans un texte est souligné. La couleur seule ne le distingue pas.
 - Un lien vers un autre site s'ouvre dans un nouvel onglet. Utilise `ExternalLink` : une icône l'indique à l'écran, et « (nouvel onglet) » aux lecteurs d'écran.

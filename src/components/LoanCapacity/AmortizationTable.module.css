@@ -1,4 +1,5 @@
 .content {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: 16px;
@@ -13,8 +14,9 @@
 }
 
 /* The table scrolls here, and the keyboard reaches it. The margins of the accordion leave room for the outline, outside: the first column would hide an inner one. */
+/* `clip`: the zone scrolls to the right only, so the column headers stick to the screen. Firefox and older versions of Safari read `hidden`: there, the headers leave the screen. */
 .scroller {
-    overflow-x: auto;
+    overflow: auto clip;
 }
 
 /* Horizontal lines only: no frame, no stripes, no vertical lines. The cells carry the lines, because the borders of a sticky cell do not scroll with it in a collapsed table. */
@@ -41,6 +43,11 @@
         vertical-align: bottom;
         font-weight: 700;
         white-space: normal;
+        /* The headers stay at the top of the screen, over the rows and the shadow of the first column. */
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background-color: var(--mantine-color-white);
     }
 
     & tbody th {
@@ -53,6 +60,11 @@
         inset-inline-start: 0;
         background-color: var(--mantine-color-white);
     }
+
+    /* “Année” or “Mois” stays in view in both directions, over the other headers. */
+    & thead th:first-child {
+        z-index: 2;
+    }
 }
 
 /* While the table is scrolled, the first column has a shadow on its right side: an amount that the column cuts does not look complete. */
@@ -64,4 +76,16 @@
     width: 10px;
     background-image: linear-gradient(to right, color-mix(in srgb, var(--mantine-color-black) 30%, transparent), transparent);
     pointer-events: none;
+}
+
+/* The table fits: without a zone that scrolls, the headers stick in every browser. Nothing goes under the first column: no shadow, even after a scroll on a narrower screen.
+   The `em` follow the text size, and the `px` are the minimum width of the table. */
+@container (min-width: 43em) and (min-width: 680px) {
+    .scroller {
+        overflow: visible;
+    }
+
+    .scroller[data-scrolled] th:first-child::after {
+        content: none;
+    }
 }
