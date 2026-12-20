@@ -241,14 +241,14 @@ test.describe("keyboard", () => {
         expect(await scroller(page).evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
     });
 
-    test("the outline of the table is inside the table", async ({ page }) => {
+    test("the outline of the table is around it: the first column, which stays in view, would hide an inner outline", async ({ page }) => {
         await openTable(page);
         await byYear(page).focus();
         await page.keyboard.press("Tab");
 
         await expect(scroller(page)).toBeFocused();
         await expect(scroller(page)).toHaveCSS("outline-width", "3px");
-        await expect(scroller(page)).toHaveCSS("outline-offset", "-3px");
+        await expect(scroller(page)).toHaveCSS("outline-offset", "2px");
     });
 });
 
