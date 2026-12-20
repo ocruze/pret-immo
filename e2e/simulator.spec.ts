@@ -144,7 +144,7 @@ test.describe("visual identity", () => {
     test("the amortization table shows its outline at 320 px, where it scrolls", async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 800 });
         await page.getByRole("button", { name: "Tableau d’amortissement" }).click();
-        const table = page.locator(".mantine-ScrollArea-viewport");
+        const table = page.getByRole("region", { name: "Zone de défilement du tableau d’amortissement" });
         await expect(table).toBeVisible();
         await tabTo(page, table);
 

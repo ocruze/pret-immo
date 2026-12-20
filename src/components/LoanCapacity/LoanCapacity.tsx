@@ -12,6 +12,7 @@ import {
     getInterestRateWarning,
     groupByYear,
     hasInsurance,
+    listMonths,
     simulateLoan,
     validateApplicationFee,
     validateBudgetInputs,
@@ -25,7 +26,7 @@ import { formatCurrency, formatExactCurrency } from "../../lib/number";
 import { buildResultSummary } from "../../lib/resultSummary";
 import { buildYearlyChart } from "../../lib/yearlyChart";
 import { Assumptions } from "../Assumptions/Assumptions";
-import AmortizationTable from "./AmortizationTable";
+import AmortizationTable, { type TableView } from "./AmortizationTable";
 import LoanForm from "./LoanForm";
 import type { LoanFormValues } from "./loanFormFields";
 import ResultPanel, { BLOCKED_TITLE, ERROR_TITLE } from "./ResultPanel";
@@ -47,6 +48,7 @@ export default function LoanCapacity() {
     // The open sections are kept here: the content of the panel goes away during an error, and the table with it.
     const [costsOpened, setCostsOpened] = useState(false);
     const [amortizationOpened, setAmortizationOpened] = useState(false);
+    const [tableView, setTableView] = useState<TableView>("years");
     // The sections of the form are kept here too: the links to the fields in error open them.
     const [openFormSections, setOpenFormSections] = useState<string[]>([]);
     const { focusField, handleSectionOpened } = useFieldFocus(openFormSections, setOpenFormSections);
@@ -169,7 +171,10 @@ export default function LoanCapacity() {
           })
         : null;
 
-    const yearlyChart = hasResult ? buildYearlyChart(groupByYear(simulation.amortizationTable, simulation.insurancePerMonth), hasInsurance(insurance)) : null;
+    // The chart and the table share the years.
+    const years = hasResult ? groupByYear(simulation.amortizationTable, simulation.insurancePerMonth) : [];
+    const months = hasResult ? listMonths(simulation.amortizationTable, simulation.insurancePerMonth) : [];
+    const yearlyChart = hasResult ? buildYearlyChart(years, hasInsurance(insurance)) : null;
 
     // One short message for screen readers, always mounted so that every change is announced.
     // The panel shows the same texts: the message does not repeat the list of amounts.
@@ -224,10 +229,13 @@ export default function LoanCapacity() {
                 {yearlyChart !== null && <YearlyChart chart={yearlyChart} />}
                 {hasResult && (
                     <AmortizationTable
-                        rows={simulation.amortizationTable}
-                        insurancePerMonth={simulation.insurancePerMonth}
+                        years={years}
+                        months={months}
+                        hasInsurance={hasInsurance(insurance)}
                         opened={amortizationOpened}
                         onOpenedChange={setAmortizationOpened}
+                        view={tableView}
+                        onViewChange={setTableView}
                     />
                 )}
                 <Assumptions />

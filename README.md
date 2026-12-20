@@ -15,7 +15,7 @@ Le projet est **à but éducatif** : les résultats dépendent d’hypothèses s
 - Graphique de ce que vous rembourserez : capital, intérêts et assurance, avec un montant pour chaque part
 - Graphique « Votre prêt, année par année » : une colonne par année, avec le capital remboursé, les intérêts et l’assurance, une phrase qui dit à partir de quelle année le capital dépasse les intérêts, et les montants de la première et de la dernière année
 - Capacité selon la durée : 15, 20 et 25 ans, plus la durée choisie
-- Tableau d’amortissement mensuel
+- Tableau d’amortissement, par année ou mois par mois : capital remboursé, intérêts, assurance, total remboursé et capital restant dû
 - Section « Comment c’est calculé » : dix points qui expliquent chaque règle et chaque arrondi
 
 ## Hypothèses
@@ -34,6 +34,7 @@ Ces hypothèses sont aussi dans la section « Comment c’est calculé » du sit
 - Toute l’assurance saisie compte dans le TAEG, même la part que la banque n’exige pas
 - La capacité d’emprunt et le montant net disponible sont affichés à l’euro inférieur, pour ne jamais dépasser le budget mensuel
 - Les totaux sont arrondis à l’euro : un écart de 1 € entre deux totaux est possible
+- Les montants du tableau d’amortissement sont arrondis au centime : leur somme peut différer de quelques centimes du total affiché
 
 ## Développement
 

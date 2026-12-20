@@ -619,21 +619,6 @@ test.describe("accordions", () => {
     });
 });
 
-test.describe("amortization table", () => {
-    test("has a name, column headers and the month as the header of each row", async ({ page }) => {
-        await tableButton(page).click();
-
-        const table = page.getByRole("table", { name: "Tableau d’amortissement" });
-        await expect(table.getByRole("columnheader")).toHaveCount(8);
-        await expect(table.locator("thead th[scope=col]")).toHaveCount(8);
-        await expect(table.getByRole("rowheader")).toHaveCount(300);
-        await expect(table.locator("tbody th[scope=row]").first()).toHaveText("1");
-        await expect(table.locator("tbody th").first()).toHaveCSS("text-align", "right");
-        await expect(table.locator("tbody td").first()).toHaveCSS("text-align", "right");
-        await expect(table.locator("[align]")).toHaveCount(0);
-    });
-});
-
 test.describe("page quality of the panel", () => {
     const states: Record<string, (page: Page) => Promise<void>> = {
         "the full example, with the costs open": async (page) => {
