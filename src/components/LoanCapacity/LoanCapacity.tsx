@@ -22,23 +22,16 @@ import {
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { IconInfoCircle } from "@tabler/icons-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import {
-    buildAmortizationTable,
-    buildMonthlyRatesArray,
-    calculateAnnualEffectiveRate,
-    calculateLoanPrincipalWithSingleRate,
-    calculateMaxPrincipalWithInsuranceRate,
+    calculateMaxLoanPrincipal,
     calculateMonthlyBudget,
-    calculateMonthlyInstallmentForPrincipal,
-    calculateTotalCostWithFees,
-    calculateTotalPaid,
     DEBT_TO_INCOME_RATIO,
     findBudgetBlocker,
     getAnnualEffectiveRateLabel,
     getInterestRateWarning,
-    toMonthlyRate,
+    simulateLoan,
     validateApplicationFee,
     validateBudgetInputs,
     validateGuaranteeFee,
@@ -46,6 +39,7 @@ import {
     validateInterestRate,
     type GuaranteeType,
     type InputMode,
+    type Insurance,
     type InsuranceBasis,
     type InsuranceMode,
 } from "../../lib/loan";
@@ -126,7 +120,7 @@ export default function LoanCapacity() {
     const insuranceRateAnnual = Number(values.insuranceRateAnnual) || 0;
     const insuranceBasis = values.insuranceBasis;
     const guaranteeType = values.guaranteeType;
-    const guaranteeFee = Number(values.guaranteeFee) || 0;
+    const guaranteeFee = guaranteeType === "none" ? 0 : Number(values.guaranteeFee) || 0;
     const guaranteePayment = values.guaranteePayment;
     const interestRate = Number(values.interestRate) || 0;
     const durationYears = values.durationYears;
@@ -178,113 +172,27 @@ export default function LoanCapacity() {
     // Derived state
     const totalMonths = durationYears * 12;
 
-    const maxLoanPrincipal = useMemo(() => {
-        if (monthlyBudget <= 0) return 0;
-
-        if (insuranceMode === "rate") {
-            return calculateMaxPrincipalWithInsuranceRate(monthlyBudget, interestRate, insuranceRateAnnual, totalMonths, insuranceBasis);
-        }
-
-        const creditMonthlyInstallment = Math.max(monthlyBudget - insuranceMonthly, 0);
-        if (creditMonthlyInstallment <= 0) return 0;
-        return calculateLoanPrincipalWithSingleRate(creditMonthlyInstallment, interestRate, totalMonths);
-    }, [monthlyBudget, insuranceMode, insuranceMonthly, insuranceRateAnnual, interestRate, totalMonths, insuranceBasis]);
-
-    const creditMonthlyInstallment = useMemo(() => {
-        if (totalMonths <= 0 || maxLoanPrincipal <= 0) return 0;
-
-        if (insuranceMode === "rate") {
-            return calculateMonthlyInstallmentForPrincipal(maxLoanPrincipal, interestRate, totalMonths);
-        }
-
-        return Math.max(monthlyBudget - insuranceMonthly, 0);
-    }, [insuranceMode, maxLoanPrincipal, interestRate, totalMonths, monthlyBudget, insuranceMonthly]);
-
-    const monthlyRates = useMemo(() => buildMonthlyRatesArray(interestRate, totalMonths), [interestRate, totalMonths]);
-
-    const amortizationTable = useMemo(
-        () => buildAmortizationTable(maxLoanPrincipal, creditMonthlyInstallment, monthlyRates, totalMonths),
-        [maxLoanPrincipal, creditMonthlyInstallment, monthlyRates, totalMonths]
-    );
-
-    const guaranteeFeeApplied = useMemo(() => (guaranteeType === "none" ? 0 : guaranteeFee), [guaranteeType, guaranteeFee]);
-
-    const netProjectAmount = useMemo(() => {
-        if (maxLoanPrincipal <= 0) return 0;
-        return Math.max(maxLoanPrincipal - (guaranteePayment === "financed" ? guaranteeFeeApplied : 0), 0);
-    }, [maxLoanPrincipal, guaranteePayment, guaranteeFeeApplied]);
-
-    const insurancePerMonth = useMemo(() => {
-        const months = amortizationTable.length;
-        if (months === 0) return [] as number[];
-
-        if (insuranceMode === "flat") {
-            return Array.from({ length: months }, () => insuranceMonthly);
-        }
-
-        const monthlyInsuranceRate = toMonthlyRate(insuranceRateAnnual);
-        if (monthlyInsuranceRate <= 0) {
-            return Array.from({ length: months }, () => 0);
-        }
-
-        if (insuranceBasis === "remaining") {
-            return amortizationTable.map((row) => row.capitalBefore * monthlyInsuranceRate);
-        }
-
-        const monthlyInsurance = maxLoanPrincipal * monthlyInsuranceRate;
-        return Array.from({ length: months }, () => monthlyInsurance);
-    }, [amortizationTable, insuranceMode, insuranceMonthly, insuranceRateAnnual, insuranceBasis, maxLoanPrincipal]);
-
-    const totalFees = guaranteeFeeApplied + applicationFee;
-    const hasFees = totalFees > 0;
-
-    const totals = useMemo(() => {
-        const totalCreditRepaid = amortizationTable.reduce((sum, row) => sum + row.installment, 0);
-        const totalInterest = amortizationTable.reduce((sum, row) => sum + row.interest, 0);
-        const totalPrincipalRepaid = amortizationTable.reduce((sum, row) => sum + row.amortization, 0);
-        const totalInsurance = insurancePerMonth.reduce((sum, value) => sum + value, 0);
-        const totalRepaid = totalCreditRepaid + totalInsurance;
-        const totalCost = totalInterest + totalInsurance;
-        const totalCostIncludingFees = calculateTotalCostWithFees({ totalInterest, totalInsurance, applicationFee, guaranteeFee: guaranteeFeeApplied });
-        const totalPaidIncludingFees = calculateTotalPaid({
-            totalRepaid,
+    const insurance: Insurance =
+        insuranceMode === "flat"
+            ? { mode: "flat", monthlyPremium: insuranceMonthly }
+            : { mode: "rate", annualRate: insuranceRateAnnual, basis: insuranceBasis };
+    const maxLoanPrincipal = calculateMaxLoanPrincipal({ monthlyBudget, interestRate, totalMonths, insurance });
+    const { installment, insurancePerMonth, amortizationTable, totals, netProjectAmount, annualEffectiveRate, annualEffectiveRateWithoutInsurance } =
+        simulateLoan({
+            principal: maxLoanPrincipal,
+            interestRate,
+            totalMonths,
+            insurance,
             applicationFee,
-            guaranteeFee: guaranteeFeeApplied,
+            guaranteeFee,
             isGuaranteeFinanced: guaranteePayment === "financed",
         });
-
-        return {
-            months: amortizationTable.length,
-            totalCreditRepaid,
-            totalRepaid,
-            totalInterest,
-            totalPrincipalRepaid,
-            totalInsurance,
-            totalCost,
-            totalCostIncludingFees,
-            totalPaidIncludingFees,
-        };
-    }, [amortizationTable, insurancePerMonth, applicationFee, guaranteeFeeApplied, guaranteePayment]);
-
-    const annualEffectiveRate = useMemo(() => {
-        const payments = amortizationTable.map((row, index) => row.installment + (insurancePerMonth[index] || 0));
-        return calculateAnnualEffectiveRate(maxLoanPrincipal, totalFees, payments);
-    }, [maxLoanPrincipal, amortizationTable, insurancePerMonth, totalFees]);
-
-    const annualEffectiveRateWithoutInsurance = useMemo(
-        () =>
-            calculateAnnualEffectiveRate(
-                maxLoanPrincipal,
-                totalFees,
-                amortizationTable.map((row) => row.installment)
-            ),
-        [maxLoanPrincipal, amortizationTable, totalFees]
-    );
+    const hasFees = guaranteeFee + applicationFee > 0;
 
     const annualEffectiveRateLabel = getAnnualEffectiveRateLabel({
         hasInsurance: insuranceMode === "flat" ? insuranceMonthly > 0 : insuranceRateAnnual > 0,
         hasApplicationFee: applicationFee > 0,
-        hasGuaranteeFee: guaranteeFeeApplied > 0,
+        hasGuaranteeFee: guaranteeFee > 0,
     });
 
     const blockerMessages = {
@@ -651,7 +559,7 @@ export default function LoanCapacity() {
                                             Mensualité crédit (hors assurance)
                                         </Text>
                                         <Text fw={600} size="lg">
-                                            {formatCurrency(creditMonthlyInstallment)}
+                                            {formatCurrency(installment)}
                                         </Text>
                                     </Stack>
                                 </Paper>
@@ -725,7 +633,7 @@ export default function LoanCapacity() {
                                                                 </Table.Td>
                                                                 <Table.Td align="right">
                                                                     <Text size="sm" fw={600}>
-                                                                        {formatCurrency(guaranteeFeeApplied)}
+                                                                        {formatCurrency(guaranteeFee)}
                                                                     </Text>
                                                                 </Table.Td>
                                                             </Table.Tr>

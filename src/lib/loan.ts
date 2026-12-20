@@ -301,3 +301,90 @@ export const calculateTotalPaid = (params: { totalRepaid: number; applicationFee
     const { totalRepaid, applicationFee, guaranteeFee, isGuaranteeFinanced } = params;
     return totalRepaid + applicationFee + (isGuaranteeFinanced ? 0 : guaranteeFee);
 };
+
+export type Insurance = { mode: "flat"; monthlyPremium: number } | { mode: "rate"; annualRate: number; basis: InsuranceBasis };
+
+// One value per row of the table. The initial capital is the capital before the first month.
+export const calculateInsurancePerMonth = (amortizationTable: AmortizationRow[], insurance: Insurance): number[] => {
+    if (amortizationTable.length === 0) return [];
+
+    if (insurance.mode === "flat") {
+        return amortizationTable.map(() => insurance.monthlyPremium);
+    }
+
+    const monthlyInsuranceRate = toMonthlyRate(insurance.annualRate);
+    if (insurance.basis === "remaining") {
+        return amortizationTable.map((row) => row.capitalBefore * monthlyInsuranceRate);
+    }
+
+    const premium = amortizationTable[0].capitalBefore * monthlyInsuranceRate;
+    return amortizationTable.map(() => premium);
+};
+
+export const calculateLoanTotals = (params: {
+    amortizationTable: AmortizationRow[];
+    insurancePerMonth: number[];
+    applicationFee: number;
+    guaranteeFee: number;
+    isGuaranteeFinanced: boolean;
+}) => {
+    const { amortizationTable, insurancePerMonth, applicationFee, guaranteeFee, isGuaranteeFinanced } = params;
+
+    const totalCreditRepaid = amortizationTable.reduce((sum, row) => sum + row.installment, 0);
+    const totalInterest = amortizationTable.reduce((sum, row) => sum + row.interest, 0);
+    const totalInsurance = insurancePerMonth.reduce((sum, value) => sum + value, 0);
+    const totalRepaid = totalCreditRepaid + totalInsurance;
+    const totalCost = totalInterest + totalInsurance;
+
+    return {
+        totalInterest,
+        totalInsurance,
+        totalRepaid,
+        totalCost,
+        totalCostIncludingFees: calculateTotalCostWithFees({ totalInterest, totalInsurance, applicationFee, guaranteeFee }),
+        totalPaidIncludingFees: calculateTotalPaid({ totalRepaid, applicationFee, guaranteeFee, isGuaranteeFinanced }),
+    };
+};
+
+// The capital that the monthly budget can repay, insurance included.
+export const calculateMaxLoanPrincipal = (params: { monthlyBudget: number; interestRate: number; totalMonths: number; insurance: Insurance }): number => {
+    const { monthlyBudget, interestRate, totalMonths, insurance } = params;
+    if (monthlyBudget <= 0) return 0;
+
+    if (insurance.mode === "rate") {
+        return calculateMaxPrincipalWithInsuranceRate(monthlyBudget, interestRate, insurance.annualRate, totalMonths, insurance.basis);
+    }
+
+    return calculateLoanPrincipalWithSingleRate(monthlyBudget - insurance.monthlyPremium, interestRate, totalMonths);
+};
+
+// Everything the user sees about a loan, from its capital. The budget does not matter here.
+export const simulateLoan = (params: {
+    principal: number;
+    interestRate: number;
+    totalMonths: number;
+    insurance: Insurance;
+    applicationFee: number;
+    guaranteeFee: number;
+    isGuaranteeFinanced: boolean;
+}) => {
+    const { principal, interestRate, totalMonths, insurance, applicationFee, guaranteeFee, isGuaranteeFinanced } = params;
+
+    const installment = calculateMonthlyInstallmentForPrincipal(principal, interestRate, totalMonths);
+    const amortizationTable = buildAmortizationTable(principal, installment, buildMonthlyRatesArray(interestRate, totalMonths), totalMonths);
+    const insurancePerMonth = calculateInsurancePerMonth(amortizationTable, insurance);
+    const totals = calculateLoanTotals({ amortizationTable, insurancePerMonth, applicationFee, guaranteeFee, isGuaranteeFinanced });
+
+    const netProjectAmount = Math.max(principal - (isGuaranteeFinanced ? guaranteeFee : 0), 0);
+
+    const upfrontFees = applicationFee + guaranteeFee;
+    const creditPayments = amortizationTable.map((row) => row.installment);
+    const annualEffectiveRate = calculateAnnualEffectiveRate(
+        principal,
+        upfrontFees,
+        creditPayments.map((payment, index) => payment + insurancePerMonth[index])
+    );
+    const annualEffectiveRateWithoutInsurance = calculateAnnualEffectiveRate(principal, upfrontFees, creditPayments);
+
+    return { installment, insurancePerMonth, amortizationTable, totals, netProjectAmount, annualEffectiveRate, annualEffectiveRateWithoutInsurance };
+};
