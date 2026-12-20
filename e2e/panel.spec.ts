@@ -489,10 +489,11 @@ test.describe("no capacity", () => {
 });
 
 test.describe("open sections are kept", () => {
-    test("the costs, the table and the sections of the form stay open when the result comes back after an error", async ({ page }) => {
+    test("the costs, the table with its view and the sections of the form stay open when the result comes back after an error", async ({ page }) => {
         await openSection(page, "Frais de dossier");
         await openCosts(page);
         await tableButton(page).click();
+        await page.getByRole("radio", { name: "mois par mois" }).check();
         await expect(tableButton(page)).toHaveAttribute("aria-expanded", "true");
 
         await field(page, "Taux d’intérêt").fill("");
@@ -501,18 +502,22 @@ test.describe("open sections are kept", () => {
 
         await expect(costsButton(page)).toHaveAttribute("aria-expanded", "true");
         await expect(tableButton(page)).toHaveAttribute("aria-expanded", "true");
+        await expect(page.getByRole("radio", { name: "mois par mois" })).toBeChecked();
         await expect(section(page, "Frais de dossier")).toHaveAttribute("aria-expanded", "true");
     });
 
     test("they stay open when there is no capacity, too", async ({ page }) => {
         await openCosts(page);
         await tableButton(page).click();
+        await page.getByRole("radio", { name: "mois par mois" }).check();
 
         await field(page, "Crédits en cours").fill("1000");
+        await expect(tableButton(page)).toHaveCount(0);
         await field(page, "Crédits en cours").fill("0");
 
         await expect(costsButton(page)).toHaveAttribute("aria-expanded", "true");
         await expect(tableButton(page)).toHaveAttribute("aria-expanded", "true");
+        await expect(page.getByRole("radio", { name: "mois par mois" })).toBeChecked();
     });
 });
 

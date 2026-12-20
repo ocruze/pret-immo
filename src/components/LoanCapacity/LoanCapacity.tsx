@@ -172,9 +172,8 @@ export default function LoanCapacity() {
         : null;
 
     // The chart and the table share the years.
-    const years = hasResult ? groupByYear(simulation.amortizationTable, simulation.insurancePerMonth) : [];
-    const months = hasResult ? listMonths(simulation.amortizationTable, simulation.insurancePerMonth) : [];
-    const yearlyChart = hasResult ? buildYearlyChart(years, hasInsurance(insurance)) : null;
+    const years = groupByYear(simulation.amortizationTable, simulation.insurancePerMonth);
+    const withInsurance = hasInsurance(insurance);
 
     // One short message for screen readers, always mounted so that every change is announced.
     // The panel shows the same texts: the message does not repeat the list of amounts.
@@ -226,17 +225,19 @@ export default function LoanCapacity() {
             </div>
 
             <div className={classes.bottomZone}>
-                {yearlyChart !== null && <YearlyChart chart={yearlyChart} />}
                 {hasResult && (
-                    <AmortizationTable
-                        years={years}
-                        months={months}
-                        hasInsurance={hasInsurance(insurance)}
-                        opened={amortizationOpened}
-                        onOpenedChange={setAmortizationOpened}
-                        view={tableView}
-                        onViewChange={setTableView}
-                    />
+                    <>
+                        <YearlyChart chart={buildYearlyChart(years, withInsurance)} />
+                        <AmortizationTable
+                            years={years}
+                            months={listMonths(simulation.amortizationTable, simulation.insurancePerMonth)}
+                            hasInsurance={withInsurance}
+                            opened={amortizationOpened}
+                            onOpenedChange={setAmortizationOpened}
+                            view={tableView}
+                            onViewChange={setTableView}
+                        />
+                    </>
                 )}
                 <Assumptions />
             </div>

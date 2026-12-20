@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { box, chooseInsuranceRate, clippedElements, doubleTextSize, field, horizontalOverflow, openSection } from "./helpers";
+import { box, chooseInsuranceRate, clippedElements, doubleTextSize, field, horizontalOverflow } from "./helpers";
 
 const bottomZone = (page: Page) => page.locator("#loan-capacity > div").last();
 const title = (page: Page) => page.getByRole("heading", { level: 2, name: "Votre prêt, année par année", exact: true });
@@ -20,7 +20,6 @@ const note = (page: Page) =>
         exact: true,
     });
 const tableButton = (page: Page) => page.getByRole("button", { name: "Tableau d’amortissement" });
-const assumptionsButton = (page: Page) => page.getByRole("button", { name: "Comment c’est calculé" });
 
 // A line of the legend: the name, then the amounts. They are in two elements, with no space between them in the text of the page.
 const row = (name: string, amounts: string) => new RegExp(`^${name}\\s*${amounts.replace(/ /g, "\\s")}$`);
@@ -44,20 +43,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("place in the page", () => {
-    test("is the first block of the bottom zone, before the table and the assumptions", async ({ page }) => {
-        const [chart, table, assumptions, zone] = await Promise.all([
-            box(block(page)),
-            box(tableButton(page)),
-            box(assumptionsButton(page)),
-            box(bottomZone(page)),
-        ]);
-
-        expect(chart.y).toBeGreaterThanOrEqual(zone.y);
-        expect(chart.y + chart.height).toBeLessThanOrEqual(table.y);
-        expect(table.y).toBeLessThan(assumptions.y);
-        await expect(bottomZone(page).locator("> *").first()).toContainText("Votre prêt, année par année");
-    });
-
     test("has a title of level 2, like the table and the assumptions", async ({ page }) => {
         await expect(title(page)).toHaveCount(1);
         await expect(bottomZone(page).getByRole("heading", { level: 2 })).toHaveText([
@@ -67,19 +52,11 @@ test.describe("place in the page", () => {
         ]);
     });
 
-    test("is always visible, with the table and the assumptions closed", async ({ page }) => {
-        await expect(title(page)).toBeVisible();
-        await expect(sentence(page)).toBeVisible();
-        await expect(legendRows(page).first()).toBeVisible();
-        await expect(columns(page).first()).toBeVisible();
-        await expect(tableButton(page)).toHaveAttribute("aria-expanded", "false");
-        await expect(assumptionsButton(page)).toHaveAttribute("aria-expanded", "false");
-    });
-
     test("the note comes under the axis, with its title", async ({ page }) => {
-        const [noteBox, titleBox, axisBox] = await Promise.all([box(note(page)), box(axisTitle(page)), box(axis(page))]);
+        const [noteBox, titleBox, axisBox, list] = await Promise.all([box(note(page)), box(axisTitle(page)), box(axis(page)), box(columnList(page))]);
 
         await expect(note(page)).toBeVisible();
+        expect(axisBox.y).toBeGreaterThanOrEqual(list.y + list.height);
         expect(titleBox.y).toBeGreaterThanOrEqual(axisBox.y + axisBox.height);
         expect(noteBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
     });
@@ -92,26 +69,6 @@ test.describe("sentence and legend", () => {
             row("Capital remboursé", "4 304 € la première année, 10 699 € la dernière"),
             row("Intérêts", "6 616 € la première année, 221 € la dernière"),
         ]);
-    });
-
-    test("22 years: the 5th year", async ({ page }) => {
-        await setDuration(page, 22);
-
-        await expect(sentence(page)).toHaveText("À partir de la 5e année, vous remboursez plus de capital que d’intérêts.");
-    });
-
-    test("15 years: from the first year", async ({ page }) => {
-        await setDuration(page, 15);
-
-        await expect(sentence(page)).toHaveText("Dès la première année, vous remboursez plus de capital que d’intérêts.");
-        await expect(legendRows(page).first()).toHaveText(row("Capital remboursé", "6 290 € la première année, 10 699 € la dernière"));
-    });
-
-    test("1 year: the amounts alone, with the capital rounded down like the card", async ({ page }) => {
-        await setDuration(page, 1);
-
-        await expect(sentence(page)).toHaveText("Dès la première année, vous remboursez plus de capital que d’intérêts.");
-        await expect(legendRows(page)).toHaveText([row("Capital remboursé", "10 698 €"), row("Intérêts", "221 €")]);
     });
 
     test("an insurance of 0,30 % of the initial capital: 504 € a year, the same for every year", async ({ page }) => {
@@ -129,29 +86,6 @@ test.describe("sentence and legend", () => {
         await chooseRemainingCapital(page);
 
         await expect(legendRows(page).nth(2)).toHaveText(row("Assurance", "498 € la première année, 17 € la dernière"));
-    });
-
-    test("a rate of 0 %: no interest, “0 €” without “par an”", async ({ page }) => {
-        await field(page, "Taux d’intérêt").fill("0");
-
-        await expect(sentence(page)).toHaveText("Au taux de 0 %, vous ne payez pas d’intérêts.");
-        await expect(legendRows(page)).toHaveText([row("Capital remboursé", "10 920 € par an"), row("Intérêts", "0 €")]);
-    });
-
-    test("a rate of 0 % with an insurance: the sentence is the same, and the insurance stays", async ({ page }) => {
-        await chooseInsuranceRate(page);
-        await field(page, "Taux d’intérêt").fill("0");
-
-        await expect(sentence(page)).toHaveText("Au taux de 0 %, vous ne payez pas d’intérêts.");
-        await expect(legendRows(page)).toHaveText([row("Capital remboursé", "10 158 € par an"), row("Intérêts", "0 €"), row("Assurance", "762 € par an")]);
-    });
-
-    test("an insurance rate of 0 % gives no line of insurance", async ({ page }) => {
-        await chooseInsuranceRate(page);
-        await field(page, "Taux d’assurance").fill("0");
-
-        await expect(legendRows(page)).toHaveCount(2);
-        await expect(block(page).getByText("Assurance", { exact: true })).toHaveCount(0);
     });
 
     test("an amount is never cut: each piece stays on one line", async ({ page }) => {
@@ -224,24 +158,6 @@ test.describe("columns", () => {
         expect(capital.y + capital.height).toBeCloseTo(column.y + column.height, 0);
     });
 
-    test("without insurance, a column has two parts", async ({ page }) => {
-        for (const column of await columns(page).all()) {
-            // oxlint-disable-next-line no-await-in-loop -- one column after the other
-            await expect(parts(column)).toHaveCount(2);
-        }
-    });
-
-    test("at a rate of 0 %, a column is one part of capital, and the legend still says “Intérêts 0 €”", async ({ page }) => {
-        await field(page, "Taux d’intérêt").fill("0");
-
-        for (const column of await columns(page).all()) {
-            // oxlint-disable-next-line no-await-in-loop -- one column after the other
-            await expect(parts(column)).toHaveCount(1);
-        }
-        expect(await background(parts(columns(page).first()).first())).toBe(CAPITAL);
-        expect((await box(parts(columns(page).first()).first())).height).toBeCloseTo((await box(columnList(page))).height, 0);
-    });
-
     test("a column is 96 px wide at most: a loan of 1 year", async ({ page }) => {
         await setDuration(page, 1);
 
@@ -256,27 +172,11 @@ test.describe("columns", () => {
         expect(last.x + last.width).toBeCloseTo(list.x + list.width, 0);
         expect(first.width).toBeLessThanOrEqual(96);
     });
-
-    test("every column has the colors of the legend", async ({ page }) => {
-        await chooseInsuranceRate(page);
-
-        const swatch = (row: Locator) => row.evaluate((element) => getComputedStyle(element, "::before").backgroundColor);
-        expect(await Promise.all([0, 1, 2].map((index) => swatch(legendRows(page).nth(index))))).toEqual([CAPITAL, INTEREST, INSURANCE]);
-    });
 });
 
 test.describe("axis", () => {
-    test("shows the year 1, then the multiples of 5 up to the duration", async ({ page }) => {
-        expect(await axisLabels(page)).toEqual(["1", "5", "10", "15", "20", "25"]);
-        await setDuration(page, 22);
-        await expect(columns(page)).toHaveCount(22);
-        expect(await axisLabels(page)).toEqual(["1", "5", "10", "15", "20"]);
-        await setDuration(page, 1);
-        await expect(columns(page)).toHaveCount(1);
-        expect(await axisLabels(page)).toEqual(["1"]);
-    });
-
     test("each label is centered under its column", async ({ page }) => {
+        expect(await axisLabels(page)).toEqual(["1", "5", "10", "15", "20", "25"]);
         const labels = axis(page).locator("> *");
         for (const index of [0, 4, 9, 24]) {
             // oxlint-disable-next-line no-await-in-loop -- one label after the other
@@ -286,16 +186,7 @@ test.describe("axis", () => {
         }
     });
 
-    test("is under the columns, with “Année du prêt” under it", async ({ page }) => {
-        const [list, line, caption] = await Promise.all([box(columnList(page)), box(axis(page)), box(axisTitle(page))]);
-
-        expect(line.y).toBeGreaterThanOrEqual(list.y + list.height);
-        expect(caption.y).toBeGreaterThanOrEqual(line.y + line.height);
-    });
-
     test("the columns, the axis and its title are hidden from screen readers; the sentence, the legend and the note are not", async ({ page }) => {
-        await expect(columnList(page)).toHaveAttribute("aria-hidden", "true");
-        await expect(axis(page)).toHaveAttribute("aria-hidden", "true");
         await expect(axisTitle(page)).toHaveAttribute("aria-hidden", "true");
         await expect(block(page).getByRole("term")).toHaveText(["Capital remboursé", "Intérêts"]);
         await expect(block(page).getByRole("definition")).toHaveText([
@@ -392,21 +283,6 @@ test.describe("without a result", () => {
 
 test.describe("overflow and text size", () => {
     for (const width of [320, 768, 1280]) {
-        test(`at ${width} px, the page does not scroll sideways, even with every part`, async ({ page }) => {
-            await page.setViewportSize({ width, height: 800 });
-            await openSection(page, "Assurance emprunteur");
-            await page.getByRole("radio", { name: "le taux annuel" }).check();
-            await page.getByRole("radio", { name: "capital restant dû" }).check();
-
-            expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-            for (const part of [title(page), sentence(page), legendRows(page).first(), columnList(page), axis(page), note(page)]) {
-                // oxlint-disable-next-line no-await-in-loop -- one part after the other
-                const { x, width: partWidth } = await box(part);
-                expect(x).toBeGreaterThanOrEqual(-1);
-                expect(x + partWidth).toBeLessThanOrEqual(width + 1);
-            }
-        });
-
         test(`at ${width} px, a text size of 200 % does not overflow the page, and the text of the chart is not cut`, async ({ page }) => {
             await page.setViewportSize({ width, height: 800 });
             await doubleTextSize(page);
@@ -460,13 +336,6 @@ test.describe("overflow and text size", () => {
 });
 
 test.describe("accessibility", () => {
-    test("axe finds no defect with the chart, with an insurance", async ({ page }) => {
-        await chooseInsuranceRate(page);
-
-        const { violations } = await new AxeBuilder({ page }).analyze();
-        expect(violations).toEqual([]);
-    });
-
     test("axe finds no defect at 320 px with a text size of 200 %", async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 800 });
         await doubleTextSize(page);

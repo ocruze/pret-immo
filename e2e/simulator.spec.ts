@@ -149,6 +149,8 @@ test.describe("visual identity", () => {
         await tabTo(page, table);
 
         await expectFocusOutline(table, INK);
+        // The first column, which stays in view, would hide an inner outline.
+        await expect(table).toHaveCSS("outline-offset", "2px");
     });
 
     // The label is above the field, the error and the help are below it.

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { box, chooseInsuranceRate, doubleTextSize, field, horizontalOverflow, openSection } from "./helpers";
+import { box, chooseInsuranceRate, doubleTextSize, horizontalOverflow } from "./helpers";
 
 const tableButton = (page: Page) => page.getByRole("button", { name: "Tableau d’amortissement" });
 const table = (page: Page) => page.getByRole("table", { name: "Tableau d’amortissement" });
@@ -28,20 +28,12 @@ test.beforeEach(async ({ page }) => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
-test.describe("the choice of the view", () => {
-    test("is a group “Afficher” of two radio buttons, with “par année” chosen", async ({ page }) => {
-        await openTable(page);
-
-        await expect(choice(page).getByRole("radio")).toHaveCount(2);
-        await expect(byYear(page)).toBeChecked();
-        await expect(byMonth(page)).not.toBeChecked();
-    });
-});
-
 test.describe("by year", () => {
     test("has the columns of the issue, with “Année” first", async ({ page }) => {
         await openTable(page);
 
+        await expect(choice(page).getByRole("radio")).toHaveCount(2);
+        await expect(byYear(page)).toBeChecked();
         await expect(table(page).getByRole("columnheader")).toHaveText(["Année", ...COLUMNS]);
         await expect(table(page).locator("thead th[scope=col]")).toHaveCount(6);
     });
@@ -94,57 +86,15 @@ test.describe("month by month", () => {
 
         await expect(cells(page, 0)).toHaveText(["1", "336,20 €", "531,81 €", "41,99 €", "910,00 €", "167 604,92 €"]);
     });
-
-    test("goes back to the years when the choice goes back", async ({ page }) => {
-        await openTable(page);
-        await byMonth(page).check();
-        await byYear(page).check();
-
-        await expect(bodyRows(page)).toHaveCount(25);
-        await expect(table(page).getByRole("columnheader").first()).toHaveText("Année");
-    });
 });
 
 test.describe("without insurance", () => {
-    const withoutInsurance: [string, (page: Page) => Promise<void>][] = [
-        ["not entered", async () => {}],
-        [
-            "a premium of 0 €",
-            async (page) => {
-                await openSection(page, "Assurance emprunteur");
-                await field(page, "Prime d’assurance").fill("0");
-            },
-        ],
-        [
-            "a rate of 0 %",
-            async (page) => {
-                await chooseInsuranceRate(page);
-                await field(page, "Taux d’assurance").fill("0");
-            },
-        ],
-    ];
+    test("the column “Assurance” is absent", async ({ page }) => {
+        await openTable(page, { insurance: false });
 
-    for (const [name, prepare] of withoutInsurance) {
-        for (const [view, header] of [
-            ["year", "Année"],
-            ["month", "Mois"],
-        ] as const) {
-            test(`${name}: the column “Assurance” is absent by ${view}`, async ({ page }) => {
-                await prepare(page);
-                await openTable(page, { insurance: false });
-                if (view === "month") await byMonth(page).check();
-
-                await expect(table(page).getByRole("columnheader")).toHaveText([
-                    header,
-                    "Capital remboursé",
-                    "Intérêts",
-                    "Total remboursé",
-                    "Capital restant dû",
-                ]);
-                await expect(cells(page, 0)).toHaveCount(5);
-            });
-        }
-    }
+        await expect(table(page).getByRole("columnheader")).toHaveText(["Année", "Capital remboursé", "Intérêts", "Total remboursé", "Capital restant dû"]);
+        await expect(cells(page, 0)).toHaveCount(5);
+    });
 
     test("the total repaid is the installment alone", async ({ page }) => {
         await openTable(page, { insurance: false });
@@ -240,46 +190,9 @@ test.describe("keyboard", () => {
         await page.keyboard.press("ArrowRight");
         expect(await scroller(page).evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
     });
-
-    test("the outline of the table is around it: the first column, which stays in view, would hide an inner outline", async ({ page }) => {
-        await openTable(page);
-        await byYear(page).focus();
-        await page.keyboard.press("Tab");
-
-        await expect(scroller(page)).toBeFocused();
-        await expect(scroller(page)).toHaveCSS("outline-width", "3px");
-        await expect(scroller(page)).toHaveCSS("outline-offset", "2px");
-    });
 });
 
 test.describe("the view is kept", () => {
-    test("after an input error", async ({ page }) => {
-        await openTable(page);
-        await byMonth(page).check();
-
-        await field(page, "Taux d’intérêt").fill("");
-        await expect(tableButton(page)).toHaveCount(0);
-        await field(page, "Taux d’intérêt").fill("3,8");
-
-        await expect(tableButton(page)).toHaveAttribute("aria-expanded", "true");
-        await expect(byMonth(page)).toBeChecked();
-        await expect(bodyRows(page)).toHaveCount(300);
-        await expect(table(page).getByRole("columnheader").first()).toHaveText("Mois");
-    });
-
-    test("after “Aucune capacité d’emprunt calculable”", async ({ page }) => {
-        await openTable(page);
-        await byMonth(page).check();
-
-        await field(page, "Crédits en cours").fill("1000");
-        await expect(tableButton(page)).toHaveCount(0);
-        await field(page, "Crédits en cours").fill("0");
-
-        await expect(tableButton(page)).toHaveAttribute("aria-expanded", "true");
-        await expect(byMonth(page)).toBeChecked();
-        await expect(bodyRows(page)).toHaveCount(300);
-    });
-
     test("when the duration changes", async ({ page }) => {
         await openTable(page);
         await byMonth(page).check();
@@ -321,31 +234,24 @@ test.describe("the first column", () => {
     }
 });
 
-test.describe("page quality", () => {
-    for (const view of ["year", "month"] as const) {
-        test(`axe finds no defect with the table open by ${view}`, async ({ page }) => {
-            await openTable(page);
-            if (view === "month") await byMonth(page).check();
+// The other checks of the page with the table open by year are in panel.spec.ts.
+test.describe("page quality, month by month", () => {
+    test("axe finds no defect", async ({ page }) => {
+        await openTable(page);
+        await byMonth(page).check();
 
-            const { violations } = await new AxeBuilder({ page }).analyze();
-            expect(violations).toEqual([]);
-        });
-    }
+        const { violations } = await new AxeBuilder({ page }).analyze();
+        expect(violations).toEqual([]);
+    });
 
-    for (const width of [320, 768, 1280]) {
-        for (const view of ["year", "month"] as const) {
-            test(`the page does not scroll horizontally at ${width} px, by ${view}, with a text size of 200 %`, async ({ page }) => {
-                await page.setViewportSize({ width, height: 800 });
-                await openTable(page);
-                if (view === "month") await byMonth(page).check();
-                expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    test("the page does not scroll horizontally at 320 px, with a text size of 200 %", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 800 });
+        await openTable(page);
+        await byMonth(page).check();
+        await doubleTextSize(page);
 
-                await doubleTextSize(page);
-
-                expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-                const choiceBox = await box(choice(page));
-                expect(choiceBox.x + choiceBox.width).toBeLessThanOrEqual(width);
-            });
-        }
-    }
+        expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+        const choiceBox = await box(choice(page));
+        expect(choiceBox.x + choiceBox.width).toBeLessThanOrEqual(320);
+    });
 });

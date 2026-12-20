@@ -411,7 +411,7 @@ export const simulateLoan = (params: {
 };
 
 // A month or a year of the loan, as shown in the table. The period starts at 1. The total is the credit plus the insurance.
-export type PeriodRow = { period: number; capital: number; interest: number; insurance: number; total: number; capitalAfter: number };
+export type PeriodRow = { period: number; capital: number; interest: number; insurance: number; totalRepaid: number; capitalAfter: number };
 
 const MONTHS_PER_YEAR = 12;
 
@@ -421,7 +421,7 @@ export const listMonths = (amortizationTable: AmortizationRow[], insurancePerMon
         capital: row.amortization,
         interest: row.interest,
         insurance: insurancePerMonth[index],
-        total: row.installment + insurancePerMonth[index],
+        totalRepaid: row.installment + insurancePerMonth[index],
         capitalAfter: row.capitalAfter,
     }));
 
@@ -432,14 +432,14 @@ export const groupByYear = (amortizationTable: AmortizationRow[], insurancePerMo
 
     for (let start = 0; start < months.length; start += MONTHS_PER_YEAR) {
         const yearMonths = months.slice(start, start + MONTHS_PER_YEAR);
-        const sum = (key: "capital" | "interest" | "insurance" | "total") => yearMonths.reduce((acc, month) => acc + month[key], 0);
+        const sum = (key: "capital" | "interest" | "insurance" | "totalRepaid") => yearMonths.reduce((acc, month) => acc + month[key], 0);
 
         years.push({
             period: start / MONTHS_PER_YEAR + 1,
             capital: sum("capital"),
             interest: sum("interest"),
             insurance: sum("insurance"),
-            total: sum("total"),
+            totalRepaid: sum("totalRepaid"),
             capitalAfter: yearMonths[yearMonths.length - 1].capitalAfter,
         });
     }

@@ -799,7 +799,7 @@ describe("loan periods", () => {
             expect(month.capital).toBeCloseTo(336.2, 2);
             expect(month.interest).toBeCloseTo(531.81, 2);
             expect(month.insurance).toBeCloseTo(41.99, 2);
-            expect(month.total).toBeCloseTo(910, 2);
+            expect(month.totalRepaid).toBeCloseTo(910, 2);
             expect(month.capitalAfter).toBeCloseTo(167604.92, 2);
         });
 
@@ -815,7 +815,7 @@ describe("loan periods", () => {
             expect(years[0].capital).toBeCloseTo(4105.43, 2);
             expect(years[0].interest).toBeCloseTo(6310.75, 2);
             expect(years[0].insurance).toBeCloseTo(503.82, 2);
-            expect(years[0].total).toBeCloseTo(10920, 2);
+            expect(years[0].totalRepaid).toBeCloseTo(10920, 2);
             expect(years[0].capitalAfter).toBeCloseTo(163835.7, 2);
         });
 
@@ -824,7 +824,7 @@ describe("loan periods", () => {
             expect(years[24].capital).toBeCloseTo(10204.91, 2);
             expect(years[24].interest).toBeCloseTo(211.27, 2);
             expect(years[24].insurance).toBeCloseTo(503.82, 2);
-            expect(years[24].total).toBeCloseTo(10920, 2);
+            expect(years[24].totalRepaid).toBeCloseTo(10920, 2);
             expect(years[24].capitalAfter).toBeCloseTo(0, 6);
         });
 
@@ -834,11 +834,11 @@ describe("loan periods", () => {
 
         it("adds up to the loan totals", () => {
             const totals = calculateLoanTotals({ ...simulation, applicationFee: 0, guaranteeFee: 0, isGuaranteeFinanced: false });
-            const sum = (key: "capital" | "interest" | "insurance" | "total") => years.reduce((acc, year) => acc + year[key], 0);
+            const sum = (key: "capital" | "interest" | "insurance" | "totalRepaid") => years.reduce((acc, year) => acc + year[key], 0);
 
             expect(sum("interest")).toBeCloseTo(totals.totalInterest, 6);
             expect(sum("insurance")).toBeCloseTo(totals.totalInsurance, 6);
-            expect(sum("total")).toBeCloseTo(totals.totalRepaid, 6);
+            expect(sum("totalRepaid")).toBeCloseTo(totals.totalRepaid, 6);
             expect(sum("capital")).toBeCloseTo(simulation.amortizationTable[0].capitalBefore, 6);
         });
     });
@@ -847,8 +847,8 @@ describe("loan periods", () => {
         const simulation = simulateBudgetLoan({ mode: "rate", annualRate: 0.3, basis: "remaining" });
         const years = groupByYear(simulation.amortizationTable, simulation.insurancePerMonth);
 
-        expect(years[0].total).toBeCloseTo(10914.39, 2);
-        expect(years[24].total).toBeCloseTo(10432.86, 2);
+        expect(years[0].totalRepaid).toBeCloseTo(10914.39, 2);
+        expect(years[24].totalRepaid).toBeCloseTo(10432.86, 2);
     });
 
     it("gives a single year for a loan of 1 year, with no capital left", () => {
@@ -859,7 +859,7 @@ describe("loan periods", () => {
         expect(Math.floor(years[0].capital)).toBe(10698);
         expect(Math.floor(years[0].interest)).toBe(221);
         expect(years[0].insurance).toBe(0);
-        expect(years[0].total).toBeCloseTo(10920, 2);
+        expect(years[0].totalRepaid).toBeCloseTo(10920, 2);
         expect(years[0].capitalAfter).toBeCloseTo(0, 6);
     });
 

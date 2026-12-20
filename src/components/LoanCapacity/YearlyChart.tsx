@@ -39,7 +39,7 @@ export default function YearlyChart({ chart }: YearlyChartProps) {
                         <div key={column.year} className={classes.column} style={{ height: `${column.height * 100}%` }}>
                             {/* A part of 0 € is not in the list: it would only add a separator. */}
                             {column.parts.map((part) => (
-                                <span key={part.key} className={`${classes.part} ${charts[part.key]}`} style={{ flexGrow: part.share }} />
+                                <span key={part.key} className={`${charts.segment} ${charts[part.key]}`} style={{ flexGrow: part.share }} />
                             ))}
                         </div>
                     ))}
@@ -51,11 +51,11 @@ export default function YearlyChart({ chart }: YearlyChartProps) {
                         </span>
                     ))}
                 </div>
-                <p className={classes.axisTitle} aria-hidden="true">
+                <p className={charts.note} aria-hidden="true">
                     Année du prêt
                 </p>
             </div>
-            <Text className={classes.note}>
+            <Text className={charts.note}>
                 Une année = 12 mensualités, à partir du début du prêt. Les montants de chaque année sont dans le tableau d’amortissement.
             </Text>
         </section>

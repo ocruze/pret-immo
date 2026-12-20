@@ -63,7 +63,7 @@ export default function AmortizationTable({ years, months, hasInsurance, opened,
                                             <Table.Td>{formatCurrency(row.capital)}</Table.Td>
                                             <Table.Td>{formatCurrency(row.interest)}</Table.Td>
                                             {hasInsurance && <Table.Td>{formatCurrency(row.insurance)}</Table.Td>}
-                                            <Table.Td>{formatCurrency(row.total)}</Table.Td>
+                                            <Table.Td>{formatCurrency(row.totalRepaid)}</Table.Td>
                                             <Table.Td>{formatCurrency(row.capitalAfter)}</Table.Td>
                                         </Table.Tr>
                                     ))}

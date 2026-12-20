@@ -71,8 +71,8 @@ describe("legend", () => {
 
     it("compares the shown texts, not the numbers: an insurance of 503,82 € and one of 503,6 € both show 504 €", () => {
         const years = [
-            { period: 1, capital: 100, interest: 50, insurance: 503.82, total: 653.82, capitalAfter: 100 },
-            { period: 2, capital: 150, interest: 50, insurance: 503.6, total: 703.6, capitalAfter: 0 },
+            { period: 1, capital: 100, interest: 50, insurance: 503.82, totalRepaid: 653.82, capitalAfter: 100 },
+            { period: 2, capital: 150, interest: 50, insurance: 503.6, totalRepaid: 703.6, capitalAfter: 0 },
         ];
 
         expect(buildYearlyChart(years, true).legend[2].values).toEqual([nbsp("504 € par an")]);

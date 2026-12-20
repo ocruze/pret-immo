@@ -43,21 +43,16 @@ const describeAmounts = (years: PeriodRow[], key: YearlyChartKey): string[] => {
 
 export const buildYearlyChart = (years: PeriodRow[], hasInsurance: boolean): YearlyChart => {
     const keys: YearlyChartKey[] = hasInsurance ? ["capital", "interest", "insurance"] : ["capital", "interest"];
-    const highestTotal = Math.max(...years.map((year) => year.total));
+    const highestTotal = Math.max(...years.map((year) => year.totalRepaid));
 
     return {
         sentence: describeCrossing(years),
         legend: keys.map((key) => ({ key, label: LABELS[key], values: describeAmounts(years, key) })),
-        columns: years.map((year) => {
-            const amounts = keys.map((key) => ({ key, amount: year[key] }));
-            const total = amounts.reduce((sum, { amount }) => sum + amount, 0);
-
-            return {
-                year: year.period,
-                axisLabel: year.period === 1 || year.period % AXIS_STEP === 0 ? String(year.period) : null,
-                height: year.total / highestTotal,
-                parts: amounts.filter(({ amount }) => amount > 0).map(({ key, amount }) => ({ key, share: amount / total })),
-            };
-        }),
+        columns: years.map((year) => ({
+            year: year.period,
+            axisLabel: year.period === 1 || year.period % AXIS_STEP === 0 ? String(year.period) : null,
+            height: year.totalRepaid / highestTotal,
+            parts: keys.filter((key) => year[key] > 0).map((key) => ({ key, share: year[key] / year.totalRepaid })),
+        })),
     };
 };
