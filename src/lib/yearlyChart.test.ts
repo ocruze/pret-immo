@@ -31,6 +31,10 @@ describe("sentence", () => {
         expect(chartFor(noInsurance, { years: 22 }).sentence).toBe("À partir de la 5e année, vous remboursez plus de capital que d’intérêts.");
     });
 
+    it("has a year for the sentence at 100 %, the highest rate of the form: the last one", () => {
+        expect(chartFor(noInsurance, { interestRate: 100 }).sentence).toBe("À partir de la 25e année, vous remboursez plus de capital que d’intérêts.");
+    });
+
     it("says from the first year over 15 years", () => {
         expect(chartFor(noInsurance, { years: 15 }).sentence).toBe("Dès la première année, vous remboursez plus de capital que d’intérêts.");
     });
