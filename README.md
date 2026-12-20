@@ -54,7 +54,7 @@ npm run test
 npm run test:run
 ```
 
-Les tests de bout en bout (Playwright, Chromium) ouvrent le site construit. Ils vérifient les montants affichés, l’état d’erreur, l’absence de défilement horizontal à 320 px et l'accessibilité (axe). Les tests sont dans `e2e/`.
+Les tests de bout en bout (Playwright, Chromium) ouvrent le site construit. Ils vérifient les montants affichés, la police chargée depuis le site, le focus au clavier, l’absence de défilement horizontal aux largeurs 320, 768 et 1280 px, et l'accessibilité (axe) dans les trois états du simulateur (résultat, saisie en erreur, aucune capacité) et sur la page des mentions légales. Les tests sont dans `e2e/`.
 
 Avant le premier lancement, installe le navigateur :
 
@@ -64,6 +64,14 @@ npm run test:e2e
 ```
 
 `npm run test:e2e` construit toujours le site avant les tests, sur un port dédié (4318). Après un échec, le rapport est dans `playwright-report/`.
+
+## Charte graphique
+
+Les couleurs, la police et les règles d’emploi sont dans [docs/design-system.md](docs/design-system.md).
+
+## Licence
+
+Le code est sous licence MIT (voir [LICENSE](LICENSE)). La police Archivo est sous licence OFL (voir `public/fonts/OFL.txt`).
 
 ## Déploiement
 

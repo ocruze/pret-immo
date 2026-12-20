@@ -4,18 +4,21 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>Mentions légales – Prêt immo</title>
+        <link rel="icon" type="image/svg+xml" href="favicon.svg" />
         <style>
+            @font-face {
+                font-family: "Archivo";
+                src: url("fonts/archivo.woff2") format("woff2");
+                font-weight: 400 700;
+                font-style: normal;
+                font-display: swap;
+            }
             body {
                 margin: 0;
                 padding: 1rem;
-                font-family:
-                    system-ui,
-                    -apple-system,
-                    "Segoe UI",
-                    Roboto,
-                    sans-serif;
+                font-family: Archivo, system-ui, sans-serif;
                 line-height: 1.6;
-                color: #1a1b1e;
+                color: #14201e;
                 background: #ffffff;
             }
             main {
@@ -24,13 +27,20 @@
             }
             h1 {
                 font-size: 1.75rem;
+                letter-spacing: -0.02em;
             }
             h2 {
                 font-size: 1.25rem;
                 margin-top: 2rem;
             }
             a {
-                color: #0b5cad;
+                color: #0f5a52;
+                font-weight: 600;
+                text-decoration: underline;
+            }
+            a:focus-visible {
+                outline: 3px solid #14201e;
+                outline-offset: 2px;
             }
         </style>
     </head>
@@ -40,8 +50,7 @@
 
             <h2>Éditeur</h2>
             <p>
-                Ce site est édité à titre non professionnel par un particulier, qui a choisi de rester anonyme (article 1-1 de la loi n° 2004-575 du 21 juin
-                2004).
+                Ce site est édité à titre non professionnel par un particulier, sous le pseudonyme ocruze (article 1-1 de la loi n° 2004-575 du 21 juin 2004).
             </p>
 
             <h2>Hébergeur</h2>
