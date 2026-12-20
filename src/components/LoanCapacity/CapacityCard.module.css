@@ -11,13 +11,13 @@
     padding: var(--mantine-spacing-md);
 }
 
-.card .label {
+.label {
     grid-column: 1 / -1;
     color: var(--pi-result-text-soft);
     font-size: var(--mantine-font-size-sm);
 }
 
-.card .amount {
+.amount {
     /* 40 px in a narrow card, 52 px in a wide one: a large amount stays inside the card. */
     font-size: clamp(2.5rem, 17cqi, 3.25rem);
     font-weight: 700;

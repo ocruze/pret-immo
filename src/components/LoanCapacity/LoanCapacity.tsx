@@ -44,6 +44,7 @@ import {
     type InsuranceMode,
 } from "../../lib/loan";
 import { formatCurrency, formatFlooredCurrency, formatRate, formatWholeCurrency, formatYears } from "../../lib/number";
+import { Assumptions } from "../Assumptions/Assumptions";
 import CapacityCard from "./CapacityCard";
 import FrenchNumberInput from "./FrenchNumberInput";
 
@@ -756,26 +757,6 @@ export default function LoanCapacity() {
                                     </Accordion.Panel>
                                 </Accordion.Item>
 
-                                <Accordion.Item value="assumptions">
-                                    <Accordion.Control>
-                                        <Text fw={600}>Hypothèses (pédagogiques)</Text>
-                                    </Accordion.Control>
-                                    <Accordion.Panel>
-                                        <Text size="sm" c="dimmed">
-                                            Budget mensuel : 35 % du revenu net avant impôt, moins les mensualités des crédits en cours (règle du Haut Conseil
-                                            de stabilité financière, HCSF, assurance comprise). Mensualités constantes, taux nominal annuel converti en taux
-                                            mensuel par division par 12, budget mensuel traité comme un plafond (mensualité crédit + assurance). L’application
-                                            retient le mois le plus élevé, le HCSF l’année la plus élevée. Le résultat est un peu plus prudent si l’assurance
-                                            porte sur le capital restant dû. TAEG estimé via un calcul d’IRR sur des flux mensuels, avec les frais de dossier et
-                                            de garantie modélisés comme payés au départ. Les frais de notaire de l’achat ne sont pas dans le TAEG. Le TAEG
-                                            compte toute l’assurance saisie, même la part que la banque n’exige pas. Il ne compte pas les frais de courtier, de
-                                            compte bancaire et d’évaluation du bien. La capacité d’emprunt et le montant net disponible sont affichés à l’euro
-                                            inférieur, pour ne jamais dépasser le budget mensuel. Les totaux sont arrondis à l’euro : un écart de 1 € entre deux
-                                            totaux est possible.
-                                        </Text>
-                                    </Accordion.Panel>
-                                </Accordion.Item>
-
                                 <Accordion.Item value="amortization">
                                     <Accordion.Control>
                                         <Text fw={600}>Tableau d’amortissement</Text>
@@ -819,6 +800,8 @@ export default function LoanCapacity() {
                         </Paper>
                     </Box>
                 )}
+
+                <Assumptions />
             </Flex>
         </Container>
     );

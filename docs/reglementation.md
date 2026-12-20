@@ -2,7 +2,7 @@
 
 Règles officielles que le simulateur applique. Les définitions des termes sont dans [glossaire.md](glossaire.md).
 
-Avant de modifier une règle de calcul, relis sa source. Si la source a changé, mets à jour cette page, les tests et la section « Hypothèses » de l'interface.
+Avant de modifier une règle de calcul, relis sa source. Si la source a changé, mets à jour cette page, les tests, la section « Hypothèses » de l'interface et la date « Règles vérifiées en … » du pied de page (`src/components/Footer/Footer.tsx`).
 
 Ce document n'est pas un avis juridique.
 
@@ -21,13 +21,22 @@ Choix du simulateur : il retient le mois le plus élevé, pas l'année. Il n'app
 
 ## TAEG
 
-| Règle                                                                                                                                                       | Référence                                     | Source lue                                  | Vérifié le |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------- | ---------- |
-| Le TAEG est un taux actuariel annuel, en intérêts composés. Un mois normalisé vaut 1/12 d'année.                                                            | Code de la consommation, R314-3 et son annexe | [codes.droit.org](https://codes.droit.org/) | 2026-12-19 |
-| Le TAEG comprend les frais nécessaires pour obtenir le crédit : dossier, assurance et garantie obligatoires, courtier, compte bancaire, évaluation du bien. | Code de la consommation, L314-1 et R314-4     | codes.droit.org                             | 2026-12-19 |
-| Le TAEG ne comprend pas les frais de l'achat : taxes de l'achat et frais de notaire.                                                                        | Code de la consommation, R314-5               | codes.droit.org                             | 2026-12-19 |
+| Règle                                                                                                                                                       | Référence                                     | Source lue                                                               | Vérifié le |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------ | ---------- |
+| Le TAEG est un taux actuariel annuel, en intérêts composés. Un mois normalisé vaut 1/12 d'année.                                                            | Code de la consommation, R314-3 et son annexe | [codes.droit.org](https://codes.droit.org/)                              | 2026-12-19 |
+| Le TAEG comprend les frais nécessaires pour obtenir le crédit : dossier, assurance et garantie obligatoires, courtier, compte bancaire, évaluation du bien. | Code de la consommation, L314-1 et R314-4     | codes.droit.org                                                          | 2026-12-19 |
+| Le TAEG ne comprend pas les frais de l'achat : taxes de l'achat et frais de notaire.                                                                        | Code de la consommation, R314-5               | codes.droit.org                                                          | 2026-12-19 |
+| Le TAEG d'un crédit immobilier compte les frais de dossier, de courtier, d'assurance, de garantie, d'évaluation du bien et de compte imposés.               | Service Public, fiche F2456                   | [F2456](https://www.service-public.gouv.fr/particuliers/vosdroits/F2456) | 2026-12-20 |
+
+La fiche F2456 porte un bandeau « en cours de mise à jour » depuis la réforme du crédit à la consommation du 20 novembre 2026. Relis-la après sa mise à jour.
 
 Choix du simulateur : il compte dans le TAEG toute l'assurance saisie, même la part que la banque n'exige pas. Il ne compte pas les frais de courtier, de compte bancaire et d'évaluation du bien.
+
+## Assurance emprunteur
+
+| Règle                                                                                         | Référence                   | Source lue                                                               | Vérifié le |
+| --------------------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------ | ---------- |
+| Le prêteur peut exiger une assurance emprunteur. L'emprunteur peut choisir un autre assureur. | Service Public, fiche F1671 | [F1671](https://www.service-public.gouv.fr/particuliers/vosdroits/F1671) | 2026-12-20 |
 
 ## Garantie
 
