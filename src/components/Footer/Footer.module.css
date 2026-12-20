@@ -39,13 +39,7 @@
 .link {
     display: inline-flex;
     align-items: center;
-    gap: var(--mantine-spacing-sm);
     min-height: 44px;
-}
-
-/* The icon keeps its size when the text is enlarged. */
-.link svg {
-    flex-shrink: 0;
 }
 
 .bottom {

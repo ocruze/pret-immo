@@ -1,6 +1,6 @@
 # Charte graphique
 
-Cette page décrit l'identité visuelle du simulateur. Les valeurs vivent dans `src/theme.ts` : c'est le seul fichier où une couleur est écrite. Les composants et les fichiers CSS utilisent des variables.
+Cette page décrit l'identité visuelle du simulateur. Les valeurs vivent dans `src/theme.tsx` : c'est le seul fichier où une couleur est écrite. Les composants et les fichiers CSS utilisent des variables.
 
 Exceptions : `public/mentions-legales.html` et `public/favicon.svg` sont des fichiers statiques. Ils recopient les couleurs du thème.
 
@@ -34,6 +34,10 @@ Exceptions : `public/mentions-legales.html` et `public/favicon.svg` sont des fic
 - Les barres des graphiques gardent leurs couleurs en mode couleurs forcées (`forced-color-adjust: none`) : les montants écrits portent l'information.
 - Le quadrillage est réservé au résultat : la carte de capacité.
 - Un lien dans un texte est souligné. La couleur seule ne le distingue pas.
+- Un lien vers un autre site s'ouvre dans un nouvel onglet. Utilise `ExternalLink` : une icône l'indique à l'écran, et « (nouvel onglet) » aux lecteurs d'écran.
+- Le curseur est une main sur les liens et les accordéons (`cursorType` du thème).
+- Les traits d'un accordéon et son fond au survol (`#dde8e5`) débordent du texte de 8 px de chaque côté. Le texte reste aligné avec la page.
+- Un champ qui refuse une valeur vide porte un astérisque. Une phrase l'explique avant le premier champ.
 - Les angles sont droits. Seuls les boutons radio restent ronds.
 - Le contour de focus fait 3 px : encre sur fond clair, blanc sur fond vert. Aucun parent ne le coupe.
 - Les montants utilisent des chiffres de même largeur (`tnum`).

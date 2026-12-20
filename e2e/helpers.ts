@@ -78,7 +78,9 @@ export const clippedElements = (target: Locator) =>
             if (element.closest(".mantine-VisuallyHidden-root") !== null) continue;
             if (element instanceof SVGElement && !(element instanceof SVGSVGElement)) continue;
             const area = element.getBoundingClientRect();
-            const overflowing = element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + 1;
+            // The lines of an accordion go 8 px beyond the block that holds it, on purpose.
+            const room = element.querySelector(".mantine-Accordion-item") === null ? 1 : 9;
+            const overflowing = element.scrollWidth > element.clientWidth + room || element.scrollHeight > element.clientHeight + 1;
             if (overflowing || area.left < -1 || area.right > window.innerWidth + 1) found.push(`${element.tagName}.${element.getAttribute("class")}`);
         }
         return found;

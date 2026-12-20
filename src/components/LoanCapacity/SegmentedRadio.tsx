@@ -18,8 +18,15 @@ export default function SegmentedRadio<Value extends string>({ legend, options, 
             <legend className={classes.legend}>{legend}</legend>
             <div className={classes.bar}>
                 {options.map((option) => (
-                    <label key={option.value} className={classes.option} data-checked={option.value === value || undefined}>
-                        <input type="radio" name={name} value={option.value} checked={option.value === value} onChange={() => onChange(option.value)} />
+                    <label key={option.value} htmlFor={`${name}-${option.value}`} className={classes.option} data-checked={option.value === value || undefined}>
+                        <input
+                            id={`${name}-${option.value}`}
+                            type="radio"
+                            name={name}
+                            value={option.value}
+                            checked={option.value === value}
+                            onChange={() => onChange(option.value)}
+                        />
                         {option.label}
                     </label>
                 ))}

@@ -170,6 +170,39 @@ test.describe("form", () => {
         await expect(field(page, "Prime d’assurance")).toHaveAccessibleDescription("€ par mois. Montant payé chaque mois.");
     });
 
+    test("the fields that refuse an empty value are marked as required, with an explanation before the first one", async ({ page }) => {
+        await openAllSections(page);
+
+        const explanation = formZone(page).getByText("Les champs marqués d’un * sont obligatoires.", { exact: true });
+        await expect(explanation).toBeVisible();
+        expect((await box(explanation)).y).toBeLessThan((await box(field(page, "Revenu mensuel"))).y);
+        for (const name of ["Revenu mensuel", "Taux d’intérêt", "Taux d’assurance"]) {
+            // oxlint-disable-next-line no-await-in-loop -- one assertion after the other keeps the failure readable
+            await expect(field(page, name)).toHaveAttribute("required");
+            // oxlint-disable-next-line no-await-in-loop -- idem
+            await expect(formZone(page).locator("label", { hasText: name })).toHaveText(/\*$/);
+        }
+        for (const name of ["Crédits en cours", "Frais de garantie", "Frais de dossier"]) {
+            // oxlint-disable-next-line no-await-in-loop -- idem
+            await expect(field(page, name)).not.toHaveAttribute("required");
+        }
+        await page.getByRole("radio", { name: "la prime mensuelle" }).check();
+        await expect(field(page, "Prime d’assurance")).not.toHaveAttribute("required");
+        await page.getByRole("radio", { name: "mon budget" }).check();
+        await expect(field(page, "Budget mensuel")).toHaveAttribute("required");
+    });
+
+    test("each radio button is linked to its label by an id", async ({ page }) => {
+        await openAllSections(page);
+
+        const radios = await page
+            .getByRole("radio")
+            .evaluateAll((inputs) => inputs.map((input) => ({ id: input.id, label: document.querySelector(`label[for="${input.id}"]`)?.textContent ?? "" })));
+        expect(radios).toHaveLength(11);
+        expect(new Set(radios.map((radio) => radio.id)).size).toBe(11);
+        for (const radio of radios) expect(radio.label).not.toBe("");
+    });
+
     test("the units sit inside the frame of the field, at the right", async ({ page }) => {
         const input = await box(field(page, "Crédits en cours"));
         const unit = await box(visibleUnit(page, "€ par mois"));
@@ -211,11 +244,11 @@ test.describe("form", () => {
     test("the links of “Assurance emprunteur” and “Garantie” are in their sections", async ({ page }) => {
         await openAllSections(page);
 
-        await expect(page.getByRole("link", { name: "En savoir plus sur l’assurance (Service Public)" })).toHaveAttribute(
+        await expect(page.getByRole("link", { name: "En savoir plus sur l’assurance (Service Public) (nouvel onglet)" })).toHaveAttribute(
             "href",
             "https://www.service-public.gouv.fr/particuliers/vosdroits/F1671"
         );
-        await expect(page.getByRole("link", { name: "En savoir plus sur les garanties (La finance pour tous)" })).toHaveAttribute(
+        await expect(page.getByRole("link", { name: "En savoir plus sur les garanties (La finance pour tous) (nouvel onglet)" })).toHaveAttribute(
             "href",
             /lafinancepourtous\.com/
         );

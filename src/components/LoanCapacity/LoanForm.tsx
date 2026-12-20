@@ -1,4 +1,4 @@
-import { Accordion, Anchor, Text } from "@mantine/core";
+import { Accordion, Text } from "@mantine/core";
 import type { UseFormReturnType } from "@mantine/form";
 import type { ReactNode } from "react";
 
@@ -7,6 +7,7 @@ import type { InputMode } from "../../lib/loan";
 import { formatYears } from "../../lib/number";
 import { GUARANTEES_URL, INSURANCE_URL } from "../../sources";
 import AccordionTitle from "../Accordion/AccordionTitle";
+import ExternalLink from "../ExternalLink/ExternalLink";
 import FrenchNumberInput from "./FrenchNumberInput";
 import { FIELD_IDS, FORM_SECTIONS, MAX_LOAN_DURATION_YEARS, MIN_LOAN_DURATION_YEARS, type LoanFormValues } from "./loanFormFields";
 import SegmentedRadio from "./SegmentedRadio";
@@ -56,6 +57,10 @@ export default function LoanForm({
 
     return (
         <form className={classes.form} onSubmit={form.onSubmit(() => {})}>
+            <Text size="sm" c="dimmed">
+                Les champs marqués d’un * sont obligatoires.
+            </Text>
+
             <SegmentedRadio
                 legend="Partir de"
                 options={[
@@ -72,6 +77,7 @@ export default function LoanForm({
                         <FrenchNumberInput
                             id={FIELD_IDS.monthlyIncome}
                             label={FIELD_LABELS.monthlyIncome}
+                            required
                             unit="€"
                             description="Net avant impôt."
                             {...form.getInputProps("monthlyIncome")}
@@ -90,6 +96,7 @@ export default function LoanForm({
                     <FrenchNumberInput
                         id={FIELD_IDS.monthlyBudget}
                         label={FIELD_LABELS.monthlyBudget}
+                        required
                         unit="€ par mois"
                         description="Assurance comprise."
                         decimalScale={2}
@@ -127,6 +134,7 @@ export default function LoanForm({
                 <FrenchNumberInput
                     id={FIELD_IDS.interestRate}
                     label={FIELD_LABELS.interestRate}
+                    required
                     unit="% par an"
                     description={
                         <>
@@ -177,6 +185,7 @@ export default function LoanForm({
                                 <FrenchNumberInput
                                     id={FIELD_IDS.insuranceRateAnnual}
                                     label={FIELD_LABELS.insuranceRateAnnual}
+                                    required
                                     unit="% par an"
                                     description="Exemple : 0,30 pour 0,30 % par an."
                                     step={0.05}
@@ -197,9 +206,7 @@ export default function LoanForm({
                                 </Text>
                             </>
                         )}
-                        <Anchor className={classes.link} href={INSURANCE_URL} target="_blank" rel="noreferrer" fw={600}>
-                            En savoir plus sur l’assurance (Service Public)
-                        </Anchor>
+                        <ExternalLink href={INSURANCE_URL}>En savoir plus sur l’assurance (Service Public)</ExternalLink>
                     </Section>
 
                     <Section
@@ -243,9 +250,7 @@ export default function LoanForm({
                                 />
                             </>
                         )}
-                        <Anchor className={classes.link} href={GUARANTEES_URL} target="_blank" rel="noreferrer" fw={600}>
-                            En savoir plus sur les garanties (La finance pour tous)
-                        </Anchor>
+                        <ExternalLink href={GUARANTEES_URL}>En savoir plus sur les garanties (La finance pour tous)</ExternalLink>
                     </Section>
 
                     <Section

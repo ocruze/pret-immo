@@ -1,5 +1,8 @@
-/* The look of every accordion of the page: lines between the items, no frame. */
+/* The look of every accordion of the page: lines between the items, no frame.
+   The lines and the hover background go 8 px beyond the text on each side: the text stays aligned with the page.
+   The 8 px do not grow with the text: the side margins of the page do not either, and the focus outline must stay on screen. */
 .item {
+    margin-inline: -8px;
     border-bottom: 1px solid var(--mantine-color-gray-3);
 
     &:first-of-type {
@@ -11,7 +14,12 @@
 .control {
     gap: var(--mantine-spacing-md);
     min-height: 3.25rem;
-    padding-inline: 0;
+    padding-inline: 8px;
+
+    /* Darker than the panel of the result, where the hover must be visible too. */
+    @mixin hover {
+        background-color: var(--mantine-color-gray-1);
+    }
 }
 
 .label {
@@ -21,7 +29,7 @@
 }
 
 .content {
-    padding: 0;
+    padding: 0 8px;
 }
 
 .title {

@@ -60,11 +60,3 @@
     gap: var(--mantine-spacing-md);
     padding: 4px 0 var(--mantine-spacing-lg);
 }
-
-/* A target of 44 px at least. */
-.link {
-    display: inline-flex;
-    align-items: center;
-    align-self: flex-start;
-    min-height: 44px;
-}

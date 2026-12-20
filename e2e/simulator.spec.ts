@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { doubleTextSize, field, horizontalOverflow, openCosts, openSection, results, section } from "./helpers";
+import { clippedElements, doubleTextSize, field, horizontalOverflow, openCosts, openSection, results, section } from "./helpers";
 
 const CURRENT_LOANS_FIELD = /^Crédits en cours$/;
 const MONTHLY_BUDGET_FIELD = /^Budget mensuel$/;
@@ -228,7 +228,96 @@ test.describe("visual identity", () => {
 
 const HCSF_URL = "https://www.economie.gouv.fr/hcsf/mesures/mesure-relative-loctroi-de-credits-immobiliers";
 
+test.describe("links", () => {
+    const EXTERNAL_LINKS = [
+        "En savoir plus sur l’assurance (Service Public)",
+        "En savoir plus sur les garanties (La finance pour tous)",
+        "Limite de 35 % et durée (HCSF)",
+        "Assurance emprunteur (Service Public)",
+        "TAEG (Service Public)",
+        "Code source (licence MIT)",
+    ];
+
+    test("the external links open a new tab, and say it with an icon and a text for screen readers", async ({ page }) => {
+        await openSection(page, "Assurance emprunteur");
+        await openSection(page, "Garantie");
+
+        for (const name of EXTERNAL_LINKS) {
+            const link = page.getByRole("link", { name: `${name} (nouvel onglet)`, exact: true });
+            // oxlint-disable-next-line no-await-in-loop -- one assertion after the other keeps the failure readable
+            await expect(link).toHaveAttribute("target", "_blank");
+            // oxlint-disable-next-line no-await-in-loop -- idem
+            await expect(link).toHaveAttribute("rel", /noreferrer/);
+            // oxlint-disable-next-line no-await-in-loop -- idem
+            await expect(link.locator("svg.tabler-icon-external-link")).toBeVisible();
+        }
+        await expect(page.locator("a[target=_blank]")).toHaveCount(EXTERNAL_LINKS.length);
+    });
+
+    for (const [width, size] of [
+        [768, "16px"],
+        [320, "32px"],
+    ] as const) {
+        test(`the icon of an external link follows the last word at ${width} px, with a text of ${size}`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 800 });
+            await page.addStyleTag({ content: `html { font-size: ${size}; }` });
+
+            const gaps = await page.locator("footer a[target=_blank]").evaluateAll((links) =>
+                links.map((link) => {
+                    const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
+                    let text: Node | null = null;
+                    while (walker.nextNode()) {
+                        if (walker.currentNode.parentElement!.closest(".mantine-VisuallyHidden-root") === null) text = walker.currentNode;
+                    }
+                    const range = document.createRange();
+                    range.selectNodeContents(text!);
+                    const lastLine = [...range.getClientRects()].at(-1)!;
+                    const icon = link.querySelector(".tabler-icon-external-link")!.getBoundingClientRect();
+                    return { gap: icon.left - lastLine.right, sameLine: icon.top < lastLine.bottom && icon.bottom > lastLine.top };
+                })
+            );
+            expect(gaps).toHaveLength(4);
+            for (const { gap, sameLine } of gaps) {
+                expect(sameLine).toBe(true);
+                expect(gap).toBeGreaterThanOrEqual(0);
+                expect(gap).toBeLessThanOrEqual(20);
+            }
+        });
+    }
+
+    test("the mouse pointer is a hand on every link and accordion", async ({ page }) => {
+        const cursors = await page
+            .locator("a, .mantine-Accordion-control")
+            .evaluateAll((elements) => elements.map((element) => getComputedStyle(element).cursor));
+        expect(new Set(cursors)).toEqual(new Set(["pointer"]));
+    });
+});
+
 test.describe("page structure", () => {
+    test("the title of the page says what the page does", async ({ page }) => {
+        await expect(page).toHaveTitle("Simulateur de capacité d’emprunt – Prêt immo");
+    });
+
+    test("the first Tab shows a link to the main content, and Enter puts the focus on it", async ({ page }) => {
+        const link = page.getByRole("link", { name: "Aller au contenu principal" });
+        await expect(link).not.toBeInViewport();
+
+        await page.keyboard.press("Tab");
+        await expect(link).toBeFocused();
+        await expect(link).toBeInViewport({ ratio: 1 });
+        await page.setViewportSize({ width: 320, height: 800 });
+        await doubleTextSize(page);
+        const area = (await link.boundingBox())!;
+        expect(area.x - 5).toBeGreaterThanOrEqual(0);
+        expect(area.x + area.width + 5).toBeLessThanOrEqual(320);
+
+        await page.keyboard.press("Enter");
+        await expect(page.getByRole("main")).toBeFocused();
+        await page.keyboard.press("Tab");
+        await expect(page.getByRole("radio", { name: "mon revenu" })).toBeFocused();
+        await expect(link).not.toBeInViewport();
+    });
+
     test("the page has one header, one main containing the calculator, and one footer", async ({ page }) => {
         await expect(header(page)).toHaveCount(1);
         await expect(footer(page)).toHaveCount(1);
@@ -294,12 +383,12 @@ test.describe("footer", () => {
 
     test("the footer links go to the sources, the legal notice, the assumptions and the repository", async ({ page }) => {
         const links: Record<string, string> = {
-            "Limite de 35 % et durée (HCSF)": HCSF_URL,
-            "Assurance emprunteur (Service Public)": "https://www.service-public.gouv.fr/particuliers/vosdroits/F1671",
-            "TAEG (Service Public)": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2456",
+            "Limite de 35 % et durée (HCSF) (nouvel onglet)": HCSF_URL,
+            "Assurance emprunteur (Service Public) (nouvel onglet)": "https://www.service-public.gouv.fr/particuliers/vosdroits/F1671",
+            "TAEG (Service Public) (nouvel onglet)": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2456",
             "Comment c’est calculé": "#hypotheses",
             "Mentions légales": "/pret-immo/mentions-legales.html",
-            "Code source (licence MIT)": "https://github.com/ocruze/pret-immo",
+            "Code source (licence MIT) (nouvel onglet)": "https://github.com/ocruze/pret-immo",
         };
         await expect(footer(page).getByRole("link")).toHaveCount(Object.keys(links).length);
 
@@ -376,19 +465,6 @@ test.describe("assumptions panel", () => {
 
 test.describe("text at 200 %", () => {
     // Text at 200 % means a root font size of 32 px. No text may overflow its box or leave the screen.
-    const clippedElements = (container: Locator) =>
-        container.evaluate((root) => {
-            const problems: string[] = [];
-            for (const element of [root, ...root.querySelectorAll("*")]) {
-                if (element instanceof SVGElement && !(element instanceof SVGSVGElement)) continue;
-                const box = element.getBoundingClientRect();
-                const overflowing = element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + 1;
-                const outside = box.left < -1 || box.right > window.innerWidth + 1;
-                if (overflowing || outside) problems.push(`${element.tagName}.${element.getAttribute("class")}`);
-            }
-            return problems;
-        });
-
     test("the header and the footer show all their text without overflow at 1280 px", async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 800 });
         await doubleTextSize(page);

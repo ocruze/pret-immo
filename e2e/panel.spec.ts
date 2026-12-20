@@ -568,6 +568,72 @@ test.describe("style of the mockup", () => {
     });
 });
 
+test.describe("accordions", () => {
+    const HOVER_COLOR = "rgb(221, 232, 229)";
+
+    for (const width of [320, 1280]) {
+        test(`at ${width} px, the hover background and the lines go 8 px beyond the text on each side`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 800 });
+            const title = await box(page.getByRole("heading", { level: 2, name: "Pour affiner" }));
+
+            for (const button of [section(page, "Garantie"), costsButton(page), tableButton(page)]) {
+                // oxlint-disable-next-line no-await-in-loop -- one button after the other
+                await button.hover();
+                // oxlint-disable-next-line no-await-in-loop -- idem
+                await expect(button).toHaveCSS("background-color", HOVER_COLOR);
+                // oxlint-disable-next-line no-await-in-loop -- idem
+                await expect(button).toHaveCSS("padding-left", "8px");
+            }
+            const button = await box(section(page, "Garantie"));
+            const item = await box(page.locator(".mantine-Accordion-item").filter({ has: section(page, "Garantie") }));
+            expect(button.x).toBeCloseTo(title.x - 8, 0);
+            expect(button.x + button.width).toBeCloseTo(title.x + title.width + 8, 0);
+            expect([item.x, item.width]).toEqual([button.x, button.width]);
+        });
+    }
+
+    test("the focus outline of every accordion stays on screen at 320 px, with a text size of 200 %", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 800 });
+        await doubleTextSize(page);
+
+        for (const button of [section(page, "Garantie"), costsButton(page), tableButton(page)]) {
+            // oxlint-disable-next-line no-await-in-loop -- one button after the other
+            const area = await box(button);
+            // The outline is 3 px wide, 2 px away from the button.
+            expect(area.x - 5).toBeGreaterThanOrEqual(0);
+            expect(area.x + area.width + 5).toBeLessThanOrEqual(320);
+        }
+    });
+
+    test("the content of an open section stays aligned with the rest of the form", async ({ page }) => {
+        await openSection(page, "Frais de dossier");
+
+        const [inside, outside] = await Promise.all([box(field(page, "Frais de dossier")), box(field(page, "Revenu mensuel"))]);
+        expect(inside.x).toBeCloseTo(outside.x, 0);
+    });
+
+    test("the chevrons are hidden from screen readers", async ({ page }) => {
+        const chevrons = page.locator(".mantine-Accordion-chevron svg");
+        await expect(chevrons).toHaveCount(6);
+        expect(await chevrons.evaluateAll((icons) => icons.map((icon) => icon.getAttribute("aria-hidden")))).toEqual(Array(6).fill("true"));
+    });
+});
+
+test.describe("amortization table", () => {
+    test("has a name, column headers and the month as the header of each row", async ({ page }) => {
+        await tableButton(page).click();
+
+        const table = page.getByRole("table", { name: "Tableau d’amortissement" });
+        await expect(table.getByRole("columnheader")).toHaveCount(8);
+        await expect(table.locator("thead th[scope=col]")).toHaveCount(8);
+        await expect(table.getByRole("rowheader")).toHaveCount(300);
+        await expect(table.locator("tbody th[scope=row]").first()).toHaveText("1");
+        await expect(table.locator("tbody th").first()).toHaveCSS("text-align", "right");
+        await expect(table.locator("tbody td").first()).toHaveCSS("text-align", "right");
+        await expect(table.locator("[align]")).toHaveCount(0);
+    });
+});
+
 test.describe("page quality of the panel", () => {
     const states: Record<string, (page: Page) => Promise<void>> = {
         "the full example, with the costs open": async (page) => {
