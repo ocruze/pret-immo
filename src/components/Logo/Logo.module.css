@@ -1,5 +1,5 @@
 .light {
-    --logo-house: var(--pi-link);
+    --logo-house: var(--mantine-primary-color-filled);
     --logo-door: var(--mantine-color-white);
     --logo-dimension: var(--pi-dimension-on-light);
 }

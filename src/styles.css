@@ -14,13 +14,18 @@ body {
 /* Focus outline of 3 px. Mantine removes the outline of a focused field: `:root` raises the specificity above it. */
 :root :focus-visible,
 :root .mantine-Input-input:focus {
-    outline: 3px solid var(--pi-focus);
+    outline: 3px solid var(--mantine-color-black);
     outline-offset: 2px;
+}
+
+/* A scrolling table cuts what is outside: its outline is inside. */
+:root .mantine-ScrollArea-viewport:focus-visible {
+    outline-offset: -3px;
 }
 
 /* The same outline in white on a green background. */
 :root [data-surface="result"] :focus-visible {
-    outline-color: var(--pi-focus-on-result);
+    outline-color: var(--mantine-color-white);
 }
 
 /* Help and error text: 14 px at least. Mantine subtracts 2 px from the size of the field. */
@@ -29,9 +34,13 @@ body {
     font-size: var(--mantine-font-size-sm);
 }
 
-/* The focus outline reaches 5 px around the field: the help text above stays readable. */
+/* The focus outline reaches 5 px around the field: the text above and below stays readable. */
 .mantine-Input-wrapper:not(:first-child) {
     margin-top: 6px;
+}
+
+.mantine-Input-wrapper:not(:last-child) {
+    margin-bottom: 6px;
 }
 
 /* A calculated budget is shown in a disabled field: it must stay readable. */

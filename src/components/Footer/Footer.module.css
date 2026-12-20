@@ -2,10 +2,10 @@
     background-color: var(--pi-result);
     color: var(--pi-result-text-soft);
     margin-top: var(--mantine-spacing-xl);
-    padding: var(--pi-space-2xl) var(--mantine-spacing-lg) var(--mantine-spacing-lg);
+    padding: var(--mantine-spacing-2xl) var(--mantine-spacing-lg) var(--mantine-spacing-lg);
 
     @media (min-width: $mantine-breakpoint-sm) {
-        padding-inline: var(--pi-space-2xl);
+        padding-inline: var(--mantine-spacing-2xl);
     }
 }
 
@@ -42,6 +42,11 @@
     align-items: center;
     gap: var(--mantine-spacing-sm);
     min-height: 44px;
+}
+
+/* The icon keeps its size when the text is enlarged. */
+.link svg {
+    flex-shrink: 0;
 }
 
 .bottom {

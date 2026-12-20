@@ -11,18 +11,31 @@ export function Assumptions() {
     const button = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
-        const open = (event: MouseEvent) => {
+        const reveal = () => {
+            setOpened(true);
+            button.current?.focus({ preventScroll: true });
+            // The top of the panel goes to the top of the screen, so that the text is visible.
+            button.current?.scrollIntoView();
+        };
+        const revealFromAddress = () => {
+            if (window.location.hash === ASSUMPTIONS_HASH) reveal();
+        };
+        const revealFromLink = (event: MouseEvent) => {
             const link = event.target instanceof Element ? event.target.closest("a") : null;
             if (link === null || link.getAttribute("href") !== ASSUMPTIONS_HASH) return;
             if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             // The browser would move the focus to the target, which is not the button.
             event.preventDefault();
-            setOpened(true);
-            button.current?.focus();
+            if (window.location.hash !== ASSUMPTIONS_HASH) window.history.pushState(null, "", ASSUMPTIONS_HASH);
+            reveal();
         };
-        document.addEventListener("click", open);
+
+        revealFromAddress();
+        window.addEventListener("hashchange", revealFromAddress);
+        document.addEventListener("click", revealFromLink);
         return () => {
-            document.removeEventListener("click", open);
+            window.removeEventListener("hashchange", revealFromAddress);
+            document.removeEventListener("click", revealFromLink);
         };
     }, []);
 
@@ -31,7 +44,9 @@ export function Assumptions() {
             <Accordion variant="contained" order={2} value={opened ? OPEN_VALUE : null} onChange={(value) => setOpened(value === OPEN_VALUE)}>
                 <Accordion.Item value={OPEN_VALUE}>
                     <Accordion.Control ref={button}>
-                        <Text fw={600}>Hypothèses (pédagogiques)</Text>
+                        <Text fw={600} style={{ overflowWrap: "anywhere" }}>
+                            Hypothèses (pédagogiques)
+                        </Text>
                     </Accordion.Control>
                     <Accordion.Panel>
                         <Text size="sm" c="dimmed">

@@ -14,7 +14,7 @@ Exceptions : `public/mentions-legales.html` et `public/favicon.svg` sont des fic
 | Résultat                                 | `#0a433d`                       | Carte de capacité, pied de page                      |
 | Cote                                     | `#ffdf5e`                       | Ligne de cote sous le montant, détails sur fond vert |
 | Cote du logo clair                       | `#b77900`                       | Ligne de cote du logo sur fond clair                 |
-| Fond doux                                | `#dde8e5`                       | Zones désactivées, survol                            |
+| Fond doux                                | `#dde8e5`                       | Champs désactivés                                    |
 | Bordure de champ et de bouton radio      | `#74837f`                       | Champs, boutons radio (`gray-4`)                     |
 | Séparateurs et cadres                    | `#cfdad7`                       | Cadres, séparateurs, tableaux, accordéons (`gray-3`) |
 | Erreur                                   | `#a8201a`                       | Erreurs de champ, alerte de saisie (`red-6`)         |
@@ -37,51 +37,21 @@ Exceptions : `public/mentions-legales.html` et `public/favicon.svg` sont des fic
 
 ## Contrastes
 
-Les rapports sont calculés selon WCAG 2.1. Le seuil est 4,5 pour le texte et 3 pour les composants.
+Le seuil est 4,5 pour un texte et 3 pour un composant. Playwright contrôle les textes avec axe, dans les trois états de la page : résultat, saisie en erreur, aucune capacité.
 
-| Texte, sur son fond                     | Rapport |
-| --------------------------------------- | ------- |
-| Encre sur blanc                         | 16,7    |
-| Texte secondaire sur blanc              | 7,2     |
-| Texte secondaire sur fond doux          | 5,8     |
-| Action sur blanc                        | 8,1     |
-| Blanc sur résultat                      | 11,2    |
-| Texte doux sur résultat                 | 8,1     |
-| Texte doux sur quadrillage              | 5,6     |
-| Cote sur résultat                       | 8,5     |
-| Cote ocre du logo sur blanc (composant) | 3,7     |
-| Erreur sur fond d'erreur                | 6,5     |
-| Attention sur fond d'attention          | 6,8     |
-| Bordure de champ sur blanc (composant)  | 4,0     |
+Axe ne contrôle ni les composants, ni un texte sur le quadrillage. Si tu changes une de ces couleurs, recalcule son rapport :
 
-Playwright contrôle toute la page avec axe, dans trois états : résultat, saisie en erreur, aucune capacité.
+| Couleur                       | Rapport |
+| ----------------------------- | ------- |
+| Bordure de champ sur blanc    | 4,0     |
+| Cote ocre du logo sur blanc   | 3,7     |
+| Cote jaune sur quadrillage    | 5,9     |
+| Texte doux sur quadrillage    | 5,6     |
+| Montant blanc sur quadrillage | 7,8     |
 
 ## Logo
 
-Le logo est une maison et une ligne de cote dessous : la maison et la porte sont pleines, la cote est un trait de 2 px, dans une grille de 32 sur 32. Le composant `src/components/Logo/Logo.tsx` le dessine. Ses couleurs viennent de variables du thème.
-
-| Version     | Maison           | Porte              | Cote           | Où                     |
-| ----------- | ---------------- | ------------------ | -------------- | ---------------------- |
-| Clair       | action `#0f5a52` | blanc              | ocre `#b77900` | En-tête, icône du site |
-| Sur le vert | blanc            | résultat `#0a433d` | cote `#ffdf5e` | Pied de page           |
-
-L'icône du site, `public/favicon.svg`, est la version claire. C'est un fichier statique : il recopie les couleurs du thème. Le logo est décoratif (`aria-hidden`) : le nom « Prêt immo » le suit dans le lien.
-
-## En-tête
-
-Fond blanc, séparateur `#cfdad7` dessous. La hauteur a un minimum, pas de valeur fixe : un texte agrandi rend l'en-tête plus haut. Marges de 48 px (20 px sur téléphone).
-
-À gauche, le logo et « Prêt immo » : le lien ramène en haut de la page. À droite, le lien « Comment c’est calculé » (« Le calcul » sous 768 px). Les deux libellés sont dans le HTML, un seul est affiché : le nom accessible est le texte visible.
-
-## Pied de page
-
-Fond vert résultat, sans quadrillage. Le contour de focus y est blanc. Trois blocs, avec un titre de niveau 2 : une colonne sous 768 px, trois colonnes dès 768 px.
-
-- « Un simulateur pour comprendre » : le résultat est une estimation, les saisies restent dans le navigateur.
-- « Les règles utilisées » : HCSF, assurance emprunteur (F1671), TAEG (F2456). Les sources sont dans [reglementation.md](reglementation.md).
-- « Le site » : « Comment c’est calculé », mentions légales, code source avec une icône Git.
-
-Les titres de bloc sont blancs, 17 px. Le texte est `#c9e0db`. Les liens sont blancs, en graisse 600, soulignés, avec une zone de 44 px de haut au moins. Sous un séparateur discret, la ligne du bas montre le logo vert et la date de vérification des règles. Elle change avec `docs/reglementation.md`.
+Une maison et une ligne de cote dessous (`src/components/Logo/Logo.tsx`). Sur fond clair : maison verte, cote ocre. Sur fond vert : maison blanche, cote jaune. L'icône `public/favicon.svg` est la version claire.
 
 ## Police
 

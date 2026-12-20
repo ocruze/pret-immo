@@ -2,13 +2,11 @@ import { Anchor } from "@mantine/core";
 import { IconBrandGit } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 
+import { APR_URL, HCSF_URL, INSURANCE_URL } from "../../sources";
 import { Logo } from "../Logo/Logo";
 
 import classes from "./Footer.module.css";
 
-const HCSF_URL = "https://www.economie.gouv.fr/hcsf/mesures/mesure-relative-loctroi-de-credits-immobiliers";
-const INSURANCE_URL = "https://www.service-public.gouv.fr/particuliers/vosdroits/F1671";
-const APR_URL = "https://www.service-public.gouv.fr/particuliers/vosdroits/F2456";
 const SOURCE_CODE_URL = "https://github.com/ocruze/pret-immo";
 
 function FooterLink({ href, children }: { href: string; children: ReactNode }) {

@@ -44,6 +44,7 @@ import {
     type InsuranceMode,
 } from "../../lib/loan";
 import { formatCurrency, formatFlooredCurrency, formatRate, formatWholeCurrency, formatYears } from "../../lib/number";
+import { APR_URL, INSURANCE_URL } from "../../sources";
 import { Assumptions } from "../Assumptions/Assumptions";
 import CapacityCard from "./CapacityCard";
 import FrenchNumberInput from "./FrenchNumberInput";
@@ -308,7 +309,7 @@ export default function LoanCapacity() {
                                             plutôt constante ; base « capital restant dû » = prime décroissante.
                                         </Text>
                                         <Text size="sm" mt={4}>
-                                            <Anchor href="https://www.service-public.gouv.fr/particuliers/vosdroits/F1671" target="_blank" rel="noreferrer">
+                                            <Anchor href={INSURANCE_URL} target="_blank" rel="noreferrer">
                                                 En savoir plus sur l’assurance emprunteur (service-public.gouv.fr)
                                             </Anchor>
                                         </Text>
@@ -473,7 +474,7 @@ export default function LoanCapacity() {
                                         <>
                                             <Text component="span" style={{ display: "block" }} size="sm" c="dimmed">
                                                 Taux nominal annuel du prêt (hors assurance). Le TAEG inclut aussi l’assurance et les frais.{" "}
-                                                <Anchor href="https://www.service-public.gouv.fr/particuliers/vosdroits/F2456" target="_blank" rel="noreferrer">
+                                                <Anchor href={APR_URL} target="_blank" rel="noreferrer">
                                                     En savoir plus
                                                 </Anchor>
                                             </Text>

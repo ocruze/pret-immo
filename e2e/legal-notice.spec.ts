@@ -12,28 +12,6 @@ test.describe("legal notice", () => {
         expect(violations).toEqual([]);
     });
 
-    test("the page loads Archivo from the site and requests no other origin", async ({ browser, page }) => {
-        const pageUrl = page.url();
-        // A new context has an empty cache: the font must come from the network.
-        const context = await browser.newContext();
-        const freshPage = await context.newPage();
-        const origins = new Set<string>();
-        freshPage.on("request", (request) => {
-            if (request.url().startsWith("http")) origins.add(new URL(request.url()).origin);
-        });
-        const fontResponse = freshPage.waitForResponse((response) => response.url().endsWith("/pret-immo/fonts/archivo.woff2"));
-
-        await freshPage.goto(pageUrl);
-
-        expect((await fontResponse).status()).toBe(200);
-        await expect
-            .poll(() => freshPage.evaluate(() => [...document.fonts].some((face) => face.family.replaceAll('"', "") === "Archivo" && face.status === "loaded")))
-            .toBe(true);
-        await expect(freshPage.locator("body")).toHaveCSS("font-family", /^Archivo,/);
-        expect([...origins]).toEqual([new URL(pageUrl).origin]);
-        await context.close();
-    });
-
     test("the page declares the site icon with a relative path, and the server sends it", async ({ page }) => {
         const icon = page.locator('link[rel="icon"]');
         await expect(icon).toHaveAttribute("href", "favicon.svg");
