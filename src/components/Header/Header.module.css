@@ -14,6 +14,10 @@
     padding: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
 
     @media (min-width: $mantine-breakpoint-sm) {
+        padding-inline: 2.5rem;
+    }
+
+    @media (min-width: $mantine-breakpoint-lg) {
         padding-inline: var(--mantine-spacing-2xl);
     }
 }
@@ -34,4 +38,53 @@
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+}
+
+/* The objectives: tabs on a second line of a narrow screen, links of the full height of the header from 768 px. */
+.objectives {
+    display: flex;
+    order: 3;
+    flex: 1 1 100%;
+    margin: 0 calc(-1 * var(--mantine-spacing-lg)) calc(-1 * var(--mantine-spacing-xs));
+    border-top: 1px solid var(--mantine-color-gray-3);
+
+    @media (min-width: $mantine-breakpoint-sm) {
+        order: 0;
+        flex: none;
+        align-self: stretch;
+        margin: calc(-1 * var(--mantine-spacing-xs)) 0;
+        border-top: 0;
+    }
+}
+
+/* The mark of the current page is a 4 px line, under the text. The top line has the same height, so the text stays centered. */
+.objective {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 48px;
+    padding: 0 4px;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    color: var(--mantine-color-text);
+    font-weight: 600;
+    text-decoration: none;
+
+    &[aria-current="page"] {
+        border-bottom-color: var(--mantine-primary-color-filled);
+        color: var(--mantine-primary-color-filled);
+        font-weight: 700;
+    }
+
+    @media (min-width: $mantine-breakpoint-sm) {
+        flex: none;
+        min-height: 64px;
+        padding-inline: 12px;
+    }
+
+    @media (min-width: $mantine-breakpoint-lg) {
+        padding-inline: 18px;
+    }
 }

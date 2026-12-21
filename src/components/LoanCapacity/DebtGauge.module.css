@@ -1,0 +1,61 @@
+/* The plot holds the label of the limit, the track and the mark of the limit, which crosses them. */
+.plot {
+    position: relative;
+    padding-bottom: 6px;
+}
+
+.track {
+    display: flex;
+    gap: 2px;
+    height: 28px;
+    background-color: var(--mantine-color-white);
+    /* The frame is drawn inside the track, over the parts: the widths of the parts are fractions of the whole track. */
+    outline: 1px solid var(--mantine-color-gray-4);
+    outline-offset: -1px;
+}
+
+.part {
+    flex: none;
+    background-color: var(--part-color);
+    forced-color-adjust: none;
+}
+
+/* The mark crosses the label row and the track, and goes 6 px beyond the track. Its halo keeps it visible over a part. */
+.limitMark {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--limit) * 100% - 1px);
+    width: 2px;
+    background-color: var(--mantine-color-text);
+    box-shadow: 0 0 0 1px var(--mantine-color-gray-0);
+}
+
+/* The label takes the room between the mark and the edge, and goes to the next line when this room is too narrow. */
+.limitLabel {
+    display: block;
+    box-sizing: border-box;
+    padding-bottom: 6px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 22px;
+
+    &[data-side="before"] {
+        width: calc(var(--limit) * 100% - 8px);
+        text-align: right;
+    }
+
+    &[data-side="after"] {
+        width: calc((1 - var(--limit)) * 100% - 8px);
+        margin-left: calc(var(--limit) * 100% + 8px);
+    }
+}
+
+.scale {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--mantine-spacing-md);
+    padding-top: 8px;
+    color: var(--mantine-color-dimmed);
+    font-size: var(--mantine-font-size-sm);
+}

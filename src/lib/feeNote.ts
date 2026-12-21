@@ -1,7 +1,11 @@
 import { doFeesReachPrincipal } from "./loan";
 
 // The sentence under the chart: where the fees are, or why the effective rates are missing. Null without fees.
-export const describeFees = (params: { applicationFee: number; guaranteeFee: number; isGuaranteeFinanced: boolean; principal: number }): string | null => {
+// The principal name is the words of the screen for that amount: “la capacité d’emprunt” or “le capital à emprunter”.
+export const describeFees = (
+    params: { applicationFee: number; guaranteeFee: number; isGuaranteeFinanced: boolean; principal: number },
+    principalName: string
+): string | null => {
     const { applicationFee, guaranteeFee, isGuaranteeFinanced, principal } = params;
     const hasApplicationFee = applicationFee > 0;
     const hasGuaranteeFee = guaranteeFee > 0;
@@ -9,7 +13,7 @@ export const describeFees = (params: { applicationFee: number; guaranteeFee: num
 
     // The rates ignore how the guarantee is paid: the sum of the fees counts.
     if (doFeesReachPrincipal(principal, applicationFee + guaranteeFee)) {
-        return "Les frais atteignent ou dépassent la capacité d’emprunt : le TAEG et le taux effectif hors assurance ne sont pas calculables.";
+        return `Les frais atteignent ou dépassent ${principalName} : le TAEG et le taux effectif hors assurance ne sont pas calculables.`;
     }
 
     const financedGuarantee = "Les frais de garantie, payés avec le prêt, sont dans le capital.";

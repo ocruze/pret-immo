@@ -45,3 +45,21 @@
 .note {
     grid-column: 1 / -1;
 }
+
+/* Above the limit, the verdict has the yellow of the dimension line. Under it, it is white. */
+.verdict {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: var(--mantine-spacing-sm);
+    font-size: var(--mantine-font-size-lg);
+    font-weight: 700;
+
+    &[data-over-limit] {
+        color: var(--pi-dimension);
+    }
+
+    svg {
+        flex: none;
+        margin-top: 2px;
+    }
+}

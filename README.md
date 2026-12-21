@@ -7,16 +7,17 @@ Le projet est **à but éducatif** : les résultats dépendent d’hypothèses s
 ## Fonctionnalités
 
 - Capacité d’emprunt à partir d’un **revenu** et des crédits en cours, ou d’un **budget mensuel** (mensualité de crédit + assurance)
+- Taux d’endettement d’un **montant précis** (objectif « Un montant précis », adresse `?objectif=montant`) : taux, verdict sous ou au-dessus de la limite de 35 %, marge ou dépassement, jauge, capacité d’emprunt et revenu nécessaire pour revenir à 35 %, taux selon la durée
 - Assurance emprunteur :
     - soit **prime mensuelle fixe** (€/mois)
     - soit **taux annuel** (%/an) appliqué au capital (capital initial ou capital restant dû)
 - Frais de dossier et garantie (caution ou hypothèque) : impact sur une estimation de TAEG, qui nomme les éléments non saisis
-- Panneau de résultat, qui reste à l’écran en cas d’erreur : capacité, origine du montant (« D’où vient ce montant »), frais et coûts
+- Panneau de résultat, qui reste à l’écran en cas d’erreur : capacité ou taux d’endettement, origine du résultat (« D’où vient ce montant », « D’où vient ce taux »), frais et coûts
 - Graphique de ce que vous rembourserez : capital, intérêts et assurance, avec un montant pour chaque part
 - Graphique « Votre prêt, année par année » : capital remboursé, intérêts et assurance de chaque année
 - Capacité selon la durée : 15, 20 et 25 ans, plus la durée choisie
 - Tableau d’amortissement, par année ou mois par mois : capital remboursé, intérêts, assurance, total remboursé et capital restant dû
-- Section « Comment c’est calculé » : dix points qui expliquent chaque règle et chaque arrondi
+- Section « Comment c’est calculé » : onze points qui expliquent chaque règle et chaque arrondi
 
 ## Hypothèses
 
@@ -26,7 +27,11 @@ Ces hypothèses sont aussi dans la section « Comment c’est calculé » du sit
 - Conversion du taux annuel nominal en taux mensuel par division par 12
 - Revenu : net avant impôt, sans les revenus exceptionnels. La banque ne retient qu’une partie des loyers
 - Crédits en cours : toutes les mensualités, assurance comprise. Un prêt relais ne compte pas s’il finance au plus 80 % de la valeur nette du bien vendu
-- Taux d’endettement : 35 % du revenu net avant impôt, crédits en cours et assurance compris (si saisie par revenu)
+- Limite d’endettement : 35 % du revenu net avant impôt, crédits en cours et assurance compris (si saisie par revenu)
+- Taux d’endettement d’un capital : (mensualité de crédit + assurance du mois le plus élevé + crédits en cours) ÷ revenu. Le taux dépasse la limite si le total dépasse 35 % du revenu de plus d’un demi-centime
+- Le revenu nécessaire est le total des crédits par mois ÷ 0,35. Il est affiché à l’euro supérieur, après avoir enlevé le résidu de calcul flottant
+- Le taux d’endettement est affiché au dixième le plus proche, sans contredire le verdict : au-dessus de la limite il vaut au moins 35,1 %, sous la limite au plus 35,0 %
+- Le simulateur n’applique pas la dérogation du HCSF : il la signale seulement. Une banque peut l’accorder pour une part réduite de ses prêts
 - Le budget mensuel est un plafond : il couvre la mensualité de crédit et l’assurance
 - Le mois le plus élevé sert de limite, alors que le HCSF retient l’année la plus élevée
 - Garantie : une caution passe par un organisme, une hypothèque porte sur le bien et a des frais d’inscription. L’hypothèque légale spéciale du prêteur de deniers remplace le privilège de prêteur de deniers (PPD) depuis le 1er janvier 2022

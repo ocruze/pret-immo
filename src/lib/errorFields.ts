@@ -1,6 +1,7 @@
 import type { InsuranceMode } from "./loan";
 
 export type ErrorFieldName =
+    | "principal"
     | "monthlyIncome"
     | "currentLoanInstallments"
     | "monthlyBudget"
@@ -14,6 +15,7 @@ export type ErrorField = { name: ErrorFieldName; label: string };
 
 // The labels of the fields, for the form and for the list of errors.
 export const FIELD_LABELS: Record<ErrorFieldName, string> = {
+    principal: "Capital à emprunter",
     monthlyIncome: "Revenu mensuel",
     currentLoanInstallments: "Crédits en cours",
     monthlyBudget: "Budget mensuel",
@@ -26,6 +28,7 @@ export const FIELD_LABELS: Record<ErrorFieldName, string> = {
 
 // The errors as the form validation gives them. The insurance has one error for its premium and its rate: only one of them is visible.
 export type FieldErrors = {
+    principal?: string;
     monthlyIncome?: string;
     currentLoanInstallments?: string;
     monthlyBudget?: string;
@@ -38,6 +41,7 @@ export type FieldErrors = {
 // The fields in error, in screen order, with the label that the form shows.
 export const listErrorFields = (errors: FieldErrors, insuranceMode: InsuranceMode): ErrorField[] => {
     const inScreenOrder: [string | undefined, ErrorFieldName][] = [
+        [errors.principal, "principal"],
         [errors.monthlyIncome, "monthlyIncome"],
         [errors.currentLoanInstallments, "currentLoanInstallments"],
         [errors.monthlyBudget, "monthlyBudget"],

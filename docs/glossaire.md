@@ -14,9 +14,21 @@ _À éviter_ : mensualité maximale
 Somme payée chaque mois pour rembourser le capital et les intérêts, sans l'assurance.
 _À éviter_ : mensualité seule, échéance
 
-**Taux d'endettement** (`DEBT_TO_INCOME_RATIO`) :
-Part du revenu net avant impôt que l'emprunteur consacre à tous ses crédits : budget mensuel et crédits en cours.
+**Taux d'endettement** (`debtRatio`) :
+Part du revenu net avant impôt que l'emprunteur consacre à tous ses crédits, pour un capital donné : total des crédits par mois divisé par le revenu. C'est une valeur calculée, pas un plafond.
 _À éviter_ : taux d'effort, sauf pour citer le HCSF
+
+**Limite d'endettement** (`DEBT_TO_INCOME_LIMIT`) :
+Plafond du HCSF : 35 % du revenu net avant impôt. La marge est l'écart sous ce plafond, le dépassement l'écart au-dessus.
+_À éviter_ : taux d'endettement maximal, taux d'endettement pour parler de 35 %
+
+**Total des crédits par mois** (`totalMonthlyCredits`) :
+Somme payée chaque mois pour tous les crédits : mensualité de crédit, assurance du mois le plus élevé et crédits en cours.
+_À éviter_ : charges, mensualité totale
+
+**Revenu nécessaire** (`requiredIncome`) :
+Revenu le plus bas pour lequel le total des crédits par mois reste sous la limite d'endettement.
+_À éviter_ : revenu minimal, salaire nécessaire
 
 **Crédits en cours** (`currentLoanInstallments`) :
 Mensualités, assurance comprise, des crédits que l'emprunteur rembourse déjà, quelle que soit leur nature.
@@ -25,10 +37,11 @@ _À éviter_ : charges, qui peuvent inclure un loyer ou une pension
 ## Prêt
 
 **Capacité d'emprunt** (`maxLoanPrincipal`) :
-Capital emprunté le plus élevé que le budget mensuel permet de rembourser sur la durée choisie.
+Capital emprunté le plus élevé que le budget mensuel permet de rembourser sur la durée choisie. L'écran « montant » l'affiche sous « Emprunter au plus ».
+_À éviter_ : capital maximal
 
 **Capital emprunté** (`principal`) :
-Somme prêtée par la banque au départ.
+Somme prêtée par la banque au départ. Le champ de saisie s'appelle « Capital à emprunter ».
 _À éviter_ : montant du prêt, capital initial (sauf pour la base de l'assurance)
 
 **Capital restant dû** (`capitalAfter`) :

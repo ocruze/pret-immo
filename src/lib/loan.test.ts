@@ -19,12 +19,14 @@ import {
     validateGuaranteeFee,
     validateInsurance,
     validateInterestRate,
+    validatePrincipal,
     getInterestRateWarning,
     calculateTotalCostWithFees,
     calculateTotalPaid,
     calculateInsurancePerMonth,
     calculateLoanTotals,
     calculateCapacityByDuration,
+    listComparisonYears,
     calculateMaxLoanPrincipal,
     simulateLoan,
     listMonths,
@@ -735,6 +737,17 @@ describe("fees that reach the principal", () => {
     });
 });
 
+describe("durations of a comparison", () => {
+    it.each([
+        [25, [15, 20, 25]],
+        [22, [15, 20, 22, 25]],
+        [10, [10, 15, 20, 25]],
+        [27, [15, 20, 25, 27]],
+    ])("lists 15, 20 and 25 years plus the chosen %d, sorted, without repeat", (durationYears, expected) => {
+        expect(listComparisonYears(durationYears)).toEqual(expected);
+    });
+});
+
 describe("capacity by duration", () => {
     const noInsurance = { mode: "flat", monthlyPremium: 0 } as const;
 
@@ -866,5 +879,16 @@ describe("loan periods", () => {
     it("gives no row for an empty table", () => {
         expect(listMonths([], [])).toEqual([]);
         expect(groupByYear([], [])).toEqual([]);
+    });
+});
+
+describe("validatePrincipal", () => {
+    it("accepts a positive capital", () => {
+        expect(validatePrincipal(200000)).toBeUndefined();
+        expect(validatePrincipal(0.01)).toBeUndefined();
+    });
+
+    it.each([undefined, 0, -1, -200000, Number.NaN])("rejects an empty, zero or negative capital: %s", (principal) => {
+        expect(validatePrincipal(principal)).toBe("Le capital à emprunter doit être supérieur à 0");
     });
 });

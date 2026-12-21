@@ -1,3 +1,5 @@
+import { DEBT_TO_INCOME_LIMIT } from "./loan";
+
 // Reads the first number in a pasted text. Returns undefined when there is none.
 // A sign is kept, so that the validation can show a "negative" error.
 export const parseFrenchNumber = (text: string): number | undefined => {
@@ -29,7 +31,7 @@ const euroWhole = euroFormat(0);
 
 // Floating-point arithmetic can leave 910.3849999999999 for an exact 910.385, which would show one cent less.
 // Six decimals are far below a cent, so only that residue disappears.
-const removeResidue = (value: number): number => Number(value.toFixed(6));
+export const removeResidue = (value: number): number => Number(value.toFixed(6));
 
 // Amounts that carry cents: monthly installments and the amortization table.
 export const formatCurrency = (value: number): string => euroWithCents.format(removeResidue(value));
@@ -39,6 +41,9 @@ export const formatWholeCurrency = (value: number): string => euroWhole.format(r
 
 // Borrowing capacity: the lower euro, so that the displayed amount never exceeds the 35 % limit.
 export const formatFlooredCurrency = (value: number): string => euroWhole.format(Math.floor(removeResidue(value)));
+
+// Required income: the upper euro, so that the displayed amount always keeps the total under the 35 % limit.
+export const formatCeiledCurrency = (value: number): string => euroWhole.format(Math.ceil(removeResidue(value)));
 
 // An amount the user typed: cents appear only when there are some. A whole 500 € never becomes 500,00 €, and 500,50 € never becomes 500 €.
 export const formatExactCurrency = (value: number): string => {
@@ -57,3 +62,14 @@ const effectiveRateFormat = new Intl.NumberFormat("fr-FR", { style: "percent", m
 
 // An effective rate comes as a fraction (0.0462 for 4.62 %), with two decimals.
 export const formatEffectiveRate = (value: number): string => effectiveRateFormat.format(value);
+
+const debtRatioFormat = new Intl.NumberFormat("fr-FR", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+// The debt ratio comes as a fraction (0.397582 for 39.8 %), with one decimal, rounded to the nearest.
+// The rounding never contradicts the verdict: above the limit it shows at least 35,1 %, under the limit at most 35,0 %.
+export const formatDebtRatio = (debtRatio: number, isOverLimit: boolean): string => {
+    const limitTenths = Math.round(DEBT_TO_INCOME_LIMIT * 1000);
+    const tenths = Math.round(removeResidue(debtRatio * 1000));
+    const shown = isOverLimit ? Math.max(tenths, limitTenths + 1) : Math.min(tenths, limitTenths);
+    return debtRatioFormat.format(shown / 1000);
+};

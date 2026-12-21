@@ -2,12 +2,13 @@ import { Title } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useState } from "react";
 
+import { buildDebtSummary, debtRatioErrorIntro } from "../../lib/debtSummary";
 import { listErrorFields, type FieldErrors } from "../../lib/errorFields";
 import { summarizeGuarantee, summarizeInsurance } from "../../lib/formSummary";
 import {
     calculateMaxLoanPrincipal,
     calculateMonthlyBudget,
-    DEBT_TO_INCOME_RATIO,
+    DEBT_TO_INCOME_LIMIT,
     findBudgetBlocker,
     getInterestRateWarning,
     groupByYear,
@@ -19,14 +20,19 @@ import {
     validateGuaranteeFee,
     validateInsurance,
     validateInterestRate,
+    validatePrincipal,
     type InputMode,
     type Insurance,
 } from "../../lib/loan";
 import { formatCurrency, formatExactCurrency } from "../../lib/number";
+import type { Objective } from "../../lib/objective";
 import { buildResultSummary } from "../../lib/resultSummary";
 import { buildYearlyChart } from "../../lib/yearlyChart";
 import { Assumptions } from "../Assumptions/Assumptions";
 import AmortizationTable, { type TableView } from "./AmortizationTable";
+import CapacityCard from "./CapacityCard";
+import CapacityResult from "./CapacityResult";
+import DebtResult from "./DebtResult";
 import LoanForm from "./LoanForm";
 import type { LoanFormValues } from "./loanFormFields";
 import ResultPanel, { BLOCKED_TITLE, ERROR_TITLE } from "./ResultPanel";
@@ -37,6 +43,9 @@ import classes from "./LoanCapacity.module.css";
 
 const DEFAULT_RATE = 3.8;
 const DEFAULT_INSURANCE_RATE = 0.3;
+const DEFAULT_PRINCIPAL = 200000;
+
+const PAGE_TITLES: Record<Objective, string> = { capacity: "Combien pouvez-vous emprunter ?", amount: "Pouvez-vous emprunter ce montant\u00A0?" };
 
 const numberFromInput = (value: unknown): number | undefined => {
     if (value === "" || value === null || value === undefined) return undefined;
@@ -44,7 +53,9 @@ const numberFromInput = (value: unknown): number | undefined => {
     return Number.isFinite(numeric) ? numeric : undefined;
 };
 
-export default function LoanCapacity() {
+// The form and the result. The objective changes what the form asks and what the panel shows: the inputs are the same for both.
+export default function LoanCapacity({ objective }: { objective: Objective }) {
+    const isAmount = objective === "amount";
     // The open sections are kept here: the content of the panel goes away during an error, and the table with it.
     const [costsOpened, setCostsOpened] = useState(false);
     const [amortizationOpened, setAmortizationOpened] = useState(false);
@@ -56,6 +67,7 @@ export default function LoanCapacity() {
     const form = useForm<LoanFormValues>({
         mode: "controlled",
         initialValues: {
+            principal: DEFAULT_PRINCIPAL,
             inputMode: "income",
             monthlyIncome: 2600,
             currentLoanInstallments: 0,
@@ -76,7 +88,8 @@ export default function LoanCapacity() {
     const { values, setFieldValue } = form;
 
     // Parse numeric values explicitly since NumberInput can still store strings in form state.
-    const inputMode = values.inputMode;
+    // The amount always starts from the income, whatever the choice kept for the capacity.
+    const inputMode: InputMode = isAmount ? "income" : values.inputMode;
     const applicationFee = Number(values.applicationFee) || 0;
     const insuranceMode = values.insuranceMode;
     const insuranceMonthly = Number(values.insuranceMonthly) || 0;
@@ -109,7 +122,9 @@ export default function LoanCapacity() {
     const guaranteeFeeError = validateGuaranteeFee(guaranteeType, numberFromInput(values.guaranteeFee));
     const interestRateError = validateInterestRate(numberFromInput(values.interestRate));
     const interestRateWarning = getInterestRateWarning(numberFromInput(values.interestRate));
+    const principalValue = numberFromInput(values.principal);
     const fieldErrors: FieldErrors = {
+        principal: isAmount ? validatePrincipal(principalValue) : undefined,
         ...budgetErrors,
         interestRate: interestRateError,
         insurance: insuranceError,
@@ -118,9 +133,11 @@ export default function LoanCapacity() {
     };
     const errorFields = listErrorFields(fieldErrors, insuranceMode);
     const hasInputErrors = errorFields.length > 0;
-    const budgetBlocker = hasInputErrors
-        ? null
-        : findBudgetBlocker({ monthlyBudget, currentLoanInstallments, monthlyInsurance: insuranceMode === "flat" ? insuranceMonthly : 0 });
+    // The amount shows its blocker inside the result, with the way back under the limit.
+    const budgetBlocker =
+        hasInputErrors || isAmount
+            ? null
+            : findBudgetBlocker({ monthlyBudget, currentLoanInstallments, monthlyInsurance: insuranceMode === "flat" ? insuranceMonthly : 0 });
 
     const handleInputModeChange = (value: InputMode) => {
         // Start the manual budget from the computed one. Without a valid computed budget, leave the field empty.
@@ -138,8 +155,10 @@ export default function LoanCapacity() {
             ? { mode: "flat", monthlyPremium: insuranceMonthly }
             : { mode: "rate", annualRate: insuranceRateAnnual, basis: insuranceBasis };
     const maxLoanPrincipal = calculateMaxLoanPrincipal({ monthlyBudget, interestRate, totalMonths, insurance });
+    // The loan that the screens show: the largest one for the capacity, the entered capital for the amount.
+    const loanPrincipal = isAmount ? (principalValue ?? 0) : maxLoanPrincipal;
     const simulation = simulateLoan({
-        principal: maxLoanPrincipal,
+        principal: loanPrincipal,
         interestRate,
         totalMonths,
         insurance,
@@ -148,28 +167,44 @@ export default function LoanCapacity() {
         isGuaranteeFinanced: guaranteePayment === "financed",
     });
     const blockerMessages = {
-        currentLoans: `Vos crédits en cours (${formatCurrency(currentLoanInstallments)} par mois) atteignent ou dépassent 35 % de votre revenu (${formatCurrency(monthlyIncome * DEBT_TO_INCOME_RATIO)}). Le budget mensuel vaut 0 €.`,
+        currentLoans: `Vos crédits en cours (${formatCurrency(currentLoanInstallments)} par mois) atteignent ou dépassent 35 % de votre revenu (${formatCurrency(monthlyIncome * DEBT_TO_INCOME_LIMIT)}). Le budget mensuel vaut 0 €.`,
         insurance: `La prime d’assurance (${formatCurrency(insuranceMonthly)} par mois) atteint ou dépasse le budget mensuel (${formatCurrency(monthlyBudget)}). Il ne reste rien pour rembourser le crédit.`,
     };
     const blockerMessage = budgetBlocker === null ? null : blockerMessages[budgetBlocker];
 
-    const hasResult = !hasInputErrors && budgetBlocker === null && maxLoanPrincipal > 0;
-    const summary = hasResult
-        ? buildResultSummary({
-              inputMode,
-              monthlyIncome,
-              currentLoanInstallments,
-              monthlyBudget,
-              durationYears,
-              interestRate,
-              insurance,
-              applicationFee,
-              guaranteeFee,
-              isGuaranteeFinanced: guaranteePayment === "financed",
-              principal: maxLoanPrincipal,
-              simulation,
-          })
-        : null;
+    const hasResult = !hasInputErrors && budgetBlocker === null && (isAmount || maxLoanPrincipal > 0);
+    const summary =
+        hasResult && !isAmount
+            ? buildResultSummary({
+                  inputMode,
+                  monthlyIncome,
+                  currentLoanInstallments,
+                  monthlyBudget,
+                  durationYears,
+                  interestRate,
+                  insurance,
+                  applicationFee,
+                  guaranteeFee,
+                  isGuaranteeFinanced: guaranteePayment === "financed",
+                  principal: maxLoanPrincipal,
+                  simulation,
+              })
+            : null;
+    const debtSummary =
+        hasResult && isAmount
+            ? buildDebtSummary({
+                  monthlyIncome,
+                  currentLoanInstallments,
+                  durationYears,
+                  interestRate,
+                  insurance,
+                  applicationFee,
+                  guaranteeFee,
+                  isGuaranteeFinanced: guaranteePayment === "financed",
+                  principal: loanPrincipal,
+                  simulation,
+              })
+            : null;
 
     // The chart and the table share the years.
     const years = groupByYear(simulation.amortizationTable, simulation.insurancePerMonth);
@@ -181,12 +216,29 @@ export default function LoanCapacity() {
         if (hasInputErrors) return `${ERROR_TITLE}. Champs à corriger : ${errorFields.map((field) => field.label).join(", ")}.`;
         const warning = interestRateWarning === undefined ? "" : ` ${interestRateWarning}`;
         if (blockerMessage !== null) return `${BLOCKED_TITLE}. ${blockerMessage}${warning}`;
+        if (debtSummary !== null) return `${debtSummary.status}${warning}`;
         if (summary === null) return "";
         // The fees can remove the rates without changing the capacity.
         const missingRates = simulation.annualEffectiveRate === null && summary.feeNote !== null ? ` ${summary.feeNote}` : "";
         return `Capacité d’emprunt : ${summary.capacity}. ${summary.capacityNote}.${missingRates}${warning}`;
     };
     const resultStatus = getResultStatus();
+
+    const getResultCard = () => {
+        if (debtSummary !== null) {
+            return (
+                <CapacityCard
+                    label="Taux d’endettement"
+                    amount={debtSummary.debtRatio}
+                    note={debtSummary.note}
+                    verdict={{ text: debtSummary.verdict, isOverLimit: debtSummary.isOverLimit }}
+                />
+            );
+        }
+        if (summary !== null) return <CapacityCard label="Capacité d’emprunt maximale" amount={summary.capacity} note={summary.capacityNote} />;
+        return null;
+    };
+    const resultCard = getResultCard();
 
     const summaries = {
         insurance: summarizeInsurance(insurance),
@@ -199,9 +251,10 @@ export default function LoanCapacity() {
             <div className={classes.zones}>
                 <div className={classes.formZone}>
                     <Title order={1} className={classes.pageTitle}>
-                        Combien pouvez-vous emprunter ?
+                        {PAGE_TITLES[objective]}
                     </Title>
                     <LoanForm
+                        objective={objective}
                         form={form}
                         errors={fieldErrors}
                         interestRateWarning={interestRateWarning}
@@ -214,14 +267,17 @@ export default function LoanCapacity() {
                 </div>
 
                 <ResultPanel
+                    title={isAmount ? "Votre taux d’endettement" : "Votre capacité d’emprunt"}
                     status={resultStatus}
                     errorFields={errorFields}
+                    errorIntro={isAmount ? debtRatioErrorIntro(errorFields.length) : "Corrigez ces champs pour voir votre capacité d’emprunt :"}
                     blockerMessage={blockerMessage}
-                    result={summary}
-                    costsOpened={costsOpened}
-                    onCostsOpenedChange={setCostsOpened}
+                    card={resultCard}
                     onFocusField={focusField}
-                />
+                >
+                    {summary !== null && <CapacityResult result={summary} costsOpened={costsOpened} onCostsOpenedChange={setCostsOpened} />}
+                    {debtSummary !== null && <DebtResult result={debtSummary} costsOpened={costsOpened} onCostsOpenedChange={setCostsOpened} />}
+                </ResultPanel>
             </div>
 
             <div className={classes.bottomZone}>

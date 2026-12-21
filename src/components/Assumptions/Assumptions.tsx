@@ -8,7 +8,7 @@ import classes from "./Assumptions.module.css";
 const ASSUMPTIONS_HASH = "#hypotheses";
 const OPEN_VALUE = "assumptions";
 
-// The ten points of the calculation, one term and one definition each. Together they hold every hypothesis of the simulator.
+// The eleven points of the calculation, one term and one definition each. Together they hold every hypothesis of the simulator.
 const POINTS = [
     {
         term: "Revenu mensuel",
@@ -34,6 +34,11 @@ const POINTS = [
             "35 % du revenu net avant impôt, moins les mensualités des crédits en cours, assurance comprise. C’est la règle du Haut Conseil de stabilité financière (HCSF). Le budget est un plafond : il couvre la mensualité de crédit et l’assurance.",
     },
     {
+        term: "Taux d’endettement",
+        definition:
+            "Le total des crédits par mois divisé par le revenu. Ce total est la mensualité de crédit, l’assurance du mois le plus élevé et les crédits en cours. La limite d’endettement est de 35\u00A0% du revenu. L’objectif « Un montant précis » calcule ce taux pour le capital saisi. Au-dessus de la limite, il donne la capacité d’emprunt et le revenu nécessaire pour revenir à 35\u00A0%. Le simulateur n’applique pas la dérogation du HCSF : il la signale seulement. Une banque peut accepter un dossier au-dessus de la limite pour une part réduite de ses prêts.",
+    },
+    {
         term: "Mensualité",
         definition: "Elle est constante. Le taux mensuel est le taux nominal annuel divisé par 12.",
     },
@@ -54,7 +59,7 @@ const POINTS = [
     {
         term: "Arrondis",
         definition:
-            "La capacité et le montant net disponible sont affichés à l’euro inférieur, pour ne jamais dépasser le budget. Les totaux sont arrondis à l’euro : un écart de 1 € entre deux totaux est possible. Les montants du tableau d’amortissement sont arrondis au centime : leur somme peut différer de quelques centimes du total affiché.",
+            "La capacité et le montant net disponible sont affichés à l’euro inférieur, pour ne jamais dépasser le budget. Le taux d’endettement est arrondi au dixième le plus proche, sans contredire le verdict : au-dessus de la limite il vaut au moins 35,1\u00A0%, sous la limite au plus 35,0\u00A0%. Le revenu nécessaire est affiché à l’euro supérieur. Les totaux sont arrondis à l’euro : un écart de 1 € entre deux totaux est possible. Les montants du tableau d’amortissement sont arrondis au centime : leur somme peut différer de quelques centimes du total affiché.",
     },
 ];
 

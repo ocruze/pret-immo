@@ -4,6 +4,7 @@ import type { GuaranteeType, InputMode, InsuranceBasis, InsuranceMode } from "..
 export type GuaranteePayment = "upfront" | "financed";
 
 export type LoanFormValues = {
+    principal: number | string;
     inputMode: InputMode;
     monthlyIncome: number | string;
     currentLoanInstallments: number | string;
@@ -22,6 +23,7 @@ export type LoanFormValues = {
 
 // Stable ids: a link outside the form puts the focus on a field through its id.
 export const FIELD_IDS = {
+    principal: "principal",
     monthlyIncome: "monthly-income",
     currentLoanInstallments: "current-loan-installments",
     monthlyBudget: "monthly-budget",
