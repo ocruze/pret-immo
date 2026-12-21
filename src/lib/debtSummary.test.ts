@@ -298,68 +298,15 @@ describe("debtRatioErrorIntro", () => {
     });
 });
 
+// resultSummary.test.ts covers every guarantee. These cases check that the amount passes the guarantee type.
 describe("the TAEG label and the guarantee type (amount objective)", () => {
-    it("says “TAEG estimé” without a guarantee when insurance and application fees are entered", () => {
-        const summary = summarize({
-            guaranteeType: "none",
-            insurance: { mode: "flat", monthlyPremium: 30 },
-            applicationFee: 1000,
-        });
+    it.each<{ guaranteeType: GuaranteeType; label: string; note?: string }>([
+        { guaranteeType: "none", label: "TAEG estimé" },
+        { guaranteeType: "caution", label: "TAEG partiel", note: "frais de garantie non saisis" },
+    ])("says “$label” for the guarantee “$guaranteeType” without guarantee fees", ({ guaranteeType, label, note }) => {
+        const { costRows } = summarize({ guaranteeType, insurance: { mode: "flat", monthlyPremium: 30 }, applicationFee: 1000 });
 
-        const rateRow = summary.costRows.find((row) => row.label.startsWith("TAEG"));
-        expect(rateRow?.label).toBe("TAEG estimé");
-        expect(rateRow?.note).toBeUndefined();
-    });
-
-    it("says “frais de garantie non saisis” for a caution without guarantee fees", () => {
-        const summary = summarize({
-            guaranteeType: "caution",
-            guaranteeFee: 0,
-            insurance: { mode: "flat", monthlyPremium: 30 },
-            applicationFee: 1000,
-        });
-
-        const rateRow = summary.costRows.find((row) => row.label.startsWith("TAEG"));
-        expect(rateRow?.label).toBe("TAEG partiel");
-        expect(plain(rateRow?.note)).toBe("frais de garantie non saisis");
-    });
-
-    it("says “frais de garantie non saisis” for a mortgage without guarantee fees", () => {
-        const summary = summarize({
-            guaranteeType: "mortgage",
-            guaranteeFee: 0,
-            insurance: { mode: "flat", monthlyPremium: 30 },
-            applicationFee: 1000,
-        });
-
-        const rateRow = summary.costRows.find((row) => row.label.startsWith("TAEG"));
-        expect(rateRow?.label).toBe("TAEG partiel");
-        expect(plain(rateRow?.note)).toBe("frais de garantie non saisis");
-    });
-
-    it("says “TAEG estimé” for a caution with guarantee fees entered", () => {
-        const summary = summarize({
-            guaranteeType: "caution",
-            guaranteeFee: 2000,
-            insurance: { mode: "flat", monthlyPremium: 30 },
-            applicationFee: 1000,
-        });
-
-        const rateRow = summary.costRows.find((row) => row.label.startsWith("TAEG"));
-        expect(rateRow?.label).toBe("TAEG estimé");
-        expect(rateRow?.note).toBeUndefined();
-    });
-
-    it("says “TAEG estimé” for a mortgage with guarantee fees entered", () => {
-        const summary = summarize({
-            guaranteeType: "mortgage",
-            guaranteeFee: 2000,
-            insurance: { mode: "flat", monthlyPremium: 30 },
-            applicationFee: 1000,
-        });
-
-        const rateRow = summary.costRows.find((row) => row.label.startsWith("TAEG"));
-        expect(rateRow?.label).toBe("TAEG estimé");
-        expect(rateRow?.note).toBeUndefined();
+        const rateRow = costRows.find((row) => row.label.startsWith("TAEG"));
+        expect([rateRow?.label, rateRow?.note]).toEqual([label, note]);
     });
 });
