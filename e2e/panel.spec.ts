@@ -584,7 +584,9 @@ test.describe("style of the mockup", () => {
 });
 
 test.describe("accordions", () => {
-    const HOVER_COLOR = "rgb(221, 232, 229)";
+    const HOVER_COLOR = "rgb(238, 244, 242)";
+    const OPEN_COLOR = "rgb(221, 232, 229)";
+    const OPEN_HOVER_COLOR = "rgb(207, 218, 215)";
 
     for (const width of [320, 1280]) {
         test(`at ${width} px, the hover background and the lines go 8 px beyond the text on each side`, async ({ page }) => {
@@ -604,6 +606,30 @@ test.describe("accordions", () => {
             expect(button.x).toBeCloseTo(title.x - 8, 0);
             expect(button.x + button.width).toBeCloseTo(title.x + title.width + 8, 0);
             expect([item.x, item.width]).toEqual([button.x, button.width]);
+        });
+
+        test(`at ${width} px, the four states of an accordion have four distinct backgrounds`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 800 });
+            const button = section(page, "Garantie");
+
+            // 1. Closed, no hover: transparent
+            await page.mouse.move(10, 10);
+            await expect(button).not.toHaveCSS("background-color", HOVER_COLOR);
+            await expect(button).not.toHaveCSS("background-color", OPEN_COLOR);
+            await expect(button).not.toHaveCSS("background-color", OPEN_HOVER_COLOR);
+
+            // 2. Closed, hover: gray-0
+            await button.hover();
+            await expect(button).toHaveCSS("background-color", HOVER_COLOR);
+
+            // 3. Open, no hover: gray-1
+            await button.click();
+            await page.mouse.move(10, 10);
+            await expect(button).toHaveCSS("background-color", OPEN_COLOR);
+
+            // 4. Open, hover: gray-3
+            await button.hover();
+            await expect(button).toHaveCSS("background-color", OPEN_HOVER_COLOR);
         });
     }
 
