@@ -83,7 +83,7 @@ _À éviter_ : taux du prêt, TAEG
 Taux annuel qui exprime le coût complet du prêt : intérêts, assurance et frais.
 
 **TAEG partiel** :
-TAEG calculé alors que l'assurance, les frais de dossier ou les frais de garantie ne sont pas saisis. Le libellé nomme les éléments absents.
+TAEG calculé alors que l'assurance, les frais de dossier ou, avec une caution ou une hypothèque, les frais de garantie ne sont pas saisis. Le libellé nomme les éléments absents. Sans garantie, aucun frais de garantie ne manque.
 
 **Taux effectif hors assurance** (`annualEffectiveRateWithoutInsurance`) :
 Taux annuel qui exprime le coût des intérêts et des frais, sans l'assurance.

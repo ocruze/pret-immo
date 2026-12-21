@@ -77,7 +77,7 @@ test.describe("capacity card", () => {
             await expect(amount(page, /^Assurance/)).toHaveText("0,00 €");
             await expect(line(page, /^Assurance/).locator("dt")).toContainText("non saisie");
             await expect(line(page, /^TAEG/).locator("dt")).toContainText("TAEG partiel");
-            await expect(line(page, /^TAEG/).locator("dt")).toContainText("assurance et frais non saisis");
+            await expect(line(page, /^TAEG/).locator("dt")).toContainText("assurance et frais de dossier non saisis");
             await expect(section(page, "Assurance emprunteur")).toHaveAccessibleName("Assurance emprunteur non saisie");
         });
     }
@@ -127,8 +127,18 @@ test.describe("where the amount comes from", () => {
         await expect(line(page, /^Revenu mensuel/)).toHaveCount(0);
         await expect(line(page, /^Crédits en cours/)).toHaveCount(0);
         await expect(capacity(page)).toHaveText("193 477 €");
-        await expect(line(page, /^TAEG/).locator("dt")).toHaveText(/^TAEG partiel\s+assurance et frais non saisis$/);
+        await expect(line(page, /^TAEG/).locator("dt")).toHaveText(/^TAEG partiel\s+assurance et frais de dossier non saisis$/);
         await expect(amount(page, /^TAEG/)).toHaveText("3,87 %");
+    });
+
+    test("without a guarantee, the TAEG is estimated when insurance and application fees are entered", async ({ page }) => {
+        // The example of the issue #29: no guarantee, insurance of 30 € per month, 1 000 € of application fees.
+        await openSection(page, "Assurance emprunteur");
+        await field(page, "Prime d’assurance").fill("30");
+        await openSection(page, "Frais de dossier");
+        await field(page, "Frais de dossier").fill("1000");
+
+        await expect(line(page, /^TAEG/).locator("dt")).toHaveText(/^TAEG estimé$/);
     });
 
     test("an insurance on the remaining capital gives the premium of the first month: 41,99 € for a budget of 910 €", async ({ page }) => {

@@ -4,6 +4,7 @@ import {
     DEBT_TO_INCOME_LIMIT,
     getAnnualEffectiveRateLabel,
     hasInsurance,
+    type GuaranteeType,
     type InputMode,
     type Insurance,
     type simulateLoan,
@@ -44,12 +45,15 @@ const splitRateLabel = (label: string): { label: string; note?: string } => {
 export const buildRateRow = (params: {
     insurance: Insurance;
     applicationFee: number;
+    guaranteeType: GuaranteeType;
     guaranteeFee: number;
     annualEffectiveRate: number | null;
 }): SummaryRow => {
-    const { insurance, applicationFee, guaranteeFee, annualEffectiveRate } = params;
+    const { insurance, applicationFee, guaranteeType, guaranteeFee, annualEffectiveRate } = params;
+    // Without a guarantee, no guarantee fee can be missing: it counts as entered.
+    const hasGuaranteeFee = guaranteeType === "none" || guaranteeFee > 0;
     const rateLabel = splitRateLabel(
-        getAnnualEffectiveRateLabel({ hasInsurance: hasInsurance(insurance), hasApplicationFee: applicationFee > 0, hasGuaranteeFee: guaranteeFee > 0 })
+        getAnnualEffectiveRateLabel({ hasInsurance: hasInsurance(insurance), hasApplicationFee: applicationFee > 0, hasGuaranteeFee })
     );
     return { ...rateLabel, value: formatOptionalRate(annualEffectiveRate) };
 };
@@ -129,13 +133,14 @@ export const buildResultSummary = (params: {
     interestRate: number;
     insurance: Insurance;
     applicationFee: number;
+    guaranteeType: GuaranteeType;
     guaranteeFee: number;
     isGuaranteeFinanced: boolean;
     principal: number;
     simulation: ReturnType<typeof simulateLoan>;
 }) => {
     const { inputMode, monthlyIncome, currentLoanInstallments, monthlyBudget, durationYears, interestRate, insurance } = params;
-    const { applicationFee, guaranteeFee, isGuaranteeFinanced, principal, simulation } = params;
+    const { applicationFee, guaranteeType, guaranteeFee, isGuaranteeFinanced, principal, simulation } = params;
     const { installment, insurancePerMonth, annualEffectiveRate } = simulation;
     const hasFees = applicationFee + guaranteeFee > 0;
     const incomeShare = formatRate(DEBT_TO_INCOME_LIMIT * 100);
@@ -161,7 +166,7 @@ export const buildResultSummary = (params: {
             value: formatCurrency(installment),
             note: `${durationYears * 12} mensualités, au taux de ${formatRate(interestRate)}`,
         },
-        buildRateRow({ insurance, applicationFee, guaranteeFee, annualEffectiveRate }),
+        buildRateRow({ insurance, applicationFee, guaranteeType, guaranteeFee, annualEffectiveRate }),
     ];
 
     const capacities = calculateCapacityByDuration({ monthlyBudget, interestRate, insurance, durationYears });

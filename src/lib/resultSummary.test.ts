@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { calculateMaxLoanPrincipal, calculateMonthlyBudget, simulateLoan, type InputMode, type Insurance } from "./loan";
+import { calculateMaxLoanPrincipal, calculateMonthlyBudget, simulateLoan, type InputMode, type Insurance, type GuaranteeType } from "./loan";
 import { buildResultSummary } from "./resultSummary";
 
 const NBSP = "\u00A0";
@@ -16,6 +16,7 @@ type Scenario = {
     interestRate?: number;
     insurance?: Insurance;
     applicationFee?: number;
+    guaranteeType?: GuaranteeType;
     guaranteeFee?: number;
     isGuaranteeFinanced?: boolean;
 };
@@ -30,6 +31,7 @@ const summarize = (scenario: Scenario = {}) => {
         interestRate = 3.8,
         insurance = { mode: "flat", monthlyPremium: 0 },
         applicationFee = 0,
+        guaranteeType = "none",
         guaranteeFee = 0,
         isGuaranteeFinanced = false,
     } = scenario;
@@ -46,6 +48,7 @@ const summarize = (scenario: Scenario = {}) => {
         interestRate,
         insurance,
         applicationFee,
+        guaranteeType,
         guaranteeFee,
         isGuaranteeFinanced,
         principal,
@@ -116,7 +119,7 @@ describe("a budget typed by the user, without insurance and fees", () => {
     });
 
     it("gives the name of the partial rate as a label, and what is missing as a note", () => {
-        expect(summary.originRows[3]).toEqual({ label: "TAEG partiel", value: `3,87${NBSP}%`, note: "assurance et frais non saisis" });
+        expect(summary.originRows[3]).toEqual({ label: "TAEG partiel", value: `3,87${NBSP}%`, note: "assurance et frais de dossier non saisis" });
     });
 
     it("has no fee line, no total paid and no cost with fees", () => {
@@ -312,5 +315,21 @@ describe("the capacity by duration", () => {
             `104${NNBSP}363${EURO}`,
             `112${NNBSP}575${EURO}`,
         ]);
+    });
+});
+
+describe("the TAEG label and the guarantee type", () => {
+    // The first case is the example of the issue #29: no guarantee, insurance of 30 € per month, 1 000 € of application fees.
+    it.each<{ guaranteeType: GuaranteeType; guaranteeFee: number; label: string; note?: string }>([
+        { guaranteeType: "none", guaranteeFee: 0, label: "TAEG estimé" },
+        { guaranteeType: "caution", guaranteeFee: 0, label: "TAEG partiel", note: "frais de garantie non saisis" },
+        { guaranteeType: "mortgage", guaranteeFee: 0, label: "TAEG partiel", note: "frais de garantie non saisis" },
+        { guaranteeType: "caution", guaranteeFee: 2000, label: "TAEG estimé" },
+        { guaranteeType: "mortgage", guaranteeFee: 2000, label: "TAEG estimé" },
+    ])("says “$label” for the guarantee “$guaranteeType” with $guaranteeFee € of fees", ({ guaranteeType, guaranteeFee, label, note }) => {
+        const { originRows } = summarize({ guaranteeType, guaranteeFee, insurance: { mode: "flat", monthlyPremium: 30 }, applicationFee: 1000 });
+
+        const rateRow = originRows.find((row) => row.label.startsWith("TAEG"));
+        expect([rateRow?.label, rateRow?.note]).toEqual([label, note]);
     });
 });
