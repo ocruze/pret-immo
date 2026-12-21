@@ -10,16 +10,29 @@
     }
 }
 
-/* The title and the value of the section are in the button: the value is part of its name. */
+/* The title and the value of the section are in the button: the value is part of its name.
+   Four states, from the lightest to the darkest:
+   1. closed, no hover: transparent
+   2. closed, hover: gray-0
+   3. open, no hover: gray-1
+   4. open, hover: gray-3
+   The specificity grows with each state, so that the most interactive one wins. */
 .control {
     gap: var(--mantine-spacing-md);
     min-height: 3.25rem;
     padding-inline: 8px;
 
-    /* Darker than the panel of the result, where the hover must be visible too. */
     @mixin hover {
-        background-color: var(--mantine-color-gray-1);
+        background-color: var(--mantine-color-gray-0);
     }
+}
+
+.item[data-active] .control {
+    background-color: var(--mantine-color-gray-1);
+}
+
+.item[data-active] .control:hover {
+    background-color: var(--mantine-color-gray-3);
 }
 
 .label {
