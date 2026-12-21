@@ -5,6 +5,8 @@ import {
     formatExactCurrency,
     formatFlooredCurrency,
     formatEffectiveRate,
+    formatCeiledCurrency,
+    formatDebtRatio,
     formatRate,
     formatWholeCurrency,
     formatYears,
@@ -93,6 +95,48 @@ describe("formatFlooredCurrency", () => {
 
     it("still floors a real fraction just under the euro", () => {
         expect(formatFlooredCurrency(10919.99)).toBe(`10${NNBSP}919${NBSP}\u20AC`);
+    });
+});
+
+describe("formatCeiledCurrency", () => {
+    it.each([
+        [2953.47, "2 954"],
+        [2600.53, "2 601"],
+        [3524.89, "3 525"],
+        [0, "0"],
+    ])("ceils %s to the upper euro", (value, digits) => {
+        expect(formatCeiledCurrency(value)).toBe(`${digits.replace(" ", NNBSP)}${NBSP}\u20AC`);
+    });
+
+    it("ignores a floating-point residue above the exact euro", () => {
+        expect(formatCeiledCurrency(4000.0000001)).toBe(`4${NNBSP}000${NBSP}\u20AC`);
+        expect(formatCeiledCurrency(4000.0001)).toBe(`4${NNBSP}001${NBSP}\u20AC`);
+    });
+});
+
+describe("formatDebtRatio", () => {
+    it.each([
+        [0.397582, "39,8"],
+        [0.298189, "29,8"],
+        [0.261, "26,1"],
+        [0.260016, "26,0"],
+        [0.74758, "74,8"],
+        [0.349999, "35,0"],
+    ])("rounds the ratio %s to the nearest tenth: %s %", (debtRatio, text) => {
+        expect(formatDebtRatio(debtRatio, debtRatio > 0.35)).toBe(`${text}${NBSP}%`);
+    });
+
+    it("shows at least 35,1 % above the limit: 35,007 % is not 35,0 %", () => {
+        expect(formatDebtRatio(0.35007, true)).toBe(`35,1${NBSP}%`);
+    });
+
+    it("shows at most 35,0 % under the limit: 35,08 % by less than half a cent is not 35,1 %", () => {
+        // Income of 5 €, total of 1,754 €: 35,08 % but under the limit.
+        expect(formatDebtRatio(0.3508, false)).toBe(`35,0${NBSP}%`);
+    });
+
+    it("keeps 35,0 % for a total exactly at the limit", () => {
+        expect(formatDebtRatio(0.35, false)).toBe(`35,0${NBSP}%`);
     });
 });
 

@@ -210,7 +210,8 @@ test.describe("visual identity", () => {
 
     test("every link of the header and the footer is a target of 44 px at least", async ({ page }) => {
         const links = await page.locator("header a, footer a").all();
-        expect(links).toHaveLength(9);
+        // The logo, two objectives and the link to the calculation in the header, then the links of the footer.
+        expect(links).toHaveLength(11);
         const heights = await Promise.all(links.map((link) => link.evaluate((element) => element.getBoundingClientRect().height)));
         expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
     });

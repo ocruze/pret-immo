@@ -45,4 +45,11 @@ describe("listErrorFields", () => {
             "Frais de dossier",
         ]);
     });
+
+    it("lists the principal first, with its label, before the income", () => {
+        expect(listErrorFields({ principal: "a", monthlyIncome: "b" }, "flat")).toEqual([
+            { name: "principal", label: "Capital à emprunter" },
+            { name: "monthlyIncome", label: "Revenu mensuel" },
+        ]);
+    });
 });

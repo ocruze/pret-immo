@@ -9,6 +9,7 @@ const TERMS = [
     "Taux d’intérêt",
     "Garantie",
     "Budget mensuel",
+    "Taux d’endettement",
     "Mensualité",
     "Mois le plus élevé",
     "TAEG",
@@ -39,7 +40,7 @@ test.describe("how it is calculated", () => {
         await expect(page.locator("#hypotheses")).toHaveCount(1);
     });
 
-    test("the list has the ten terms, in order", async ({ page }) => {
+    test("the list has the eleven terms, in order", async ({ page }) => {
         await openByHeaderLink(page);
 
         await expect(page.locator("#hypotheses dl")).toHaveCount(1);
@@ -65,6 +66,15 @@ test.describe("how it is calculated", () => {
             "Haut Conseil de stabilité financière (HCSF)",
             "Le budget est un plafond : il couvre la mensualité de crédit et l’assurance.",
         ],
+        "Taux d’endettement": [
+            "Le total des crédits par mois divisé par le revenu.",
+            "la mensualité de crédit, l’assurance du mois le plus élevé et les crédits en cours",
+            "La limite d’endettement est de 35 % du revenu.",
+            "L’objectif « Un montant précis »",
+            "la capacité d’emprunt et le revenu nécessaire pour revenir à 35 %",
+            "Le simulateur n’applique pas la dérogation du HCSF : il la signale seulement.",
+            "Une banque peut accepter un dossier au-dessus de la limite pour une part réduite de ses prêts.",
+        ],
         Mensualité: ["Elle est constante.", "Le taux mensuel est le taux nominal annuel divisé par 12."],
         "Mois le plus élevé": [
             "Le simulateur retient le mois le plus cher, le HCSF l’année la plus chère.",
@@ -79,6 +89,9 @@ test.describe("how it is calculated", () => {
         "Ce que le TAEG ne compte pas": ["Les frais de notaire de l’achat, de courtier, de compte bancaire et d’évaluation du bien."],
         Arrondis: [
             "La capacité et le montant net disponible sont affichés à l’euro inférieur, pour ne jamais dépasser le budget.",
+            "Le taux d’endettement est arrondi au dixième le plus proche, sans contredire le verdict",
+            "au-dessus de la limite il vaut au moins 35,1 %, sous la limite au plus 35,0 %",
+            "Le revenu nécessaire est affiché à l’euro supérieur.",
             "Les totaux sont arrondis à l’euro : un écart de 1 € entre deux totaux est possible.",
             "Les montants du tableau d’amortissement sont arrondis au centime : leur somme peut différer de quelques centimes du total affiché.",
         ],

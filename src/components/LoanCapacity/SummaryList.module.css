@@ -29,3 +29,30 @@
     font-weight: 700;
     white-space: nowrap;
 }
+
+/* A total: a heavier line above, and a bold label. */
+.row[data-emphasized] {
+    border-top: 2px solid var(--mantine-color-text);
+
+    .term {
+        font-weight: 700;
+    }
+}
+
+/* The color of a part of the gauge, before its label. The color is also in the gauge, and the part is written: the swatch is a help. */
+.term[data-swatch] {
+    position: relative;
+    /* The swatch is 14 px wide, and keeps 10 px from the label. */
+    padding-left: 24px;
+
+    &::before {
+        content: "";
+        position: absolute;
+        top: 5px;
+        left: 0;
+        width: 14px;
+        height: 14px;
+        background-color: var(--part-color);
+        forced-color-adjust: none;
+    }
+}

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { FIELD_LABELS, type FieldErrors } from "../../lib/errorFields";
 import type { InputMode } from "../../lib/loan";
+import type { Objective } from "../../lib/objective";
 import { formatYears } from "../../lib/number";
 import { GUARANTEES_URL, INSURANCE_URL } from "../../sources";
 import AccordionTitle from "../Accordion/AccordionTitle";
@@ -15,6 +16,8 @@ import SegmentedRadio from "./SegmentedRadio";
 import classes from "./LoanForm.module.css";
 
 type LoanFormProps = {
+    // The capacity starts from the income or the budget. The amount starts from the capital to borrow, and always from the income.
+    objective: Objective;
     form: UseFormReturnType<LoanFormValues>;
     errors: FieldErrors;
     interestRateWarning: string | undefined;
@@ -44,6 +47,7 @@ function Section({ value, title, summary, hasError, onOpened, children }: Sectio
 }
 
 export default function LoanForm({
+    objective,
     form,
     errors,
     interestRateWarning,
@@ -61,18 +65,30 @@ export default function LoanForm({
                 Les champs marqués d’un * sont obligatoires.
             </Text>
 
-            <SegmentedRadio
-                legend="Partir de"
-                options={[
-                    { value: "income", label: "mon revenu" },
-                    { value: "installment", label: "mon budget" },
-                ]}
-                value={values.inputMode}
-                onChange={onInputModeChange}
-            />
+            {objective === "amount" ? (
+                <FrenchNumberInput
+                    id={FIELD_IDS.principal}
+                    label={FIELD_LABELS.principal}
+                    required
+                    unit="€"
+                    description="La somme que vous demandez à la banque."
+                    {...form.getInputProps("principal")}
+                    error={errors.principal}
+                />
+            ) : (
+                <SegmentedRadio
+                    legend="Partir de"
+                    options={[
+                        { value: "income", label: "mon revenu" },
+                        { value: "installment", label: "mon budget" },
+                    ]}
+                    value={values.inputMode}
+                    onChange={onInputModeChange}
+                />
+            )}
 
             <div className={classes.fields}>
-                {values.inputMode === "income" ? (
+                {objective === "amount" || values.inputMode === "income" ? (
                     <>
                         <FrenchNumberInput
                             id={FIELD_IDS.monthlyIncome}

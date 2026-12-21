@@ -10,13 +10,13 @@ export type AmortizationRow = {
 export type InsuranceBasis = "initial" | "remaining";
 
 // HCSF: all loans together may not exceed 35 % of net income (decision D-HCSF-2021-7).
-export const DEBT_TO_INCOME_RATIO = 0.35;
+export const DEBT_TO_INCOME_LIMIT = 0.35;
 
 // Floating-point subtraction can leave a tiny residue. Less than half a cent is not a payable amount.
-const HALF_CENT = 0.005;
+export const HALF_CENT = 0.005;
 
 export const calculateMonthlyBudget = (monthlyIncome: number, currentLoanInstallments: number): number => {
-    const budget = monthlyIncome * DEBT_TO_INCOME_RATIO - currentLoanInstallments;
+    const budget = monthlyIncome * DEBT_TO_INCOME_LIMIT - currentLoanInstallments;
     return budget < HALF_CENT ? 0 : budget;
 };
 
@@ -51,6 +51,10 @@ export const validateBudgetInputs = (params: {
 
     return errors;
 };
+
+// A value of undefined means an empty field. The capital to borrow is required.
+export const validatePrincipal = (principal: number | undefined): string | undefined =>
+    principal === undefined || !(principal > 0) ? "Le capital à emprunter doit être supérieur à 0" : undefined;
 
 // A value of undefined means an empty field, which counts as no fee.
 export const validateApplicationFee = (applicationFee: number | undefined): string | undefined =>
@@ -364,10 +368,12 @@ export const calculateMaxLoanPrincipal = (params: { monthlyBudget: number; inter
     return calculateLoanPrincipalWithSingleRate(monthlyBudget - insurance.monthlyPremium, interestRate, totalMonths);
 };
 
-// The reference durations of the comparison, in years.
 const COMPARISON_YEARS = [15, 20, 25];
 
-// The capacity of the same budget, rate and insurance over 15, 20 and 25 years, and over the chosen duration. Sorted, without repeat.
+// The durations of a comparison, in years: 15, 20 and 25, plus the chosen one. Sorted, without repeat.
+export const listComparisonYears = (durationYears: number): number[] => [...new Set([...COMPARISON_YEARS, durationYears])].sort((a, b) => a - b);
+
+// The capacity of the same budget, rate and insurance over 15, 20 and 25 years, and over the chosen duration.
 export const calculateCapacityByDuration = (params: {
     monthlyBudget: number;
     interestRate: number;
@@ -375,8 +381,21 @@ export const calculateCapacityByDuration = (params: {
     durationYears: number;
 }): { years: number; principal: number }[] => {
     const { monthlyBudget, interestRate, insurance, durationYears } = params;
-    const years = [...new Set([...COMPARISON_YEARS, durationYears])].sort((a, b) => a - b);
-    return years.map((value) => ({ years: value, principal: calculateMaxLoanPrincipal({ monthlyBudget, interestRate, totalMonths: value * 12, insurance }) }));
+    return listComparisonYears(durationYears).map((value) => ({
+        years: value,
+        principal: calculateMaxLoanPrincipal({ monthlyBudget, interestRate, totalMonths: value * 12, insurance }),
+    }));
+};
+
+// The months of a loan: the installment, the amortization table and the insurance of each month.
+export const buildLoanSchedule = (params: { principal: number; interestRate: number; totalMonths: number; insurance: Insurance }) => {
+    const { principal, interestRate, totalMonths, insurance } = params;
+
+    const installment = calculateMonthlyInstallmentForPrincipal(principal, interestRate, totalMonths);
+    const amortizationTable = buildAmortizationTable(principal, installment, buildMonthlyRatesArray(interestRate, totalMonths), totalMonths);
+    const insurancePerMonth = calculateInsurancePerMonth(amortizationTable, insurance);
+
+    return { installment, amortizationTable, insurancePerMonth };
 };
 
 // Everything the user sees about a loan, from its capital. The budget does not matter here.
@@ -389,11 +408,9 @@ export const simulateLoan = (params: {
     guaranteeFee: number;
     isGuaranteeFinanced: boolean;
 }) => {
-    const { principal, interestRate, totalMonths, insurance, applicationFee, guaranteeFee, isGuaranteeFinanced } = params;
+    const { principal, applicationFee, guaranteeFee, isGuaranteeFinanced } = params;
 
-    const installment = calculateMonthlyInstallmentForPrincipal(principal, interestRate, totalMonths);
-    const amortizationTable = buildAmortizationTable(principal, installment, buildMonthlyRatesArray(interestRate, totalMonths), totalMonths);
-    const insurancePerMonth = calculateInsurancePerMonth(amortizationTable, insurance);
+    const { installment, amortizationTable, insurancePerMonth } = buildLoanSchedule(params);
     const totals = calculateLoanTotals({ amortizationTable, insurancePerMonth, applicationFee, guaranteeFee, isGuaranteeFinanced });
 
     const netProjectAmount = Math.max(principal - (isGuaranteeFinanced ? guaranteeFee : 0), 0);
