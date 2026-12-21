@@ -400,7 +400,7 @@ test.describe("the six boards", () => {
                 await expect(amount(page, /^Total remboursé/)).toHaveText("325 114 €");
                 await expect(amount(page, /^Coût total/)).toHaveText("125 114 €");
                 await expect(amount(page, /^TAEG partiel/)).toHaveText("4,34 %");
-                await expect(line(page, /^TAEG partiel/).locator("dt")).toContainText("frais de dossier et de garantie non saisis");
+                await expect(line(page, /^TAEG partiel/).locator("dt")).toContainText("frais de dossier non saisis");
                 await expect(amount(page, /^Taux effectif hors assurance/)).toHaveText("3,87 %");
             });
 

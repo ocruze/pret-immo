@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buildDebtSummary, debtRatioErrorIntro } from "./debtSummary";
-import { simulateLoan, type Insurance } from "./loan";
+import { simulateLoan, type GuaranteeType, type Insurance } from "./loan";
 
 // The texts hold no-break spaces. The tests read them as plain text.
 const plain = (text: string | null | undefined) => text?.replace(/[\u00A0\u202F]/g, " ");
@@ -14,6 +14,7 @@ type Scenario = {
     interestRate?: number;
     insurance?: Insurance;
     applicationFee?: number;
+    guaranteeType?: GuaranteeType;
     guaranteeFee?: number;
     isGuaranteeFinanced?: boolean;
 };
@@ -28,6 +29,7 @@ const summarize = (scenario: Scenario = {}) => {
         interestRate = 3.8,
         insurance = { mode: "flat", monthlyPremium: 0 },
         applicationFee = 0,
+        guaranteeType = "none",
         guaranteeFee = 0,
         isGuaranteeFinanced = false,
     } = scenario;
@@ -47,6 +49,7 @@ const summarize = (scenario: Scenario = {}) => {
         interestRate,
         insurance,
         applicationFee,
+        guaranteeType,
         guaranteeFee,
         isGuaranteeFinanced,
         principal,
@@ -125,7 +128,7 @@ describe("200 000 €, over the limit (board “dessus”)", () => {
 
     it("puts the TAEG in the costs, before the rate without insurance", () => {
         expect(summary.costRows.map((row) => row.label)).toEqual(["Total remboursé", "Coût total", "TAEG partiel", "Taux effectif hors assurance"]);
-        expect(summary.costRows[2].note).toBe("assurance et frais non saisis");
+        expect(summary.costRows[2].note).toBe("assurance et frais de dossier non saisis");
     });
 
     it("reads the result for screen readers", () => {
@@ -194,7 +197,7 @@ describe("200 000 €, insurance of 0,30 %, current loans of 200 € (board “c
 
     it("shows the TAEG in the costs with its partial label", () => {
         const taeg = summary.costRows.find((row) => row.label.startsWith("TAEG"));
-        expect([taeg?.label, plain(taeg?.value), taeg?.note]).toEqual(["TAEG partiel", "4,34 %", "frais de dossier et de garantie non saisis"]);
+        expect([taeg?.label, plain(taeg?.value), taeg?.note]).toEqual(["TAEG partiel", "4,34 %", "frais de dossier non saisis"]);
         expect(plain(summary.costSummary)).toBe("coût total : 125 114 €");
     });
 
@@ -292,5 +295,71 @@ describe("debtRatioErrorIntro", () => {
     it("says “ce champ” for one field and “ces champs” for several", () => {
         expect(debtRatioErrorIntro(1)).toBe("Corrigez ce champ pour voir votre taux d’endettement :");
         expect(debtRatioErrorIntro(2)).toBe("Corrigez ces champs pour voir votre taux d’endettement :");
+    });
+});
+
+describe("the TAEG label and the guarantee type (amount objective)", () => {
+    it("says “TAEG estimé” without a guarantee when insurance and application fees are entered", () => {
+        const summary = summarize({
+            guaranteeType: "none",
+            insurance: { mode: "flat", monthlyPremium: 30 },
+            applicationFee: 1000,
+        });
+
+        const rateRow = summary.costRows.find((row) => row.label.startsWith("TAEG"));
+        expect(rateRow?.label).toBe("TAEG estimé");
+        expect(rateRow?.note).toBeUndefined();
+    });
+
+    it("says “frais de garantie non saisis” for a caution without guarantee fees", () => {
+        const summary = summarize({
+            guaranteeType: "caution",
+            guaranteeFee: 0,
+            insurance: { mode: "flat", monthlyPremium: 30 },
+            applicationFee: 1000,
+        });
+
+        const rateRow = summary.costRows.find((row) => row.label.startsWith("TAEG"));
+        expect(rateRow?.label).toBe("TAEG partiel");
+        expect(plain(rateRow?.note)).toBe("frais de garantie non saisis");
+    });
+
+    it("says “frais de garantie non saisis” for a mortgage without guarantee fees", () => {
+        const summary = summarize({
+            guaranteeType: "mortgage",
+            guaranteeFee: 0,
+            insurance: { mode: "flat", monthlyPremium: 30 },
+            applicationFee: 1000,
+        });
+
+        const rateRow = summary.costRows.find((row) => row.label.startsWith("TAEG"));
+        expect(rateRow?.label).toBe("TAEG partiel");
+        expect(plain(rateRow?.note)).toBe("frais de garantie non saisis");
+    });
+
+    it("says “TAEG estimé” for a caution with guarantee fees entered", () => {
+        const summary = summarize({
+            guaranteeType: "caution",
+            guaranteeFee: 2000,
+            insurance: { mode: "flat", monthlyPremium: 30 },
+            applicationFee: 1000,
+        });
+
+        const rateRow = summary.costRows.find((row) => row.label.startsWith("TAEG"));
+        expect(rateRow?.label).toBe("TAEG estimé");
+        expect(rateRow?.note).toBeUndefined();
+    });
+
+    it("says “TAEG estimé” for a mortgage with guarantee fees entered", () => {
+        const summary = summarize({
+            guaranteeType: "mortgage",
+            guaranteeFee: 2000,
+            insurance: { mode: "flat", monthlyPremium: 30 },
+            applicationFee: 1000,
+        });
+
+        const rateRow = summary.costRows.find((row) => row.label.startsWith("TAEG"));
+        expect(rateRow?.label).toBe("TAEG estimé");
+        expect(rateRow?.note).toBeUndefined();
     });
 });

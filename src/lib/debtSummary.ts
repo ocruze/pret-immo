@@ -1,6 +1,6 @@
 import { calculateDebtRatio, calculateDebtRatioByDuration, debtGaugeScale } from "./debtRatio";
 import { describeFees } from "./feeNote";
-import { DEBT_TO_INCOME_LIMIT, hasInsurance, type BudgetBlocker, type Insurance, type simulateLoan } from "./loan";
+import { DEBT_TO_INCOME_LIMIT, hasInsurance, type BudgetBlocker, type GuaranteeType, type Insurance, type simulateLoan } from "./loan";
 import { formatCeiledCurrency, formatCurrency, formatDebtRatio, formatFlooredCurrency, formatRate, formatYears } from "./number";
 import { buildCostRows, buildRateRow, buildRepayment, describeCostSummary, describeInsurance, type DebtPartKey, type SummaryRow } from "./resultSummary";
 
@@ -31,13 +31,14 @@ export const buildDebtSummary = (params: {
     interestRate: number;
     insurance: Insurance;
     applicationFee: number;
+    guaranteeType: GuaranteeType;
     guaranteeFee: number;
     isGuaranteeFinanced: boolean;
     principal: number;
     simulation: ReturnType<typeof simulateLoan>;
 }) => {
     const { monthlyIncome, currentLoanInstallments, durationYears, interestRate, insurance } = params;
-    const { applicationFee, guaranteeFee, isGuaranteeFinanced, principal, simulation } = params;
+    const { applicationFee, guaranteeType, guaranteeFee, isGuaranteeFinanced, principal, simulation } = params;
 
     const debt = calculateDebtRatio({ principal, interestRate, totalMonths: durationYears * 12, insurance, monthlyIncome, currentLoanInstallments });
     const { isOverLimit } = debt;
@@ -126,7 +127,7 @@ export const buildDebtSummary = (params: {
         repayment: buildRepayment({ principal, insurance, simulation }),
         costRows: buildCostRows(
             { applicationFee, guaranteeFee, isGuaranteeFinanced, simulation },
-            buildRateRow({ insurance, applicationFee, guaranteeFee, annualEffectiveRate: simulation.annualEffectiveRate })
+            buildRateRow({ insurance, applicationFee, guaranteeType, guaranteeFee, annualEffectiveRate: simulation.annualEffectiveRate })
         ),
         costSummary: describeCostSummary({ hasFees: applicationFee + guaranteeFee > 0, simulation }),
         feeNote: describeFees({ applicationFee, guaranteeFee, isGuaranteeFinanced, principal }, "le capital à emprunter"),
