@@ -32,6 +32,14 @@ La fiche F2456 porte un bandeau « en cours de mise à jour » depuis la réform
 
 Choix du simulateur : il compte dans le TAEG toute l'assurance saisie, même la part que la banque n'exige pas. Il ne compte pas les frais de courtier, de compte bancaire et d'évaluation du bien.
 
+## Taux moyens
+
+| Règle                                                                                                                                                                              | Référence                                                                | Source lue                                                                                                                            | Vérifié le |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| En août 2026, le taux moyen des prêts à taux fixe est de 3,14 % sur 15 ans, 3,27 % sur 20 ans et 3,35 % sur 25 ans. Ces taux ne comptent ni l'assurance, ni le coût des garanties. | Observatoire Crédit Logement/CSA, tableau de bord d'août 2026, p. 2 et 3 | [PDF](https://lobservatoire.creditlogement.fr/wp-content/uploads/sites/2/2026/09/TDB_L_Observatoire_Credit_Logement_CSA_aout2026.pdf) | 2026-12-22 |
+
+Ces taux ne sont pas une règle officielle : ils pré-remplissent les champs de taux. Les taux, leur mois et leur source sont dans `src/lib/purchaseRates.ts`. La mise à jour est manuelle.
+
 ## Assurance emprunteur
 
 | Règle                                                                                         | Référence                   | Source lue                                                               | Vérifié le |

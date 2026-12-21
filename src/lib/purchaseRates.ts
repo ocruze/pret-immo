@@ -1,0 +1,19 @@
+// Average rates of fixed-rate loans, without insurance, per duration in years. Source and date of the check: docs/reglementation.md.
+export const PURCHASE_RATES = {
+    month: "2026-08",
+    source: "Observatoire Crédit Logement/CSA",
+    rates: { 15: 3.14, 20: 3.27, 25: 3.35 },
+};
+
+export type PurchaseDuration = keyof typeof PURCHASE_RATES.rates;
+
+// The columns of the card, in screen order.
+export const PURCHASE_DURATIONS: PurchaseDuration[] = [15, 20, 25];
+
+const MAX_RATES_AGE_IN_MONTHS = 6;
+
+// Counts in calendar months, whatever the day. The month of the rates is “2026-08”.
+export const areRatesStale = (ratesMonth: string, today: Date): boolean => {
+    const [year, month] = ratesMonth.split("-").map(Number);
+    return (today.getFullYear() - year) * 12 + today.getMonth() + 1 - month > MAX_RATES_AGE_IN_MONTHS;
+};
