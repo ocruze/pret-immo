@@ -2,7 +2,7 @@
 import "@mantine/core/styles.css";
 import "../../styles.css";
 
-import { Box, ColorSchemeScript, Flex, MantineProvider } from "@mantine/core";
+import { Box, Flex, MantineProvider } from "@mantine/core";
 import type { ReactNode } from "react";
 
 import type { Objective } from "../../lib/objective";
@@ -28,26 +28,23 @@ export function Shell({ simulatorUrl, objective, onObjectiveSelect, children }: 
     const assumptionsHref = `${simulatorUrl ?? ""}#hypotheses`;
 
     return (
-        <>
-            <ColorSchemeScript forceColorScheme="light" />
-            <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="light" forceColorScheme="light">
-                <a href="#content" className={classes.skipLink}>
-                    Aller au contenu principal
-                </a>
-                <Flex direction="column" mih="100vh">
-                    <Header
-                        homeHref={homeHref}
-                        assumptionsHref={assumptionsHref}
-                        simulatorHref={simulatorUrl ?? import.meta.env.BASE_URL}
-                        objective={objective}
-                        onObjectiveSelect={onObjectiveSelect}
-                    />
-                    <Box component="main" id="content" tabIndex={-1} flex={1} className={classes.main}>
-                        {children}
-                    </Box>
-                    <Footer homeHref={homeHref} assumptionsHref={assumptionsHref} />
-                </Flex>
-            </MantineProvider>
-        </>
+        <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="light" forceColorScheme="light">
+            <a href="#content" className={classes.skipLink}>
+                Aller au contenu principal
+            </a>
+            <Flex direction="column" mih="100vh">
+                <Header
+                    homeHref={homeHref}
+                    assumptionsHref={assumptionsHref}
+                    simulatorHref={simulatorUrl ?? import.meta.env.BASE_URL}
+                    objective={objective}
+                    onObjectiveSelect={onObjectiveSelect}
+                />
+                <Box component="main" id="content" tabIndex={-1} flex={1} className={classes.main}>
+                    {children}
+                </Box>
+                <Footer homeHref={homeHref} assumptionsHref={assumptionsHref} />
+            </Flex>
+        </MantineProvider>
     );
 }
