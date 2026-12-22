@@ -1,6 +1,7 @@
 import { Title } from "@mantine/core";
 import { useForm } from "@mantine/form";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { buildDebtSummary, debtRatioErrorIntro } from "../../lib/debtSummary";
 import { listErrorFields, type FieldErrors } from "../../lib/errorFields";
@@ -29,6 +30,7 @@ import type { Objective } from "../../lib/objective";
 import { validatePurchaseInputs, type PurchaseInputs } from "../../lib/purchase";
 import { buildPurchaseCard, INITIAL_PURCHASE_SELECTION, keepSelection } from "../../lib/purchaseCard";
 import { PURCHASE_RATES } from "../../lib/purchaseRates";
+import { buildPurchaseSummary, type SettingLoan } from "../../lib/purchaseSummary";
 import { buildResultSummary } from "../../lib/resultSummary";
 import { buildYearlyChart } from "../../lib/yearlyChart";
 import { Assumptions } from "../Assumptions/Assumptions";
@@ -65,8 +67,13 @@ const numberFromInput = (value: unknown): number | undefined => {
     return Number.isFinite(numeric) ? numeric : undefined;
 };
 
+type LoanCapacityProps = {
+    objective: Objective;
+    onObjectiveSelect: (objective: Objective) => void;
+};
+
 // The form and the result. The objective changes what the form asks and what the panel shows: the inputs are the same for all of them.
-export default function LoanCapacity({ objective }: { objective: Objective }) {
+export default function LoanCapacity({ objective, onObjectiveSelect }: LoanCapacityProps) {
     const isAmount = objective === "amount";
     const isPurchase = objective === "purchase";
     // The selected cell and the shown value are kept here, with the form: the Back button finds them again.
@@ -79,6 +86,7 @@ export default function LoanCapacity({ objective }: { objective: Objective }) {
     // The sections of the form are kept here too: the links to the fields in error open them.
     const [openFormSections, setOpenFormSections] = useState<string[]>([]);
     const { focusField, handleSectionOpened } = useFieldFocus(openFormSections, setOpenFormSections);
+    const pageTitle = useRef<HTMLHeadingElement>(null);
 
     const form = useForm<LoanFormValues>({
         mode: "controlled",
@@ -187,6 +195,17 @@ export default function LoanCapacity({ objective }: { objective: Objective }) {
         setFieldValue("inputMode", value);
     };
 
+    // The setting of a purchase goes to “Un montant précis”. Its page starts at the top, with the focus on its title.
+    const openInAmount = (loan: SettingLoan) => {
+        // The title of the amount is in the page before it takes the focus.
+        flushSync(() => {
+            form.setValues(loan);
+            onObjectiveSelect("amount");
+        });
+        window.scrollTo(0, 0);
+        pageTitle.current?.focus({ preventScroll: true });
+    };
+
     // Derived state
     const totalMonths = durationYears * 12;
 
@@ -215,7 +234,7 @@ export default function LoanCapacity({ objective }: { objective: Objective }) {
     // The purchase has its own panel, without the chart and the table of one loan.
     const hasResult = !isPurchase && !hasInputErrors && budgetBlocker === null && (isAmount || maxLoanPrincipal > 0);
 
-    const purchaseCard = buildPurchaseCard({
+    const purchaseCardParams = {
         inputs: purchaseInputs,
         errors: purchaseErrors,
         isFormValid: !hasInputErrors,
@@ -223,7 +242,8 @@ export default function LoanCapacity({ objective }: { objective: Objective }) {
         applicationFee,
         guaranteeFee,
         isGuaranteeFinanced: guaranteePayment === "financed",
-    });
+    };
+    const purchaseCard = buildPurchaseCard(purchaseCardParams);
     const keptSelection = keepSelection(purchaseSelection, purchaseCard);
     // The row of the selected cell left the card: the state follows during the render.
     if (isPurchase && keptSelection !== purchaseSelection) setPurchaseSelection(keptSelection);
@@ -243,6 +263,7 @@ export default function LoanCapacity({ objective }: { objective: Objective }) {
     const purchaseRateWarning = [...Object.values(purchaseInputs.rates), purchaseInputs.otherRate]
         .map((rate) => getInterestRateWarning(rate))
         .find((warning) => warning !== undefined);
+    const purchaseSummary = isPurchase ? buildPurchaseSummary({ ...purchaseCardParams, card: purchaseCard, selection: keptSelection }) : null;
     const summary =
         hasResult && !isAmount
             ? buildResultSummary({
@@ -322,7 +343,7 @@ export default function LoanCapacity({ objective }: { objective: Objective }) {
         <div id="loan-capacity">
             <div className={classes.zones}>
                 <div className={classes.formZone}>
-                    <Title order={1} className={classes.pageTitle}>
+                    <Title order={1} className={classes.pageTitle} ref={pageTitle} tabIndex={-1}>
                         {PAGE_TITLES[objective]}
                     </Title>
                     <LoanForm
@@ -341,6 +362,7 @@ export default function LoanCapacity({ objective }: { objective: Objective }) {
                 {isPurchase ? (
                     <PurchasePanel
                         card={purchaseCard}
+                        summary={purchaseSummary}
                         errors={purchaseErrors}
                         errorFields={purchaseErrorFields}
                         isFormValid={!hasInputErrors}
@@ -351,6 +373,7 @@ export default function LoanCapacity({ objective }: { objective: Objective }) {
                         view={purchaseView}
                         onViewChange={setPurchaseView}
                         onFocusField={focusField}
+                        onOpenInAmount={openInAmount}
                     />
                 ) : (
                     <ResultPanel

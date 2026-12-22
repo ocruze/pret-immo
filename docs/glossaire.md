@@ -34,6 +34,31 @@ _À éviter_ : revenu minimal, salaire nécessaire
 Mensualités, assurance comprise, des crédits que l'emprunteur rembourse déjà, quelle que soit leur nature.
 _À éviter_ : charges, qui peuvent inclure un loyer ou une pension
 
+## Achat
+
+**Apport** (`contribution`) :
+Épargne que l’emprunteur met dans l’achat. L’apport disponible (`availableContribution`) est la somme la plus élevée qu’il peut mettre.
+_À éviter_ : mise de fonds
+
+**Apport utilisé** (`contribution`) :
+Part de l’apport disponible qu’un réglage met dans l’achat.
+
+**Frais d’achat** (`purchaseFees`) :
+Frais de notaire et taxes de l’achat. Le TAEG ne les compte pas.
+_À éviter_ : frais de notaire seuls, frais du prêt
+
+**Coût de l’achat** (`purchaseCost`) :
+Prix du bien plus les frais d’achat.
+_À éviter_ : coût total, qui désigne le coût du prêt
+
+**Réglage** (`setting`) :
+Un apport utilisé, une durée et un taux d’intérêt. C’est une case de la carte.
+_À éviter_ : scénario, montage
+
+**Épargne conservée** (`keptSavings`) :
+Apport disponible, moins l’apport utilisé, les frais de dossier et de courtage et la garantie payée comptant. Sans emprunt, les frais ne sont pas déduits. Négative, elle donne la somme qui manque (`shortfall`).
+_À éviter_ : reste à vivre, épargne restante
+
 ## Prêt
 
 **Capacité d'emprunt** (`maxLoanPrincipal`) :

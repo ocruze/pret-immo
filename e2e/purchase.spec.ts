@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { box, doubleTextSize, field, header, horizontalOverflow, openSection, results, section } from "./helpers";
+import { box, chooseInsuranceRate, clippedElements, doubleTextSize, field, header, horizontalOverflow, openSection, results, section } from "./helpers";
 
 const WIDTHS = [320, 768, 1280];
 const TITLE = "Comment financer votre achat ?";
@@ -30,6 +30,21 @@ const otherDuration = (page: Page) => field(page, "Autre durée");
 const otherContribution = (page: Page) => field(page, "Autre apport");
 const alert = (page: Page) => results(page).getByRole("group", { name: /^Résultat non calculé/ });
 const legend = (page: Page) => results(page).getByText("Plus la case est foncée, plus vous payez d’intérêts.");
+
+// The summary of the selected setting, under the legend.
+const summary = (page: Page) => results(page).getByRole("region", { name: "Réglage choisi" });
+// A line of its list: the amount of a label.
+const amountOf = (page: Page, label: string) =>
+    summary(page)
+        .locator("dl > div")
+        .filter({ has: page.locator("dt", { hasText: new RegExp(`^${label}`) }) })
+        .locator("dd");
+// The data of the example of the issue: an income of 3 600 € and 1 000 € of application fee.
+const fillExample = async (page: Page) => {
+    await field(page, "Revenu mensuel").fill("3600");
+    await openSection(page, "Frais de dossier et de courtage");
+    await field(page, "Frais de dossier et de courtage").fill("1000");
+};
 
 // The text that the screen shows, without the texts for screen readers, which take 1 px.
 const shownText = (target: Locator) =>
@@ -412,6 +427,247 @@ test.describe("errors", () => {
     });
 });
 
+test.describe("summary of the selected setting", () => {
+    test.beforeEach(async ({ page }) => {
+        await gotoPurchase(page);
+        await fillExample(page);
+    });
+
+    test("says the example of the issue: 1 000,05 € a month for 40 000 € over 20 years", async ({ page }) => {
+        await cell(page, "40 000 € d’apport, 20 ans").click();
+
+        await expect(summary(page)).toContainText(spaced("40 000 € d’apport, sur 20 ans au taux de 3,27 %", { isStart: false }));
+        await expect(summary(page).getByText("1 000,05 €", { exact: true })).toBeVisible();
+        await expect(summary(page).getByText(spaced("Sous la limite de 35 %"))).toBeVisible();
+        await expect(amountOf(page, "Taux d’endettement")).toHaveText(spaced("27,8 %"));
+        await expect(amountOf(page, "Capital emprunté")).toHaveText(spaced("176 000 €"));
+        await expect(amountOf(page, "Intérêts sur toute la durée")).toHaveText(spaced("64 012 €"));
+        await expect(amountOf(page, "Épargne conservée")).toHaveText(spaced("19 000 €"));
+        expect((await box(summary(page))).y).toBeGreaterThan((await box(legend(page))).y);
+    });
+
+    test("follows the inputs: 29,0 % with an insurance of 0,30 %, and a verdict above the limit", async ({ page }) => {
+        await cell(page, "40 000 € d’apport, 20 ans").click();
+        await chooseInsuranceRate(page);
+
+        await expect(amountOf(page, "Taux d’endettement")).toHaveText(spaced("29,0 %"));
+
+        await field(page, "Revenu mensuel").fill("2600");
+        await expect(summary(page).getByText(spaced("Au-dessus de la limite de 35 %"))).toBeVisible();
+    });
+
+    test("warns about the missing sum: 1 000 € with the whole contribution of 60 000 €", async ({ page }) => {
+        await expect(summary(page).getByText(spaced("Il vous manque 1 000 €"))).toBeVisible();
+        await expect(amountOf(page, "Épargne conservée")).toHaveText(spaced("-1 000 €"));
+
+        await cell(page, "40 000 € d’apport, 20 ans").click();
+        await expect(summary(page).getByText("Il vous manque")).toHaveCount(0);
+    });
+
+    test("says “Aucun emprunt nécessaire” and the kept savings without a loan", async ({ page }) => {
+        await field(page, "Apport disponible").fill("230000");
+
+        await expect(summary(page).getByText("Aucun emprunt nécessaire")).toBeVisible();
+        await expect(summary(page).locator("dt")).toHaveText([/^Épargne conservée/]);
+        await expect(amountOf(page, "Épargne conservée")).toHaveText(spaced("14 000 €"));
+        await expect(summary(page).getByRole("button")).toHaveCount(0);
+    });
+
+    test("a sentence replaces it when a rate is to correct", async ({ page }) => {
+        await rate(page, 20).fill("");
+
+        await expect(results(page).getByText(spaced("Le taux sur 20 ans est à corriger : le détail de ce réglage n’est pas calculé."))).toBeVisible();
+        await expect(summary(page)).toHaveCount(0);
+    });
+
+    const unavailable: [string, (page: Page) => Promise<void>, string][] = [
+        [
+            "the free column is incomplete",
+            async (page) => {
+                await otherDuration(page).fill("22");
+            },
+            "Saisissez une durée et son taux dans la colonne « Autre durée », ou choisissez une autre case.",
+        ],
+        [
+            "the free row is empty",
+            async (page) => {
+                await otherContribution(page).fill("42500");
+                await otherContribution(page).fill("");
+            },
+            "Saisissez un autre apport, ou choisissez une case de la carte.",
+        ],
+    ];
+    for (const [name, prepare, sentence] of unavailable) {
+        test(`a sentence replaces it when ${name}, and the screen readers hear it`, async ({ page }) => {
+            await prepare(page);
+
+            await expect(results(page).locator("p", { hasText: spaced(sentence) })).toBeVisible();
+            await expect(page.getByRole("status")).toHaveText(spaced(sentence));
+            await expect(summary(page)).toHaveCount(0);
+        });
+    }
+
+    for (const [name, contribution] of [
+        ["with a loan and a missing sum", "60000"],
+        ["without a loan", "230000"],
+    ]) {
+        test(`at 320 px, with a text of 200 %, nothing is cut in the summary ${name}`, async ({ page }) => {
+            await field(page, "Apport disponible").fill(contribution);
+            await page.setViewportSize({ width: 320, height: 900 });
+            await doubleTextSize(page);
+
+            await expect(summary(page)).toBeVisible();
+            expect(await clippedElements(summary(page))).toEqual([]);
+        });
+    }
+
+    test("is absent with an error in the form", async ({ page }) => {
+        await expect(summary(page)).toBeVisible();
+        await field(page, "Prix du bien").fill("");
+
+        await expect(summary(page)).toHaveCount(0);
+        await expect(results(page).getByText("n’est pas calculé", { exact: false })).toHaveCount(0);
+    });
+});
+
+const detailButton = (page: Page) => summary(page).getByRole("button", { name: "Voir ce prêt en détail" });
+const AMOUNT_TITLE = "Pouvez-vous emprunter ce montant ?";
+const duration = (page: Page) => page.getByRole("slider", { name: "Durée du prêt" });
+
+// The fields that the button writes in “Un montant précis”.
+const expectLoan = async (page: Page, principal: string, years: string, interestRate: string) => {
+    await expect(page.getByRole("heading", { level: 1, name: AMOUNT_TITLE })).toBeVisible();
+    await expect(page).toHaveURL(/\?objectif=montant$/);
+    await expect(field(page, "Capital à emprunter")).toHaveValue(principal);
+    await expect(duration(page)).toHaveValue(years);
+    await expect(field(page, "Taux d’intérêt")).toHaveValue(interestRate);
+};
+
+test.describe("link to “Un montant précis”", () => {
+    test.beforeEach(async ({ page }) => {
+        await gotoPurchase(page);
+        await fillExample(page);
+    });
+
+    test("says what it opens, under the button", async ({ page }) => {
+        await cell(page, "40 000 € d’apport, 20 ans").click();
+
+        await expect(detailButton(page)).toHaveAccessibleDescription(
+            spaced("Ouvre « Un montant précis » avec 176 000 €, sur 20 ans à 3,27 % : coûts, TAEG et tableau d’amortissement.")
+        );
+        await expect(summary(page).getByText("Ouvre « Un montant précis »", { exact: false })).toBeVisible();
+    });
+
+    test("opens the loan of the example: 176 000 €, 20 years, 3,27 %, and shows 1 000,05 € and 27,8 %", async ({ page }) => {
+        await cell(page, "40 000 € d’apport, 20 ans").click();
+        await detailButton(page).click();
+
+        await expectLoan(page, "176000", "20", "3,27");
+        await expect(amountLink(page)).toHaveAttribute("aria-current", "page");
+        await expect(
+            results(page)
+                .locator("dl > div", { hasText: /^Mensualité de crédit/ })
+                .locator("dd")
+        ).toHaveText(spaced("1 000,05 €"));
+        await expect(results(page).getByText(spaced("27,8 %")).first()).toBeVisible();
+    });
+
+    test("opens a free setting: 22 years at 3,30 %", async ({ page }) => {
+        await fillFreeSetting(page);
+        await detailButton(page).click();
+
+        await expectLoan(page, "173500", "22", "3,3");
+        await expect(
+            results(page)
+                .locator("dl > div", { hasText: /^Mensualité de crédit/ })
+                .locator("dd")
+        ).toHaveText(spaced("925,24 €"));
+    });
+
+    test("replaces the capital, the duration and the rate already entered, and keeps the other common fields", async ({ page }) => {
+        await amountLink(page).click();
+        await field(page, "Capital à emprunter").fill("150000");
+        await duration(page).fill("15");
+        await field(page, "Taux d’intérêt").fill("4,5");
+        await field(page, "Crédits en cours").fill("100");
+        await purchaseLink(page).click();
+
+        await cell(page, "40 000 € d’apport, 25 ans").click();
+        await detailButton(page).click();
+
+        await expectLoan(page, "176000", "25", "3,35");
+        await expect(field(page, "Revenu mensuel")).toHaveValue("3600");
+        await expect(field(page, "Crédits en cours")).toHaveValue("100");
+        await expect(section(page, "Frais de dossier et de courtage")).toHaveAccessibleName(spaced("Frais de dossier et de courtage 1 000 €"));
+        await capacityLink(page).click();
+        await expect(duration(page)).toHaveValue("25");
+        await expect(field(page, "Taux d’intérêt")).toHaveValue("3,35");
+    });
+
+    test("the Back button returns to the purchase, with all its inputs and the selected cell", async ({ page }) => {
+        await field(page, "Prix du bien").fill("210000");
+        await rate(page, 15).fill("3,2");
+        await fillFreeSetting(page);
+        await cell(page, "40 000 € d’apport, 15 ans").click();
+        await detailButton(page).click();
+        await expect(page).toHaveURL(/\?objectif=montant$/);
+
+        await page.goBack();
+
+        await expect(page).toHaveURL(/\?objectif=achat$/);
+        await expect(field(page, "Prix du bien")).toHaveValue("210000");
+        await expect(rate(page, 15)).toHaveValue("3,2");
+        await expect(otherContribution(page)).toHaveValue("42500");
+        await expect(otherDuration(page)).toHaveValue("22");
+        await expect(otherRate(page)).toHaveValue(/^3,30?$/);
+        await expect(selected(page)).toHaveAccessibleName(spaced("40 000 € d’apport, 15 ans"));
+    });
+
+    for (const width of WIDTHS) {
+        test(`at ${width} px, it arrives at the top of the page, with the focus on the title`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 700 });
+            await cell(page, "40 000 € d’apport, 20 ans").click();
+            expect((await box(detailButton(page))).height).toBeGreaterThanOrEqual(44);
+            await detailButton(page).focus();
+            await page.keyboard.press("Enter");
+
+            await expect(page.getByRole("heading", { level: 1, name: AMOUNT_TITLE })).toBeFocused();
+            expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        });
+    }
+});
+
+const staleWarning = (page: Page) => results(page).getByText("Ces taux datent de plus de 6 mois. Vérifiez les taux actuels.");
+// The clock of the page is set before the visit. The rates are of August 2026.
+const visitOn = async (page: Page, date: string, width = 1280) => {
+    await page.clock.setFixedTime(new Date(`${date}T12:00:00`));
+    await gotoPurchase(page, width);
+};
+
+test.describe("old rates", () => {
+    test("no warning on 28 February 2027", async ({ page }) => {
+        await visitOn(page, "2027-02-28");
+
+        await expect(table(page)).toBeVisible();
+        await expect(staleWarning(page)).toHaveCount(0);
+    });
+
+    for (const width of WIDTHS) {
+        test(`at ${width} px, a warning over the card from 1 March 2027, before the warning about a rate`, async ({ page }) => {
+            await visitOn(page, "2027-03-01", width);
+            await rate(page, 20).fill("11");
+
+            await expect(staleWarning(page)).toBeVisible();
+            const rateWarning = results(page).getByText("Attention : Ce taux est très élevé. Vérifiez votre saisie.");
+            expect((await box(staleWarning(page))).y).toBeLessThan((await box(rateWarning)).y);
+            expect((await box(rateWarning)).y).toBeLessThan((await box(table(page))).y);
+            const { violations } = await new AxeBuilder({ page }).analyze();
+            expect(violations).toEqual([]);
+            expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+        });
+    }
+});
+
 const firstColumn = (page: Page) => [table(page).locator("thead th").first(), rowHeaders(page).first(), rowHeaders(page).last()];
 
 test.describe("small screen", () => {
@@ -473,6 +729,9 @@ test.describe("page quality of the purchase", () => {
         },
         "an error in the form": async (page) => {
             await field(page, "Prix du bien").fill("");
+        },
+        "a missing sum": async (page) => {
+            await fillExample(page);
         },
         "errors in the card": async (page) => {
             await rate(page, 20).fill("");

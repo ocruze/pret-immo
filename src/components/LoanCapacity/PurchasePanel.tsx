@@ -1,19 +1,25 @@
-import { Box, Text, Title, VisuallyHidden } from "@mantine/core";
+import { Alert, Box, Text, Title, VisuallyHidden } from "@mantine/core";
 import type { UseFormReturnType } from "@mantine/form";
+import { IconAlertCircle } from "@tabler/icons-react";
 
 import { describePurchaseErrors, type ErrorField, type ErrorFieldName } from "../../lib/errorFields";
 import type { PurchaseInputErrors } from "../../lib/purchase";
 import { describePurchaseCell, findSelectedCell, type PurchaseCard as Card, type PurchaseSelection } from "../../lib/purchaseCard";
-import { describeRatesMonth, PURCHASE_RATES } from "../../lib/purchaseRates";
+import { areRatesStale, describeRatesMonth, PURCHASE_RATES } from "../../lib/purchaseRates";
+import type { PurchaseSummary as Summary, SettingLoan } from "../../lib/purchaseSummary";
 import ExternalLink from "../ExternalLink/ExternalLink";
 import ErrorAlert from "./ErrorAlert";
 import type { LoanFormValues } from "./loanFormFields";
 import PurchaseCard, { type PurchaseView } from "./PurchaseCard";
 import PurchaseLegend from "./PurchaseLegend";
+import PurchaseSummary from "./PurchaseSummary";
 import SegmentedRadio from "./SegmentedRadio";
 
 import classes from "./LoanCapacity.module.css";
 import panelClasses from "./PurchasePanel.module.css";
+
+// The date of the visit: read once, when the page loads.
+const ARE_RATES_OLD = areRatesStale(PURCHASE_RATES.month, new Date());
 
 const TITLE_ID = "purchase-card-title";
 const CARD_NAME_ID = "purchase-card-name";
@@ -30,6 +36,8 @@ const VIEW_CAPTIONS: Record<PurchaseView, string> = {
 
 type PurchasePanelProps = {
     card: Card;
+    // Null with an error in a field of the form.
+    summary: Summary | null;
     errors: PurchaseInputErrors;
     // The fields in error, of the form and of the card.
     errorFields: ErrorField[];
@@ -42,18 +50,34 @@ type PurchasePanelProps = {
     view: PurchaseView;
     onViewChange: (view: PurchaseView) => void;
     onFocusField: (name: ErrorFieldName) => void;
+    onOpenInAmount: (loan: SettingLoan) => void;
 };
 
-// The panel of the purchase: the card that compares the contributions and the durations.
+// The panel of the purchase: the card that compares the contributions and the durations, then the selected setting.
 export default function PurchasePanel(props: PurchasePanelProps) {
-    const { card, errors, errorFields, isFormValid, rateWarning, form, selection, onSelectionChange, view, onViewChange, onFocusField } = props;
+    const {
+        card,
+        summary,
+        errors,
+        errorFields,
+        isFormValid,
+        rateWarning,
+        form,
+        selection,
+        onSelectionChange,
+        view,
+        onViewChange,
+        onFocusField,
+        onOpenInAmount,
+    } = props;
     const errorSummary = errorFields.length === 0 ? null : describePurchaseErrors(errorFields);
     const selectedCell = findSelectedCell(card, selection);
 
     // One short message for screen readers: the errors, or the selected cell.
     const getStatus = (): string => {
         if (errorSummary !== null) return `${errorSummary.title}. Champs à corriger : ${errorFields.map((field) => field.label).join(", ")}.`;
-        const cell = selectedCell === null ? "" : `${describePurchaseCell(selectedCell, selection.column)}.`;
+        const missing = summary?.kind === "unavailable" ? summary.message : "";
+        const cell = selectedCell === null ? missing : `${describePurchaseCell(selectedCell, selection.column)}.`;
         return [cell, rateWarning].filter(Boolean).join(" ");
     };
 
@@ -78,6 +102,17 @@ export default function PurchasePanel(props: PurchasePanelProps) {
                 </ExternalLink>
                 ) : remplacez-les par les taux de votre offre.
             </Text>
+
+            {ARE_RATES_OLD && (
+                <Alert
+                    color="attention"
+                    title="Ces taux datent de plus de 6 mois. Vérifiez les taux actuels."
+                    icon={<IconAlertCircle aria-hidden="true" />}
+                    classNames={{ root: classes.alert, title: classes.alertTitle }}
+                    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the Mantine component renders the group role
+                    role="group"
+                />
+            )}
 
             {rateWarning !== undefined && (
                 <Text size="sm" fw={600} c="attention">
@@ -111,6 +146,8 @@ export default function PurchasePanel(props: PurchasePanelProps) {
             </div>
 
             {isFormValid && <PurchaseLegend />}
+
+            {summary !== null && <PurchaseSummary summary={summary} onOpenInAmount={onOpenInAmount} />}
         </section>
     );
 }

@@ -25,7 +25,7 @@ export default function Simulator() {
 
     return (
         <Shell objective={objective} onObjectiveSelect={selectObjective}>
-            <LoanCapacity objective={objective} />
+            <LoanCapacity objective={objective} onObjectiveSelect={selectObjective} />
         </Shell>
     );
 }

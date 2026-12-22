@@ -44,7 +44,7 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 - Les teintes, les hachures et le cadre de sélection restent en mode couleurs forcées (`forced-color-adjust: none`).
 - Dans un tableau qui défile, la première colonne reste visible. Pendant le défilement, une ombre à sa droite montre que le contenu passe dessous.
 - Dans un tableau plus haut que l'écran, les en-têtes de colonnes restent en haut de l'écran, sur fond blanc. Ils partent avec la fin du tableau.
-- Le quadrillage est réservé au résultat : la carte de capacité.
+- Le quadrillage est réservé au résultat : la carte de capacité, la carte du taux d’endettement et la carte du réglage choisi d’un achat.
 - Un lien dans un texte est souligné. La couleur seule ne le distingue pas.
 - Un lien vers un autre site s'ouvre dans un nouvel onglet. Utilise `ExternalLink` : une icône l'indique à l'écran, et « (nouvel onglet) » aux lecteurs d'écran.
 - Le curseur est une main sur les liens et les accordéons (`cursorType` du thème).
@@ -56,7 +56,7 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 
 ## Contrastes
 
-Le seuil est 4,5 pour un texte et 3 pour un composant. Playwright contrôle les textes avec axe, dans les trois états de la page : résultat, saisie en erreur, aucune capacité. Pour l’objectif « Achat », il contrôle le résultat, les cases hachurées ou sans emprunt, et les erreurs du formulaire ou de la carte.
+Le seuil est 4,5 pour un texte et 3 pour un composant. Playwright contrôle les textes avec axe, dans les trois états de la page : résultat, saisie en erreur, aucune capacité. Pour l’objectif « Achat », il contrôle le résultat, les cases hachurées ou sans emprunt, la somme qui manque, les taux de plus de 6 mois et les erreurs du formulaire ou de la carte.
 
 Axe ne contrôle ni les composants, ni un texte sur le quadrillage. Si tu changes une de ces couleurs, recalcule son rapport :
 
