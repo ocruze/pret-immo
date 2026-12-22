@@ -106,7 +106,7 @@ test.describe("how it is calculated", () => {
             "Une case hachurée dépasse la limite d’endettement de 35 %",
         ],
         "Taux moyens": [
-            "des taux moyens d’août 2026 de l’Observatoire Crédit Logement/CSA : 3,14 % sur 15 ans, 3,27 % sur 20 ans et 3,35 % sur 25 ans",
+            "des taux moyens de novembre 2026 de l’Observatoire Crédit Logement/CSA : 3,44 % sur 15 ans, 3,69 % sur 20 ans et 3,72 % sur 25 ans",
             "Ces taux ne comptent ni l’assurance, ni la garantie.",
         ],
         Arrondis: [

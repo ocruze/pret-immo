@@ -10,7 +10,7 @@ import classes from "./Assumptions.module.css";
 const ASSUMPTIONS_HASH = "#hypotheses";
 const OPEN_VALUE = "assumptions";
 
-// The rates that the card of the purchase starts from: “3,14 % sur 15 ans, 3,27 % sur 20 ans et 3,35 % sur 25 ans”.
+// The rates that the card of the purchase starts from: “3,44 % sur 15 ans, 3,69 % sur 20 ans et 3,72 % sur 25 ans”.
 const averageRates = new Intl.ListFormat("fr-FR", { type: "conjunction" }).format(
     PURCHASE_DURATIONS.map((years) => `${formatCardRate(PURCHASE_RATES.rates[years])} sur ${years} ans`)
 );

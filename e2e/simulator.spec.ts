@@ -392,7 +392,7 @@ test.describe("footer", () => {
             "Assurance emprunteur (Service Public) (nouvel onglet)": "https://www.service-public.gouv.fr/particuliers/vosdroits/F1671",
             "TAEG (Service Public) (nouvel onglet)": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2456",
             "Taux moyens (Observatoire Crédit Logement/CSA) (nouvel onglet)":
-                "https://lobservatoire.creditlogement.fr/wp-content/uploads/sites/2/2026/09/TDB_L_Observatoire_Credit_Logement_CSA_aout2026.pdf",
+                "https://lobservatoire.creditlogement.fr/wp-content/uploads/sites/2/2026/12/TDB_L_Observatoire_Credit_Logement_CSA_novembre2026.pdf",
             Simulateur: "#top",
             "Comment c’est calculé": "#hypotheses",
             "Mentions légales": "/pret-immo/mentions-legales.html",

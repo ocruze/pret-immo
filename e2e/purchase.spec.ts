@@ -24,6 +24,7 @@ const rowHeaders = (page: Page) => rows(page).locator("th");
 // The button of a cell, by the start of its name: “40 000 € d’apport, 20 ans”.
 const cell = (page: Page, name: string) => table(page).getByRole("button", { name: spaced(name) });
 const selected = (page: Page) => table(page).getByRole("button", { pressed: true });
+// The figures of the examples need their own rates: these tests type them over the pre-filled rates.
 const rate = (page: Page, years: number) => field(page, `Taux d’intérêt sur ${years} ans, en % par an`);
 const otherRate = (page: Page) => field(page, "Taux d’intérêt sur l’autre durée, en % par an");
 const otherDuration = (page: Page) => field(page, "Autre durée");
@@ -228,6 +229,7 @@ test.describe("form of the purchase", () => {
     test("empty purchase fees and contribution count as 0 €", async ({ page }) => {
         await field(page, "Frais d’achat").fill("");
         await field(page, "Apport disponible").fill("");
+        await rate(page, 20).fill("3,27");
 
         await expect(rowHeaders(page).first()).toHaveText(spaced("0 €"));
         await expect(alert(page)).toHaveCount(0);
@@ -242,9 +244,9 @@ test.describe("card", () => {
 
     test("has the durations, the pre-filled rates with their month and source, and the steps of the contribution", async ({ page }) => {
         await expect(table(page).locator("thead tr").first().locator("th")).toHaveText(["Apport utilisé", "15 ans", "20 ans", "25 ans", /Autre durée/]);
-        await expect(rate(page, 15)).toHaveValue("3,14");
-        await expect(rate(page, 20)).toHaveValue("3,27");
-        await expect(rate(page, 25)).toHaveValue("3,35");
+        await expect(rate(page, 15)).toHaveValue("3,44");
+        await expect(rate(page, 20)).toHaveValue("3,69");
+        await expect(rate(page, 25)).toHaveValue("3,72");
         await expect(otherRate(page)).toHaveValue("");
         await expect(otherDuration(page)).toHaveValue("");
         await expect(otherContribution(page)).toHaveValue("");
@@ -253,12 +255,13 @@ test.describe("card", () => {
             ...["60 000 €", "50 000 €", "40 000 €", "30 000 €", "20 000 €", "10 000 €", "0 €"].map((amount) => spaced(amount)),
             /Autre apport/,
         ]);
-        await expect(results(page).getByText(/Ce sont les taux moyens d’août 2026/)).toBeVisible();
-        await expect(results(page).getByRole("link", { name: /^Observatoire Crédit Logement\/CSA/ })).toHaveAttribute("href", /aout2026\.pdf$/);
+        await expect(results(page).getByText(/Ce sont les taux moyens de novembre 2026/)).toBeVisible();
+        await expect(results(page).getByRole("link", { name: /^Observatoire Crédit Logement\/CSA/ })).toHaveAttribute("href", /novembre2026\.pdf$/);
         await expect(page.getByRole("contentinfo").getByRole("link", { name: /^Taux moyens \(Observatoire Crédit Logement\/CSA\)/ })).toBeVisible();
     });
 
     test("a cell gives the installment and the interest: 1 000,05 € for 40 000 € over 20 years", async ({ page }) => {
+        await rate(page, 20).fill("3,27");
         const target = cell(page, "40 000 € d’apport, 20 ans");
 
         await expect(target).toHaveAccessibleName(spaced("40 000 € d’apport, 20 ans : 1 000,05 € par mois, 64 012 € d’intérêts"));
@@ -309,6 +312,7 @@ test.describe("card", () => {
     test("a cell over the limit of 35 % is hatched, without a shade, and says it", async ({ page }) => {
         await field(page, "Revenu mensuel").fill("3600");
         await field(page, "Apport disponible").fill("30000");
+        await rate(page, 15).fill("3,14");
 
         const target = cell(page, "30 000 € d’apport, 15 ans");
         await expect(target).toHaveAccessibleName(spaced("30 000 € d’apport, 15 ans : 1 297,04 € par mois, "));
@@ -405,7 +409,7 @@ test.describe("errors", () => {
             await expect(rows(page)).toHaveCount(2);
             await expect(rows(page).locator("td")).toHaveText(Array(8).fill(/—/));
             await expect(table(page).getByRole("button")).toHaveCount(0);
-            await expect(rate(page, 20)).toHaveValue("3,27");
+            await expect(rate(page, 20)).toHaveValue("3,69");
             await expect(legend(page)).toHaveCount(0);
             await expect(page.getByRole("status")).toContainText("Résultat non calculé. Champs à corriger : Prix du bien.");
 
@@ -480,6 +484,7 @@ test.describe("summary of the selected setting", () => {
     });
 
     test("says the example of the issue: 1 000,05 € a month for 40 000 € over 20 years", async ({ page }) => {
+        await rate(page, 20).fill("3,27");
         await cell(page, "40 000 € d’apport, 20 ans").click();
 
         await expect(summary(page)).toContainText(spaced("40 000 € d’apport, sur 20 ans au taux de 3,27 %", { isStart: false }));
@@ -493,6 +498,7 @@ test.describe("summary of the selected setting", () => {
     });
 
     test("follows the inputs: 29,0 % with an insurance of 0,30 %, and a verdict above the limit", async ({ page }) => {
+        await rate(page, 20).fill("3,27");
         await cell(page, "40 000 € d’apport, 20 ans").click();
         await chooseInsuranceRate(page);
 
@@ -607,6 +613,7 @@ test.describe("link to “Un montant précis”", () => {
     });
 
     test("says what it opens, under the button", async ({ page }) => {
+        await rate(page, 20).fill("3,27");
         await cell(page, "40 000 € d’apport, 20 ans").click();
 
         await expect(detailButton(page)).toHaveAccessibleDescription(
@@ -616,6 +623,7 @@ test.describe("link to “Un montant précis”", () => {
     });
 
     test("opens the loan of the example: 176 000 €, 20 years, 3,27 %, and shows 1 000,05 € and 27,8 %", async ({ page }) => {
+        await rate(page, 20).fill("3,27");
         await cell(page, "40 000 € d’apport, 20 ans").click();
         await detailButton(page).click();
 
@@ -649,6 +657,7 @@ test.describe("link to “Un montant précis”", () => {
         await field(page, "Crédits en cours").fill("100");
         await purchaseLink(page).click();
 
+        await rate(page, 25).fill("3,35");
         await cell(page, "40 000 € d’apport, 25 ans").click();
         await detailButton(page).click();
 
@@ -695,23 +704,23 @@ test.describe("link to “Un montant précis”", () => {
 });
 
 const staleWarning = (page: Page) => results(page).getByText("Ces taux datent de plus de 6 mois. Vérifiez les taux actuels.");
-// The clock of the page is set before the visit. The rates are of August 2026.
+// The clock of the page is set before the visit. The rates are of November 2026.
 const visitOn = async (page: Page, date: string, width = 1280) => {
     await page.clock.setFixedTime(new Date(`${date}T12:00:00`));
     await gotoPurchase(page, width);
 };
 
 test.describe("old rates", () => {
-    test("no warning on 28 February 2027", async ({ page }) => {
-        await visitOn(page, "2027-02-28");
+    test("no warning on 31 May 2027", async ({ page }) => {
+        await visitOn(page, "2027-05-31");
 
         await expect(table(page)).toBeVisible();
         await expect(staleWarning(page)).toHaveCount(0);
     });
 
     for (const width of WIDTHS) {
-        test(`at ${width} px, a warning over the card from 1 March 2027, before the warning about a rate`, async ({ page }) => {
-            await visitOn(page, "2027-03-01", width);
+        test(`at ${width} px, a warning over the card from 1 June 2027, before the warning about a rate`, async ({ page }) => {
+            await visitOn(page, "2027-06-01", width);
             await rate(page, 20).fill("11");
 
             await expect(staleWarning(page)).toBeVisible();
@@ -750,6 +759,7 @@ test.describe("small screen", () => {
 
     test("at 320 px, a cell shows one value: the installment, or the interest", async ({ page }) => {
         await gotoPurchase(page, 320);
+        await rate(page, 20).fill("3,27");
         const target = cell(page, "40 000 € d’apport, 20 ans");
         const views = results(page).getByRole("group", { name: "Valeur affichée dans la carte" });
 
@@ -766,6 +776,7 @@ test.describe("small screen", () => {
     for (const width of [768, 992, 1280]) {
         test(`at ${width} px, a cell shows both values, without a choice`, async ({ page }) => {
             await gotoPurchase(page, width);
+            await rate(page, 20).fill("3,27");
 
             await expect(results(page).getByRole("group", { name: "Valeur affichée dans la carte" })).toBeHidden();
             expect(await shownText(cell(page, "40 000 € d’apport, 20 ans"))).toBe("1 000,05 €64 012 €");

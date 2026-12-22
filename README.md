@@ -44,7 +44,7 @@ Ces hypothèses sont aussi dans la section « Comment c’est calculé » du sit
 - Achat : le coût de l’achat est le prix du bien plus les frais d’achat. Le capital emprunté est le coût de l’achat, plus la garantie payée avec le prêt, moins l’apport utilisé. Si l’apport utilisé atteint le coût de l’achat, il n’y a pas d’emprunt
 - Achat : l’épargne conservée est l’apport disponible, moins l’apport utilisé, les frais de dossier et de courtage et la garantie payée comptant. Sans emprunt, ces frais ne sont pas déduits
 - Achat : les 5 teintes de la carte sont relatives aux intérêts les plus élevés des cases calculées. Une case au-dessus de la limite de 35 % est hachurée, sans teinte
-- Achat : la carte part des taux moyens d’août 2026 de l’Observatoire Crédit Logement/CSA (3,14 % sur 15 ans, 3,27 % sur 20 ans, 3,35 % sur 25 ans), sans assurance ni garantie. La mise à jour est manuelle. Après plus de 6 mois, l’écran demande de les vérifier
+- Achat : la carte part des taux moyens de novembre 2026 de l’Observatoire Crédit Logement/CSA (3,44 % sur 15 ans, 3,69 % sur 20 ans, 3,72 % sur 25 ans), sans assurance ni garantie. La mise à jour est manuelle. Après plus de 6 mois, l’écran demande de les vérifier
 
 ## Développement
 
