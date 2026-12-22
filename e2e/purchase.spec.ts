@@ -218,6 +218,23 @@ test.describe("form of the purchase", () => {
         await expect(field(page, "Apport disponible")).toHaveAccessibleDescription("€. L’épargne que vous pouvez mettre dans l’achat.");
     });
 
+    test("the application fee says that it comes out of the kept savings, and not of the installment", async ({ page }) => {
+        await openSection(page, "Frais de dossier et de courtage");
+
+        await expect(field(page, "Frais de dossier et de courtage")).toHaveAccessibleDescription(
+            "€. Payés au départ, hors prêt : ils ne changent pas la mensualité. Ils sont déduits de votre épargne conservée."
+        );
+    });
+
+    test("in “Un montant précis”, the application fee says that it enters the TAEG", async ({ page }) => {
+        await page.goto("./?objectif=montant");
+        await openSection(page, "Frais de dossier et de courtage");
+
+        await expect(field(page, "Frais de dossier et de courtage")).toHaveAccessibleDescription(
+            "€. Payés au départ, hors prêt : ils ne changent pas la mensualité. Ils entrent dans le TAEG et le coût total."
+        );
+    });
+
     test("a negative value has its message under the field", async ({ page }) => {
         await field(page, "Frais d’achat").fill("-1");
         await field(page, "Apport disponible").fill("-1");

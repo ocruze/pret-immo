@@ -322,7 +322,11 @@ export default function LoanForm({
                             id={FIELD_IDS.applicationFee}
                             label={FIELD_LABELS.applicationFee}
                             unit="€"
-                            description="Payés au départ, hors prêt. Ils entrent dans le TAEG."
+                            description={
+                                objective === "purchase"
+                                    ? "Payés au départ, hors prêt : ils ne changent pas la mensualité. Ils sont déduits de votre épargne conservée."
+                                    : "Payés au départ, hors prêt : ils ne changent pas la mensualité. Ils entrent dans le TAEG et le coût total."
+                            }
                             {...form.getInputProps("applicationFee")}
                             error={errors.applicationFee}
                         />

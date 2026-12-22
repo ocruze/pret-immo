@@ -165,7 +165,9 @@ test.describe("form", () => {
 
         await expect(field(page, "Taux d’assurance")).toHaveAccessibleDescription("% par an. Exemple : 0,30 pour 0,30 % par an.");
         await expect(field(page, "Frais de garantie")).toHaveAccessibleDescription("€. Ils entrent dans le TAEG.");
-        await expect(field(page, "Frais de dossier et de courtage")).toHaveAccessibleDescription("€. Payés au départ, hors prêt. Ils entrent dans le TAEG.");
+        await expect(field(page, "Frais de dossier et de courtage")).toHaveAccessibleDescription(
+            "€. Payés au départ, hors prêt : ils ne changent pas la mensualité. Ils entrent dans le TAEG et le coût total."
+        );
         await page.getByRole("radio", { name: "la prime mensuelle" }).check();
         await expect(field(page, "Prime d’assurance")).toHaveAccessibleDescription("€ par mois. Montant payé chaque mois.");
     });
