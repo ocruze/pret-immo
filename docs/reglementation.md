@@ -30,7 +30,15 @@ Choix du simulateur : il retient le mois le plus élevé, pas l'année. Il n'app
 
 La fiche F2456 porte un bandeau « en cours de mise à jour » depuis la réforme du crédit à la consommation du 20 novembre 2026. Relis-la après sa mise à jour.
 
-Choix du simulateur : il compte dans le TAEG toute l'assurance saisie, même la part que la banque n'exige pas. Il ne compte pas les frais de courtier, de compte bancaire et d'évaluation du bien.
+Choix du simulateur : il compte dans le TAEG toute l'assurance saisie, même la part que la banque n'exige pas. Le champ « Frais de dossier et de courtage » réunit les frais de la banque et du courtier : le TAEG les compte. Il ne compte pas les frais de compte bancaire et d'évaluation du bien.
+
+## Taux moyens
+
+| Règle                                                                                                                                                                                  | Référence                                                                     | Source lue                                                                                                                                | Vérifié le |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| En novembre 2026, le taux moyen des prêts à taux fixe est de 3,44 % sur 15 ans, 3,69 % sur 20 ans et 3,72 % sur 25 ans. Ces taux ne comptent ni l'assurance, ni le coût des garanties. | Observatoire Crédit Logement/CSA, tableau de bord de novembre 2026, p. 2 et 3 | [PDF](https://lobservatoire.creditlogement.fr/wp-content/uploads/sites/2/2026/12/TDB_L_Observatoire_Credit_Logement_CSA_novembre2026.pdf) | 2026-12-22 |
+
+Ces taux ne sont pas une règle officielle : ils pré-remplissent les champs de taux. Les taux, leur mois et leur source sont dans `src/lib/purchaseRates.ts`. La mise à jour est manuelle.
 
 ## Assurance emprunteur
 

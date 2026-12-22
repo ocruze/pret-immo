@@ -11,13 +11,14 @@ Le projet est **à but éducatif** : les résultats dépendent d’hypothèses s
 - Assurance emprunteur :
     - soit **prime mensuelle fixe** (€/mois)
     - soit **taux annuel** (%/an) appliqué au capital (capital initial ou capital restant dû)
-- Frais de dossier et garantie (caution ou hypothèque) : impact sur une estimation de TAEG, qui nomme les éléments non saisis
+- Frais de dossier et de courtage, et garantie (caution ou hypothèque) : impact sur une estimation de TAEG, qui nomme les éléments non saisis
+- Financement d’un **achat** (objectif « Financer un achat », adresse `?objectif=achat`) : carte de la mensualité de crédit et des intérêts selon l’apport et la durée, avec un apport et une durée libres, résumé du réglage choisi et lien vers « Un montant précis »
 - Panneau de résultat, qui reste à l’écran en cas d’erreur : capacité ou taux d’endettement, origine du résultat (« D’où vient ce montant », « D’où vient ce taux »), frais et coûts
 - Graphique de ce que vous rembourserez : capital, intérêts et assurance, avec un montant pour chaque part
 - Graphique « Votre prêt, année par année » : capital remboursé, intérêts et assurance de chaque année
 - Capacité selon la durée : 15, 20 et 25 ans, plus la durée choisie
 - Tableau d’amortissement, par année ou mois par mois : capital remboursé, intérêts, assurance, total remboursé et capital restant dû
-- Section « Comment c’est calculé » : onze points qui expliquent chaque règle et chaque arrondi
+- Section « Comment c’est calculé » : quinze points qui expliquent chaque règle et chaque arrondi
 
 ## Hypothèses
 
@@ -35,11 +36,15 @@ Ces hypothèses sont aussi dans la section « Comment c’est calculé » du sit
 - Le budget mensuel est un plafond : il couvre la mensualité de crédit et l’assurance
 - Le mois le plus élevé sert de limite, alors que le HCSF retient l’année la plus élevée
 - Garantie : une caution passe par un organisme, une hypothèque porte sur le bien et a des frais d’inscription. L’hypothèque légale spéciale du prêteur de deniers remplace le privilège de prêteur de deniers (PPD) depuis le 1er janvier 2022
-- TAEG estimé via un calcul d’IRR sur des flux mensuels, avec les frais de dossier et de garantie payés au départ. Les frais de notaire de l’achat sont exclus. Les frais de courtier, de compte bancaire et d’évaluation du bien ne sont pas comptés
+- TAEG estimé via un calcul d’IRR sur des flux mensuels, avec les frais de dossier, de courtage et de garantie payés au départ. Les frais de notaire de l’achat sont exclus. Les frais de compte bancaire et d’évaluation du bien ne sont pas comptés
 - Toute l’assurance saisie compte dans le TAEG, même la part que la banque n’exige pas
 - La capacité d’emprunt et le montant net disponible sont affichés à l’euro inférieur, pour ne jamais dépasser le budget mensuel
 - Les totaux sont arrondis à l’euro : un écart de 1 € entre deux totaux est possible
 - Les montants du tableau d’amortissement sont arrondis au centime : leur somme peut différer de quelques centimes du total affiché
+- Achat : le coût de l’achat est le prix du bien plus les frais d’achat. Le capital emprunté est le coût de l’achat, plus la garantie payée avec le prêt, moins l’apport utilisé. Si l’apport utilisé atteint le coût de l’achat, il n’y a pas d’emprunt
+- Achat : l’épargne conservée est l’apport disponible, moins l’apport utilisé, les frais de dossier et de courtage et la garantie payée comptant. Sans emprunt, ces frais ne sont pas déduits
+- Achat : les 5 teintes de la carte sont relatives aux intérêts les plus élevés des cases calculées. Une case au-dessus de la limite de 35 % est hachurée, sans teinte
+- Achat : la carte part des taux moyens de novembre 2026 de l’Observatoire Crédit Logement/CSA (3,44 % sur 15 ans, 3,69 % sur 20 ans, 3,72 % sur 25 ans), sans assurance ni garantie. La mise à jour est manuelle. Après plus de 6 mois, l’écran demande de les vérifier
 
 ## Développement
 

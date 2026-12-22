@@ -69,8 +69,11 @@ export default function FrenchNumberInput({ unit, description, error, ...props }
                     {description}
                 </>
             }
+            // “true” marks the field in error without a message under it: the message is elsewhere.
             error={
-                error ? (
+                typeof error === "boolean" ? (
+                    error
+                ) : error ? (
                     <>
                         <IconAlertCircle size={20} aria-hidden="true" />
                         <span>{error}</span>

@@ -10,6 +10,7 @@ import classes from "./Header.module.css";
 const OBJECTIVES: { value: Objective; longName: string; shortName: string }[] = [
     { value: "capacity", longName: "Ma capacité maximale", shortName: "Capacité" },
     { value: "amount", longName: "Un montant précis", shortName: "Montant" },
+    { value: "purchase", longName: "Financer un achat", shortName: "Achat" },
 ];
 
 type HeaderProps = {

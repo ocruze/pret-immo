@@ -6,25 +6,27 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 
 ## Couleurs
 
-| Rôle                                     | Valeur                          | Où                                                   |
-| ---------------------------------------- | ------------------------------- | ---------------------------------------------------- |
-| Encre                                    | `#14201e`                       | Texte, contour de focus sur fond clair               |
-| Texte secondaire                         | `#4c5a57`                       | Aides, descriptions (`dimmed`)                       |
-| Action                                   | `#0f5a52`                       | Liens, boutons, curseur                              |
-| Résultat                                 | `#0a433d`                       | Carte de capacité, pied de page                      |
-| Cote                                     | `#ffdf5e`                       | Ligne de cote sous le montant, détails sur fond vert |
-| Cote du logo clair                       | `#b77900`                       | Ligne de cote du logo sur fond clair                 |
-| Fond du panneau de résultat              | `#eef4f2`                       | Panneau à droite du formulaire (`gray-0`)            |
-| Fond doux                                | `#dde8e5`                       | Barres de choix                                      |
-| Bordure de champ et de bouton radio      | `#74837f`                       | Champs, boutons radio (`gray-4`)                     |
-| Séparateurs et cadres                    | `#cfdad7`                       | Cadres, séparateurs, tableaux, accordéons (`gray-3`) |
-| Erreur                                   | `#a8201a`                       | Erreurs de champ, alerte de saisie (`red-6`)         |
-| Fond d'erreur                            | `#fdeeec`                       | Fond de l'alerte de saisie                           |
-| Attention                                | `#7a4b00`                       | Avertissement de taux, alerte « Aucune capacité »    |
-| Fond d'attention                         | `#fff4dc`                       | Fond de l'alerte « Aucune capacité »                 |
-| Texte doux sur vert                      | `#c9e0db`                       | Libellés sur la carte de capacité                    |
-| Quadrillage                              | `#1d5c54`                       | Fond de la carte de capacité                         |
-| Graphique : capital, intérêts, assurance | `#00897b`, `#b77900`, `#5a6ad6` | Barre « Vous rembourserez… », durées, colonnes       |
+| Rôle                                     | Valeur                                                | Où                                                         |
+| ---------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------- |
+| Encre                                    | `#14201e`                                             | Texte, contour de focus sur fond clair                     |
+| Texte secondaire                         | `#4c5a57`                                             | Aides, descriptions (`dimmed`)                             |
+| Action                                   | `#0f5a52`                                             | Liens, boutons, curseur                                    |
+| Résultat                                 | `#0a433d`                                             | Carte de capacité, pied de page                            |
+| Cote                                     | `#ffdf5e`                                             | Ligne de cote sous le montant, détails sur fond vert       |
+| Cote du logo clair                       | `#b77900`                                             | Ligne de cote du logo sur fond clair                       |
+| Fond du panneau de résultat              | `#eef4f2`                                             | Panneau à droite du formulaire (`gray-0`)                  |
+| Fond doux                                | `#dde8e5`                                             | Barres de choix                                            |
+| Bordure de champ et de bouton radio      | `#74837f`                                             | Champs, boutons radio (`gray-4`)                           |
+| Séparateurs et cadres                    | `#cfdad7`                                             | Cadres, séparateurs, tableaux, accordéons (`gray-3`)       |
+| Erreur                                   | `#a8201a`                                             | Erreurs de champ, alerte de saisie (`red-6`)               |
+| Fond d'erreur                            | `#fdeeec`                                             | Fond de l'alerte de saisie                                 |
+| Attention                                | `#7a4b00`                                             | Avertissement de taux, alerte « Aucune capacité »          |
+| Fond d'attention                         | `#fff4dc`                                             | Fond de l'alerte « Aucune capacité »                       |
+| Texte doux sur vert                      | `#c9e0db`                                             | Libellés sur la carte de capacité                          |
+| Quadrillage                              | `#1d5c54`                                             | Fond de la carte de capacité                               |
+| Graphique : capital, intérêts, assurance | `#00897b`, `#b77900`, `#5a6ad6`                       | Barre « Vous rembourserez… », durées, colonnes             |
+| Carte d’achat : intérêts, 5 teintes      | `#e6f0ed`, `#c9ded9`, `#acccc5`, `#8fbab1`, `#60a193` | Cases de la carte et légende (`interest-0` à `interest-4`) |
+| Carte d’achat : plus de 35 %             | `#fff4dc` rayé de `#ecd29a`                           | Hachures d’une case et de la légende                       |
 
 ## Règles d'emploi
 
@@ -34,9 +36,15 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 - Les barres des graphiques gardent leurs couleurs en mode couleurs forcées (`forced-color-adjust: none`) : les montants écrits portent l'information.
 - Le graphique « Votre prêt, année par année » est sur fond blanc, dans la zone basse. Ses colonnes empilent de bas en haut le capital, les intérêts et l'assurance, avec les mêmes couleurs et le même séparateur de 2 px. Sa légende écrit les montants à l'encre, sans centimes.
 - Exception : ce graphique écrit les montants de la première et de la dernière année seulement. Les autres montants sont dans le tableau d'amortissement. Les colonnes et l'axe sont masqués aux lecteurs d'écran : la phrase, la légende et le tableau portent l'information.
+- Dans la carte d’achat, plus une case est foncée, plus les intérêts sont élevés. Le fond remplit toute la cellule. La case écrit aussi les montants.
+- Une case au-dessus de la limite d’endettement est hachurée, sans teinte. Les lecteurs d’écran entendent « plus de 35 % d’endettement ».
+- Une case « Aucun emprunt » n’a ni teinte ni hachure.
+- Les en-têtes de la ligne « Autre apport » et de la colonne « Autre durée », et les cases non calculées, sont sur fond blanc. Un champ de la carte a un trait dessous, pas de cadre.
+- La case sélectionnée a un cadre intérieur de 3 px à l’encre. Le contour de focus est à l’intérieur de ce cadre.
+- Les teintes, les hachures et le cadre de sélection restent en mode couleurs forcées (`forced-color-adjust: none`).
 - Dans un tableau qui défile, la première colonne reste visible. Pendant le défilement, une ombre à sa droite montre que le contenu passe dessous.
 - Dans un tableau plus haut que l'écran, les en-têtes de colonnes restent en haut de l'écran, sur fond blanc. Ils partent avec la fin du tableau.
-- Le quadrillage est réservé au résultat : la carte de capacité.
+- Le quadrillage est réservé au résultat : la carte de capacité, la carte du taux d’endettement et la carte du réglage choisi d’un achat.
 - Un lien dans un texte est souligné. La couleur seule ne le distingue pas.
 - Un lien vers un autre site s'ouvre dans un nouvel onglet. Utilise `ExternalLink` : une icône l'indique à l'écran, et « (nouvel onglet) » aux lecteurs d'écran.
 - Le curseur est une main sur les liens et les accordéons (`cursorType` du thème).
@@ -48,7 +56,7 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 
 ## Contrastes
 
-Le seuil est 4,5 pour un texte et 3 pour un composant. Playwright contrôle les textes avec axe, dans les trois états de la page : résultat, saisie en erreur, aucune capacité.
+Le seuil est 4,5 pour un texte et 3 pour un composant. Playwright contrôle les textes avec axe, dans les trois états de la page : résultat, saisie en erreur, aucune capacité. Pour l’objectif « Achat », il contrôle le résultat, les cases hachurées ou sans emprunt, la somme qui manque, les taux de plus de 6 mois et les erreurs du formulaire ou de la carte.
 
 Axe ne contrôle ni les composants, ni un texte sur le quadrillage. Si tu changes une de ces couleurs, recalcule son rapport :
 
@@ -59,6 +67,13 @@ Axe ne contrôle ni les composants, ni un texte sur le quadrillage. Si tu change
 | Cote jaune sur quadrillage    | 5,9     |
 | Texte doux sur quadrillage    | 5,6     |
 | Montant blanc sur quadrillage | 7,8     |
+| Encre sur la teinte 1         | 14,4    |
+| Encre sur la teinte 2         | 11,9    |
+| Encre sur la teinte 3         | 9,7     |
+| Encre sur la teinte 4         | 7,8     |
+| Encre sur la teinte 5         | 5,6     |
+| Encre sur les rayures         | 11,4    |
+| Bordure de champ sur panneau  | 3,6     |
 | Capital sur fond du panneau   | 3,9     |
 | Intérêts sur fond du panneau  | 3,3     |
 | Assurance sur fond du panneau | 4,2     |

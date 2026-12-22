@@ -16,7 +16,8 @@ import SegmentedRadio from "./SegmentedRadio";
 import classes from "./LoanForm.module.css";
 
 type LoanFormProps = {
-    // The capacity starts from the income or the budget. The amount starts from the capital to borrow, and always from the income.
+    // The capacity starts from the income or the budget. The amount starts from the capital to borrow, and the purchase from the price:
+    // both always use the income. The duration and the rates of the purchase are in its card, not here.
     objective: Objective;
     form: UseFormReturnType<LoanFormValues>;
     errors: FieldErrors;
@@ -59,117 +60,158 @@ export default function LoanForm({
 }: LoanFormProps) {
     const { values, setFieldValue } = form;
 
+    const incomeFields = (
+        <>
+            <FrenchNumberInput
+                id={FIELD_IDS.monthlyIncome}
+                label={FIELD_LABELS.monthlyIncome}
+                required
+                unit="€"
+                description="Net avant impôt."
+                {...form.getInputProps("monthlyIncome")}
+                error={errors.monthlyIncome}
+            />
+            <FrenchNumberInput
+                id={FIELD_IDS.currentLoanInstallments}
+                label={FIELD_LABELS.currentLoanInstallments}
+                unit="€ par mois"
+                description="Assurance comprise."
+                {...form.getInputProps("currentLoanInstallments")}
+                error={errors.currentLoanInstallments}
+            />
+        </>
+    );
+
     return (
         <form className={classes.form} onSubmit={form.onSubmit(() => {})}>
             <Text size="sm" c="dimmed">
                 Les champs marqués d’un * sont obligatoires.
             </Text>
 
-            {objective === "amount" ? (
-                <FrenchNumberInput
-                    id={FIELD_IDS.principal}
-                    label={FIELD_LABELS.principal}
-                    required
-                    unit="€"
-                    description="La somme que vous demandez à la banque."
-                    {...form.getInputProps("principal")}
-                    error={errors.principal}
-                />
-            ) : (
-                <SegmentedRadio
-                    legend="Partir de"
-                    options={[
-                        { value: "income", label: "mon revenu" },
-                        { value: "installment", label: "mon budget" },
-                    ]}
-                    value={values.inputMode}
-                    onChange={onInputModeChange}
-                />
-            )}
-
-            <div className={classes.fields}>
-                {objective === "amount" || values.inputMode === "income" ? (
-                    <>
+            {objective === "purchase" ? (
+                <>
+                    <h2 className={classes.sectionTitle}>Votre achat</h2>
+                    <FrenchNumberInput
+                        id={FIELD_IDS.price}
+                        label={FIELD_LABELS.price}
+                        required
+                        unit="€"
+                        description="Le prix affiché, sans les frais."
+                        {...form.getInputProps("price")}
+                        error={errors.price}
+                    />
+                    <div className={classes.fields}>
                         <FrenchNumberInput
-                            id={FIELD_IDS.monthlyIncome}
-                            label={FIELD_LABELS.monthlyIncome}
+                            id={FIELD_IDS.purchaseFees}
+                            label={FIELD_LABELS.purchaseFees}
+                            unit="€"
+                            description="Notaire et taxes."
+                            {...form.getInputProps("purchaseFees")}
+                            error={errors.purchaseFees}
+                        />
+                        <FrenchNumberInput
+                            id={FIELD_IDS.availableContribution}
+                            label={FIELD_LABELS.availableContribution}
+                            unit="€"
+                            description="L’épargne que vous pouvez mettre dans l’achat."
+                            {...form.getInputProps("availableContribution")}
+                            error={errors.availableContribution}
+                        />
+                    </div>
+                    <h2 className={classes.sectionTitle}>Vos revenus</h2>
+                    <div className={classes.fields}>{incomeFields}</div>
+                </>
+            ) : (
+                <>
+                    {objective === "amount" ? (
+                        <FrenchNumberInput
+                            id={FIELD_IDS.principal}
+                            label={FIELD_LABELS.principal}
                             required
                             unit="€"
-                            description="Net avant impôt."
-                            {...form.getInputProps("monthlyIncome")}
-                            error={errors.monthlyIncome}
+                            description="La somme que vous demandez à la banque."
+                            {...form.getInputProps("principal")}
+                            error={errors.principal}
                         />
+                    ) : (
+                        <SegmentedRadio
+                            legend="Partir de"
+                            options={[
+                                { value: "income", label: "mon revenu" },
+                                { value: "installment", label: "mon budget" },
+                            ]}
+                            value={values.inputMode}
+                            onChange={onInputModeChange}
+                        />
+                    )}
+
+                    <div className={classes.fields}>
+                        {objective === "amount" || values.inputMode === "income" ? (
+                            incomeFields
+                        ) : (
+                            <FrenchNumberInput
+                                id={FIELD_IDS.monthlyBudget}
+                                label={FIELD_LABELS.monthlyBudget}
+                                required
+                                unit="€ par mois"
+                                description="Assurance comprise."
+                                decimalScale={2}
+                                {...form.getInputProps("monthlyBudget")}
+                                error={errors.monthlyBudget}
+                            />
+                        )}
+                    </div>
+
+                    <div className={classes.fields}>
+                        <div>
+                            <div className={classes.durationHeader}>
+                                <label htmlFor={FIELD_IDS.durationYears} className={classes.durationLabel}>
+                                    Durée du prêt
+                                </label>
+                                <span className={classes.durationValue}>{formatYears(values.durationYears)}</span>
+                            </div>
+                            <input
+                                type="range"
+                                id={FIELD_IDS.durationYears}
+                                className={classes.slider}
+                                min={MIN_LOAN_DURATION_YEARS}
+                                max={MAX_LOAN_DURATION_YEARS}
+                                step={1}
+                                value={values.durationYears}
+                                onChange={(event) => setFieldValue("durationYears", Number(event.currentTarget.value))}
+                                aria-valuetext={formatYears(values.durationYears)}
+                            />
+                            <div className={classes.durationBounds}>
+                                <span>{formatYears(MIN_LOAN_DURATION_YEARS)}</span>
+                                <span>{formatYears(MAX_LOAN_DURATION_YEARS)} au plus</span>
+                            </div>
+                        </div>
+
                         <FrenchNumberInput
-                            id={FIELD_IDS.currentLoanInstallments}
-                            label={FIELD_LABELS.currentLoanInstallments}
-                            unit="€ par mois"
-                            description="Assurance comprise."
-                            {...form.getInputProps("currentLoanInstallments")}
-                            error={errors.currentLoanInstallments}
+                            id={FIELD_IDS.interestRate}
+                            label={FIELD_LABELS.interestRate}
+                            required
+                            unit="% par an"
+                            description={
+                                <>
+                                    <span className={classes.helpLine}>Taux nominal, sans l’assurance.</span>
+                                    {interestRateWarning !== undefined && (
+                                        <Text component="span" className={classes.helpLine} size="sm" fw={600} c="attention">
+                                            Attention : {interestRateWarning}
+                                        </Text>
+                                    )}
+                                </>
+                            }
+                            step={0.1}
+                            {...form.getInputProps("interestRate")}
+                            error={errors.interestRate}
                         />
-                    </>
-                ) : (
-                    <FrenchNumberInput
-                        id={FIELD_IDS.monthlyBudget}
-                        label={FIELD_LABELS.monthlyBudget}
-                        required
-                        unit="€ par mois"
-                        description="Assurance comprise."
-                        decimalScale={2}
-                        {...form.getInputProps("monthlyBudget")}
-                        error={errors.monthlyBudget}
-                    />
-                )}
-            </div>
-
-            <div className={classes.fields}>
-                <div>
-                    <div className={classes.durationHeader}>
-                        <label htmlFor={FIELD_IDS.durationYears} className={classes.durationLabel}>
-                            Durée du prêt
-                        </label>
-                        <span className={classes.durationValue}>{formatYears(values.durationYears)}</span>
                     </div>
-                    <input
-                        type="range"
-                        id={FIELD_IDS.durationYears}
-                        className={classes.slider}
-                        min={MIN_LOAN_DURATION_YEARS}
-                        max={MAX_LOAN_DURATION_YEARS}
-                        step={1}
-                        value={values.durationYears}
-                        onChange={(event) => setFieldValue("durationYears", Number(event.currentTarget.value))}
-                        aria-valuetext={formatYears(values.durationYears)}
-                    />
-                    <div className={classes.durationBounds}>
-                        <span>{formatYears(MIN_LOAN_DURATION_YEARS)}</span>
-                        <span>{formatYears(MAX_LOAN_DURATION_YEARS)} au plus</span>
-                    </div>
-                </div>
-
-                <FrenchNumberInput
-                    id={FIELD_IDS.interestRate}
-                    label={FIELD_LABELS.interestRate}
-                    required
-                    unit="% par an"
-                    description={
-                        <>
-                            <span className={classes.helpLine}>Taux nominal, sans l’assurance.</span>
-                            {interestRateWarning !== undefined && (
-                                <Text component="span" className={classes.helpLine} size="sm" fw={600} c="attention">
-                                    Attention : {interestRateWarning}
-                                </Text>
-                            )}
-                        </>
-                    }
-                    step={0.1}
-                    {...form.getInputProps("interestRate")}
-                    error={errors.interestRate}
-                />
-            </div>
+                </>
+            )}
 
             <div>
-                <h2 className={classes.refineTitle}>Pour affiner</h2>
+                <h2 className={classes.sectionTitle}>Pour affiner</h2>
                 <Accordion multiple order={3} value={openSections} onChange={onOpenSectionsChange}>
                     <Section
                         value={FORM_SECTIONS.insurance}
@@ -271,7 +313,7 @@ export default function LoanForm({
 
                     <Section
                         value={FORM_SECTIONS.applicationFee}
-                        title="Frais de dossier"
+                        title="Frais de dossier et de courtage"
                         summary={summaries.applicationFee}
                         hasError={errors.applicationFee !== undefined}
                         onOpened={onSectionOpened}
@@ -280,7 +322,11 @@ export default function LoanForm({
                             id={FIELD_IDS.applicationFee}
                             label={FIELD_LABELS.applicationFee}
                             unit="€"
-                            description="Payés au départ, hors prêt. Ils entrent dans le TAEG."
+                            description={
+                                objective === "purchase"
+                                    ? "Payés au départ, hors prêt : ils ne changent pas la mensualité. Ils sont déduits de votre épargne conservée."
+                                    : "Payés au départ, hors prêt : ils ne changent pas la mensualité. Ils entrent dans le TAEG et le coût total."
+                            }
                             {...form.getInputProps("applicationFee")}
                             error={errors.applicationFee}
                         />

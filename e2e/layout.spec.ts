@@ -13,7 +13,7 @@ const visibleUnit = (page: Page, unit: string) => page.locator("form [aria-hidde
 const GREEN = "rgb(15, 90, 82)";
 
 const openAllSections = async (page: Page) => {
-    for (const name of ["Assurance emprunteur", "Garantie", "Frais de dossier"]) {
+    for (const name of ["Assurance emprunteur", "Garantie", "Frais de dossier et de courtage"]) {
         // oxlint-disable-next-line no-await-in-loop -- one section after the other
         await openSection(page, name);
     }
@@ -117,7 +117,7 @@ test.describe("form", () => {
             page.getByRole("heading", { level: 2, name: "Pour affiner" }),
             section(page, "Assurance emprunteur"),
             section(page, "Garantie"),
-            section(page, "Frais de dossier"),
+            section(page, "Frais de dossier et de courtage"),
         ];
 
         const handles = await Promise.all(inOrder.map((target) => target.elementHandle()));
@@ -165,7 +165,9 @@ test.describe("form", () => {
 
         await expect(field(page, "Taux d’assurance")).toHaveAccessibleDescription("% par an. Exemple : 0,30 pour 0,30 % par an.");
         await expect(field(page, "Frais de garantie")).toHaveAccessibleDescription("€. Ils entrent dans le TAEG.");
-        await expect(field(page, "Frais de dossier")).toHaveAccessibleDescription("€. Payés au départ, hors prêt. Ils entrent dans le TAEG.");
+        await expect(field(page, "Frais de dossier et de courtage")).toHaveAccessibleDescription(
+            "€. Payés au départ, hors prêt : ils ne changent pas la mensualité. Ils entrent dans le TAEG et le coût total."
+        );
         await page.getByRole("radio", { name: "la prime mensuelle" }).check();
         await expect(field(page, "Prime d’assurance")).toHaveAccessibleDescription("€ par mois. Montant payé chaque mois.");
     });
@@ -182,7 +184,7 @@ test.describe("form", () => {
             // oxlint-disable-next-line no-await-in-loop -- idem
             await expect(formZone(page).locator("label", { hasText: name })).toHaveText(/\*$/);
         }
-        for (const name of ["Crédits en cours", "Frais de garantie", "Frais de dossier"]) {
+        for (const name of ["Crédits en cours", "Frais de garantie", "Frais de dossier et de courtage"]) {
             // oxlint-disable-next-line no-await-in-loop -- idem
             await expect(field(page, name)).not.toHaveAttribute("required");
         }
@@ -264,13 +266,13 @@ test.describe("closed sections show their value", () => {
     const NNBSP = "\u202F";
 
     test("at the start: insurance not entered, no guarantee, no application fee", async ({ page }) => {
-        for (const name of ["Assurance emprunteur", "Garantie", "Frais de dossier"]) {
+        for (const name of ["Assurance emprunteur", "Garantie", "Frais de dossier et de courtage"]) {
             // oxlint-disable-next-line no-await-in-loop -- one assertion after the other keeps the failure readable
             await expect(section(page, name)).toHaveAttribute("aria-expanded", "false");
         }
         await expect(section(page, "Assurance emprunteur")).toHaveAccessibleName("Assurance emprunteur non saisie");
         await expect(section(page, "Garantie")).toHaveAccessibleName("Garantie aucune");
-        await expect(section(page, "Frais de dossier")).toHaveAccessibleName(`Frais de dossier 0${NBSP}€`);
+        await expect(section(page, "Frais de dossier et de courtage")).toHaveAccessibleName(`Frais de dossier et de courtage 0${NBSP}€`);
     });
 
     test("each value follows the fields, and stays when the section is closed", async ({ page }) => {
@@ -295,10 +297,10 @@ test.describe("closed sections show their value", () => {
         await page.getByRole("radio", { name: "hypothèque" }).check();
         await expect(section(page, "Garantie")).toHaveAccessibleName(`Garantie hypothèque, 2${NNBSP}000,50${NBSP}€`);
 
-        await section(page, "Frais de dossier").click();
-        await field(page, "Frais de dossier").fill("500");
-        await section(page, "Frais de dossier").click();
-        await expect(section(page, "Frais de dossier")).toHaveAccessibleName(`Frais de dossier 500${NBSP}€`);
+        await section(page, "Frais de dossier et de courtage").click();
+        await field(page, "Frais de dossier et de courtage").fill("500");
+        await section(page, "Frais de dossier et de courtage").click();
+        await expect(section(page, "Frais de dossier et de courtage")).toHaveAccessibleName(`Frais de dossier et de courtage 500${NBSP}€`);
     });
 
     test("a field in error makes its section say “à corriger”, in the error color", async ({ page }) => {

@@ -106,7 +106,7 @@ test.describe("the sentence about the fees", () => {
     test("comes under the chart, with the example of the full case", async ({ page }) => {
         await fillFullExample(page);
 
-        const sentence = results(page).getByText("Sans les frais de dossier. Les frais de garantie, payés avec le prêt, sont dans le capital.", {
+        const sentence = results(page).getByText("Sans les frais de dossier et de courtage. Les frais de garantie, payés avec le prêt, sont dans le capital.", {
             exact: true,
         });
         await expect(sentence).toBeVisible();

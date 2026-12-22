@@ -2,6 +2,7 @@ import { Anchor } from "@mantine/core";
 import { IconBrandGit } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 
+import { PURCHASE_RATES } from "../../lib/purchaseRates";
 import { APR_URL, HCSF_URL, INSURANCE_URL } from "../../sources";
 import ExternalLink from "../ExternalLink/ExternalLink";
 import { Logo } from "../Logo/Logo";
@@ -46,6 +47,9 @@ export function Footer({ homeHref, assumptionsHref }: { homeHref: string; assump
                         </FooterLink>
                         <FooterLink external href={APR_URL}>
                             TAEG (Service Public)
+                        </FooterLink>
+                        <FooterLink external href={PURCHASE_RATES.sourceUrl}>
+                            Taux moyens ({PURCHASE_RATES.source})
                         </FooterLink>
                     </ul>
                 </section>

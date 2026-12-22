@@ -1,6 +1,8 @@
 import { Accordion, Box } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 
+import { formatCardRate } from "../../lib/number";
+import { describeRatesMonth, PURCHASE_DURATIONS, PURCHASE_RATES } from "../../lib/purchaseRates";
 import AccordionTitle from "../Accordion/AccordionTitle";
 
 import classes from "./Assumptions.module.css";
@@ -8,7 +10,12 @@ import classes from "./Assumptions.module.css";
 const ASSUMPTIONS_HASH = "#hypotheses";
 const OPEN_VALUE = "assumptions";
 
-// The eleven points of the calculation, one term and one definition each. Together they hold every hypothesis of the simulator.
+// The rates that the card of the purchase starts from: “3,44 % sur 15 ans, 3,69 % sur 20 ans et 3,72 % sur 25 ans”.
+const averageRates = new Intl.ListFormat("fr-FR", { type: "conjunction" }).format(
+    PURCHASE_DURATIONS.map((years) => `${formatCardRate(PURCHASE_RATES.rates[years])} sur ${years} ans`)
+);
+
+// The fifteen points of the calculation, one term and one definition each. Together they hold every hypothesis of the simulator.
 const POINTS = [
     {
         term: "Revenu mensuel",
@@ -50,11 +57,30 @@ const POINTS = [
     {
         term: "TAEG",
         definition:
-            "Il exprime le coût complet du prêt : intérêts, assurance et frais. Il est estimé à partir des paiements mensuels (taux de rendement interne). Les frais de dossier et de garantie comptent comme payés au départ. Toute l’assurance saisie est comptée, même la part que la banque n’exige pas.",
+            "Il exprime le coût complet du prêt : intérêts, assurance et frais. Il est estimé à partir des paiements mensuels (taux de rendement interne). Les frais de dossier, de courtage et de garantie comptent comme payés au départ. Toute l’assurance saisie est comptée, même la part que la banque n’exige pas.",
     },
     {
         term: "Ce que le TAEG ne compte pas",
-        definition: "Les frais de notaire de l’achat, de courtier, de compte bancaire et d’évaluation du bien.",
+        definition: "Les frais de notaire de l’achat, de compte bancaire et d’évaluation du bien.",
+    },
+    {
+        term: "Coût de l’achat",
+        definition:
+            "Le prix du bien plus les frais d’achat. Le capital emprunté est le coût de l’achat, plus la garantie payée avec le prêt, moins l’apport utilisé. Si l’apport utilisé atteint le coût de l’achat, il n’y a pas d’emprunt.",
+    },
+    {
+        term: "Épargne conservée",
+        definition:
+            "L’apport disponible, moins l’apport utilisé, les frais de dossier et de courtage et la garantie payée comptant. Sans emprunt, ces frais ne sont pas déduits. Si le résultat est négatif, l’écran donne la somme qui manque.",
+    },
+    {
+        term: "Carte de l’achat",
+        definition:
+            "Chaque case donne la mensualité de crédit, sans l’assurance, et les intérêts sur toute la durée. Plus une case est foncée, plus les intérêts sont élevés : les 5 teintes sont relatives aux intérêts les plus élevés de la carte. Une case hachurée dépasse la limite d’endettement de 35\u00A0%, assurance et crédits en cours compris.",
+    },
+    {
+        term: "Taux moyens",
+        definition: `La carte de l’achat part des taux moyens ${describeRatesMonth(PURCHASE_RATES.month)} de l’${PURCHASE_RATES.source} : ${averageRates}. Ces taux ne comptent ni l’assurance, ni la garantie. Remplacez-les par les taux de votre offre. Après plus de 6 mois, l’écran vous demande de les vérifier.`,
     },
     {
         term: "Arrondis",

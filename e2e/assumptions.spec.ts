@@ -14,6 +14,10 @@ const TERMS = [
     "Mois le plus élevé",
     "TAEG",
     "Ce que le TAEG ne compte pas",
+    "Coût de l’achat",
+    "Épargne conservée",
+    "Carte de l’achat",
+    "Taux moyens",
     "Arrondis",
 ];
 
@@ -40,7 +44,7 @@ test.describe("how it is calculated", () => {
         await expect(page.locator("#hypotheses")).toHaveCount(1);
     });
 
-    test("the list has the eleven terms, in order", async ({ page }) => {
+    test("the list has the fifteen terms, in order", async ({ page }) => {
         await openByHeaderLink(page);
 
         await expect(page.locator("#hypotheses dl")).toHaveCount(1);
@@ -83,10 +87,28 @@ test.describe("how it is calculated", () => {
         TAEG: [
             "Il exprime le coût complet du prêt : intérêts, assurance et frais.",
             "taux de rendement interne",
-            "Les frais de dossier et de garantie comptent comme payés au départ.",
+            "Les frais de dossier, de courtage et de garantie comptent comme payés au départ.",
             "Toute l’assurance saisie est comptée, même la part que la banque n’exige pas.",
         ],
-        "Ce que le TAEG ne compte pas": ["Les frais de notaire de l’achat, de courtier, de compte bancaire et d’évaluation du bien."],
+        "Ce que le TAEG ne compte pas": ["Les frais de notaire de l’achat, de compte bancaire et d’évaluation du bien."],
+        "Coût de l’achat": [
+            "Le prix du bien plus les frais d’achat.",
+            "Le capital emprunté est le coût de l’achat, plus la garantie payée avec le prêt, moins l’apport utilisé.",
+            "Si l’apport utilisé atteint le coût de l’achat, il n’y a pas d’emprunt.",
+        ],
+        "Épargne conservée": [
+            "L’apport disponible, moins l’apport utilisé, les frais de dossier et de courtage et la garantie payée comptant.",
+            "Sans emprunt, ces frais ne sont pas déduits.",
+        ],
+        "Carte de l’achat": [
+            "Plus une case est foncée, plus les intérêts sont élevés",
+            "relatives aux intérêts les plus élevés de la carte",
+            "Une case hachurée dépasse la limite d’endettement de 35 %",
+        ],
+        "Taux moyens": [
+            "des taux moyens de novembre 2026 de l’Observatoire Crédit Logement/CSA : 3,44 % sur 15 ans, 3,69 % sur 20 ans et 3,72 % sur 25 ans",
+            "Ces taux ne comptent ni l’assurance, ni la garantie.",
+        ],
         Arrondis: [
             "La capacité et le montant net disponible sont affichés à l’euro inférieur, pour ne jamais dépasser le budget.",
             "Le taux d’endettement est arrondi au dixième le plus proche, sans contredire le verdict",

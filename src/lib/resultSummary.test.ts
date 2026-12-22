@@ -85,7 +85,7 @@ describe("the full example over 22 years", () => {
 
     it("lists the fees, the totals and the rate without insurance", () => {
         expect(summary.costRows).toEqual([
-            { label: "Frais de dossier", value: `500,00${EURO}`, note: "payés comptant" },
+            { label: "Frais de dossier et de courtage", value: `500,00${EURO}`, note: "payés comptant" },
             { label: "Frais de garantie", value: `2${NNBSP}000,00${EURO}`, note: "payés avec le prêt" },
             { label: "Montant net disponible", value: `102${NNBSP}363${EURO}`, note: "capital emprunté, moins les frais payés avec le prêt" },
             { label: "Total remboursé", value: `161${NNBSP}040${EURO}`, note: "crédit et assurance" },
@@ -101,7 +101,7 @@ describe("the full example over 22 years", () => {
     });
 
     it("says where the fees are", () => {
-        expect(summary.feeNote).toBe("Sans les frais de dossier. Les frais de garantie, payés avec le prêt, sont dans le capital.");
+        expect(summary.feeNote).toBe("Sans les frais de dossier et de courtage. Les frais de garantie, payés avec le prêt, sont dans le capital.");
     });
 });
 
@@ -119,7 +119,11 @@ describe("a budget typed by the user, without insurance and fees", () => {
     });
 
     it("gives the name of the partial rate as a label, and what is missing as a note", () => {
-        expect(summary.originRows[3]).toEqual({ label: "TAEG partiel", value: `3,87${NBSP}%`, note: "assurance et frais de dossier non saisis" });
+        expect(summary.originRows[3]).toEqual({
+            label: "TAEG partiel",
+            value: `3,87${NBSP}%`,
+            note: "assurance et frais de dossier et de courtage non saisis",
+        });
     });
 
     it("has no fee line, no total paid and no cost with fees", () => {
@@ -191,7 +195,7 @@ describe("the fees", () => {
         const { costRows } = summarize({ guaranteeFee: 2000, isGuaranteeFinanced: true });
 
         expect(costRows.find((row) => row.label === "Montant net disponible")?.value).toBe(`174${NNBSP}064${EURO}`);
-        expect(costRows.map((row) => row.label)).not.toContain("Frais de dossier");
+        expect(costRows.map((row) => row.label)).not.toContain("Frais de dossier et de courtage");
     });
 
     it("shows no line of guarantee fees when the fee is 0 €, even paid with the loan", () => {

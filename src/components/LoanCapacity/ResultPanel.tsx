@@ -1,10 +1,10 @@
-import { Alert, Anchor, List, Text, Title, VisuallyHidden } from "@mantine/core";
+import { Alert, Title, VisuallyHidden } from "@mantine/core";
 import { IconAlertCircle } from "@tabler/icons-react";
-import type { MouseEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
 
 import type { ErrorField, ErrorFieldName } from "../../lib/errorFields";
-import { FIELD_IDS } from "./loanFormFields";
+import ErrorAlert from "./ErrorAlert";
 
 import classes from "./LoanCapacity.module.css";
 
@@ -44,13 +44,6 @@ export default function ResultPanel({ title, status, errorFields, errorIntro, bl
         return () => observer.disconnect();
     }, [hasResult]);
 
-    // A link to a field is a real link, but it does not change the address: the address keeps #hypotheses, and the Back button keeps its history.
-    const handleFieldLink = (event: MouseEvent<HTMLAnchorElement>, name: ErrorFieldName) => {
-        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        onFocusField(name);
-    };
-
     return (
         <section ref={panel} className={classes.panel} aria-label="Résultat">
             <Title order={2} className={classes.panelTitle}>
@@ -60,36 +53,18 @@ export default function ResultPanel({ title, status, errorFields, errorIntro, bl
             {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the Mantine component renders the status role */}
             <VisuallyHidden role="status">{status}</VisuallyHidden>
 
-            {(hasInputErrors || blockerMessage !== null) && (
+            {hasInputErrors && <ErrorAlert title={ERROR_TITLE} intro={errorIntro} errorFields={errorFields} onFocusField={onFocusField} />}
+
+            {!hasInputErrors && blockerMessage !== null && (
                 <Alert
-                    color={hasInputErrors ? "red" : "attention"}
-                    title={hasInputErrors ? ERROR_TITLE : BLOCKED_TITLE}
+                    color="attention"
+                    title={BLOCKED_TITLE}
                     icon={<IconAlertCircle aria-hidden="true" />}
                     classNames={{ root: classes.alert, title: classes.alertTitle, message: classes.alertMessage }}
                     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the Mantine component renders the group role
                     role="group"
                 >
-                    {hasInputErrors ? (
-                        <>
-                            <Text>{errorIntro}</Text>
-                            <List className={classes.errorLinks}>
-                                {errorFields.map(({ name, label }) => (
-                                    <List.Item key={name}>
-                                        <Anchor
-                                            href={`#${FIELD_IDS[name]}`}
-                                            c="red"
-                                            className={classes.errorLink}
-                                            onClick={(event) => handleFieldLink(event, name)}
-                                        >
-                                            {label}
-                                        </Anchor>
-                                    </List.Item>
-                                ))}
-                            </List>
-                        </>
-                    ) : (
-                        blockerMessage
-                    )}
+                    {blockerMessage}
                 </Alert>
             )}
 

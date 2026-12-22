@@ -46,6 +46,15 @@
     grid-column: 1 / -1;
 }
 
+/* A sentence in place of the amount: it goes on several lines. */
+.statement {
+    grid-column: 1 / -1;
+    font-size: clamp(1.25rem, 1rem + 2.5vw, 2.25rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+
 /* Above the limit, the verdict has the yellow of the dimension line. Under it, it is white. */
 .verdict {
     grid-column: 1 / -1;

@@ -58,7 +58,7 @@ export const validatePrincipal = (principal: number | undefined): string | undef
 
 // A value of undefined means an empty field, which counts as no fee.
 export const validateApplicationFee = (applicationFee: number | undefined): string | undefined =>
-    applicationFee !== undefined && !(applicationFee >= 0) ? "Les frais de dossier ne peuvent pas être négatifs" : undefined;
+    applicationFee !== undefined && !(applicationFee >= 0) ? "Les frais de dossier et de courtage ne peuvent pas être négatifs" : undefined;
 
 // Above 100 %, the amortization table is wrong: at 380 % over 25 years, the capital is never repaid.
 const MAX_INTEREST_RATE = 100;
@@ -289,9 +289,9 @@ export const getAnnualEffectiveRateLabel = (params: { hasInsurance: boolean; has
 
     const missingFees =
         !hasApplicationFee && !hasGuaranteeFee
-            ? "frais de dossier et de garantie"
+            ? "frais de dossier, de courtage et de garantie"
             : !hasApplicationFee
-              ? "frais de dossier"
+              ? "frais de dossier et de courtage"
               : !hasGuaranteeFee
                 ? "frais de garantie"
                 : null;

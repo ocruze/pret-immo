@@ -40,19 +40,26 @@
     min-height: 44px;
 }
 
-/* The objectives: tabs on a second line of a narrow screen, links of the full height of the header from 768 px. */
+/* The objectives: tabs on a second line of a narrow screen, links of the full height of the header from 992 px. At a large text size, the tabs wrap. */
 .objectives {
     display: flex;
+    flex-wrap: wrap;
     order: 3;
     flex: 1 1 100%;
     margin: 0 calc(-1 * var(--mantine-spacing-lg)) calc(-1 * var(--mantine-spacing-xs));
     border-top: 1px solid var(--mantine-color-gray-3);
 
     @media (min-width: $mantine-breakpoint-sm) {
+        margin-inline: -2.5rem;
+        padding-inline: 2.5rem;
+    }
+
+    @media (min-width: $mantine-breakpoint-md) {
         order: 0;
         flex: none;
         align-self: stretch;
         margin: calc(-1 * var(--mantine-spacing-xs)) 0;
+        padding-inline: 0;
         border-top: 0;
     }
 }
@@ -78,7 +85,7 @@
         font-weight: 700;
     }
 
-    @media (min-width: $mantine-breakpoint-sm) {
+    @media (min-width: $mantine-breakpoint-md) {
         flex: none;
         min-height: 64px;
         padding-inline: 12px;

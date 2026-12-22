@@ -17,7 +17,7 @@ export const describeFees = (
     }
 
     const financedGuarantee = "Les frais de garantie, payés avec le prêt, sont dans le capital.";
-    if (hasGuaranteeFee && isGuaranteeFinanced) return hasApplicationFee ? `Sans les frais de dossier. ${financedGuarantee}` : financedGuarantee;
-    if (hasGuaranteeFee) return hasApplicationFee ? "Sans les frais de dossier ni de garantie." : "Sans les frais de garantie, payés comptant.";
-    return "Sans les frais de dossier.";
+    if (hasGuaranteeFee && isGuaranteeFinanced) return hasApplicationFee ? `Sans les frais de dossier et de courtage. ${financedGuarantee}` : financedGuarantee;
+    if (hasGuaranteeFee) return hasApplicationFee ? "Sans les frais de dossier, de courtage ni de garantie." : "Sans les frais de garantie, payés comptant.";
+    return "Sans les frais de dossier et de courtage.";
 };

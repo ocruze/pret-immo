@@ -12,7 +12,7 @@ describe("describeFees", () => {
     });
 
     it("says that the application fee is not in the amounts", () => {
-        expect(describeFees({ ...base, applicationFee: 500 }, CAPACITY)).toBe("Sans les frais de dossier.");
+        expect(describeFees({ ...base, applicationFee: 500 }, CAPACITY)).toBe("Sans les frais de dossier et de courtage.");
     });
 
     it("says that a guarantee fee paid in cash is not in the amounts", () => {
@@ -26,12 +26,12 @@ describe("describeFees", () => {
     });
 
     it("says both when the application fee and a guarantee fee paid in cash are not in the amounts", () => {
-        expect(describeFees({ ...base, applicationFee: 500, guaranteeFee: 2000 }, CAPACITY)).toBe("Sans les frais de dossier ni de garantie.");
+        expect(describeFees({ ...base, applicationFee: 500, guaranteeFee: 2000 }, CAPACITY)).toBe("Sans les frais de dossier, de courtage ni de garantie.");
     });
 
     it("gives the sentence of the mockup for an application fee and a guarantee fee paid with the loan", () => {
         expect(describeFees({ ...base, applicationFee: 500, guaranteeFee: 2000, isGuaranteeFinanced: true }, CAPACITY)).toBe(
-            "Sans les frais de dossier. Les frais de garantie, payés avec le prêt, sont dans le capital."
+            "Sans les frais de dossier et de courtage. Les frais de garantie, payés avec le prêt, sont dans le capital."
         );
     });
 
@@ -45,7 +45,7 @@ describe("describeFees", () => {
     });
 
     it("keeps the usual sentence when the fees stay under the capacity", () => {
-        expect(describeFees({ ...base, principal: 1934, applicationFee: 1000 }, CAPACITY)).toBe("Sans les frais de dossier.");
+        expect(describeFees({ ...base, principal: 1934, applicationFee: 1000 }, CAPACITY)).toBe("Sans les frais de dossier et de courtage.");
     });
 
     it("names the principal as the caller says: the amount of the loan, not the capacity", () => {

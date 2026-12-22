@@ -128,7 +128,7 @@ describe("200 000 €, over the limit (board “dessus”)", () => {
 
     it("puts the TAEG in the costs, before the rate without insurance", () => {
         expect(summary.costRows.map((row) => row.label)).toEqual(["Total remboursé", "Coût total", "TAEG partiel", "Taux effectif hors assurance"]);
-        expect(summary.costRows[2].note).toBe("assurance et frais de dossier non saisis");
+        expect(summary.costRows[2].note).toBe("assurance et frais de dossier et de courtage non saisis");
     });
 
     it("reads the result for screen readers", () => {
@@ -197,7 +197,7 @@ describe("200 000 €, insurance of 0,30 %, current loans of 200 € (board “c
 
     it("shows the TAEG in the costs with its partial label", () => {
         const taeg = summary.costRows.find((row) => row.label.startsWith("TAEG"));
-        expect([taeg?.label, plain(taeg?.value), taeg?.note]).toEqual(["TAEG partiel", "4,34 %", "frais de dossier non saisis"]);
+        expect([taeg?.label, plain(taeg?.value), taeg?.note]).toEqual(["TAEG partiel", "4,34 %", "frais de dossier et de courtage non saisis"]);
         expect(plain(summary.costSummary)).toBe("coût total : 125 114 €");
     });
 

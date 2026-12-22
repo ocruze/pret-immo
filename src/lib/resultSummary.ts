@@ -68,7 +68,7 @@ export const buildCostRows = (
     const hasFees = applicationFee + guaranteeFee > 0;
 
     return [
-        ...(applicationFee > 0 ? [{ label: "Frais de dossier", value: formatCurrency(applicationFee), note: "payés comptant" }] : []),
+        ...(applicationFee > 0 ? [{ label: "Frais de dossier et de courtage", value: formatCurrency(applicationFee), note: "payés comptant" }] : []),
         ...(guaranteeFee > 0
             ? [{ label: "Frais de garantie", value: formatCurrency(guaranteeFee), note: isGuaranteeFinanced ? "payés avec le prêt" : "payés comptant" }]
             : []),
