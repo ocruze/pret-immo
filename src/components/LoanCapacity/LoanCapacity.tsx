@@ -26,6 +26,9 @@ import {
 } from "../../lib/loan";
 import { formatCurrency, formatExactCurrency } from "../../lib/number";
 import type { Objective } from "../../lib/objective";
+import { validatePurchaseInputs, type PurchaseInputs } from "../../lib/purchase";
+import { buildPurchaseCard, INITIAL_PURCHASE_SELECTION, keepSelection } from "../../lib/purchaseCard";
+import { PURCHASE_RATES } from "../../lib/purchaseRates";
 import { buildResultSummary } from "../../lib/resultSummary";
 import { buildYearlyChart } from "../../lib/yearlyChart";
 import { Assumptions } from "../Assumptions/Assumptions";
@@ -35,6 +38,8 @@ import CapacityResult from "./CapacityResult";
 import DebtResult from "./DebtResult";
 import LoanForm from "./LoanForm";
 import type { LoanFormValues } from "./loanFormFields";
+import type { PurchaseView } from "./PurchaseCard";
+import PurchasePanel from "./PurchasePanel";
 import ResultPanel, { BLOCKED_TITLE, ERROR_TITLE } from "./ResultPanel";
 import { useFieldFocus } from "./useFieldFocus";
 import YearlyChart from "./YearlyChart";
@@ -44,8 +49,15 @@ import classes from "./LoanCapacity.module.css";
 const DEFAULT_RATE = 3.8;
 const DEFAULT_INSURANCE_RATE = 0.3;
 const DEFAULT_PRINCIPAL = 200000;
+const DEFAULT_PRICE = 200000;
+const DEFAULT_PURCHASE_FEES = 16000;
+const DEFAULT_CONTRIBUTION = 60000;
 
-const PAGE_TITLES: Record<Objective, string> = { capacity: "Combien pouvez-vous emprunter ?", amount: "Pouvez-vous emprunter ce montant\u00A0?" };
+const PAGE_TITLES: Record<Objective, string> = {
+    capacity: "Combien pouvez-vous emprunter ?",
+    amount: "Pouvez-vous emprunter ce montant\u00A0?",
+    purchase: "Comment financer votre achat\u00A0?",
+};
 
 const numberFromInput = (value: unknown): number | undefined => {
     if (value === "" || value === null || value === undefined) return undefined;
@@ -53,9 +65,13 @@ const numberFromInput = (value: unknown): number | undefined => {
     return Number.isFinite(numeric) ? numeric : undefined;
 };
 
-// The form and the result. The objective changes what the form asks and what the panel shows: the inputs are the same for both.
+// The form and the result. The objective changes what the form asks and what the panel shows: the inputs are the same for all of them.
 export default function LoanCapacity({ objective }: { objective: Objective }) {
     const isAmount = objective === "amount";
+    const isPurchase = objective === "purchase";
+    // The selected cell and the shown value are kept here, with the form: the Back button finds them again.
+    const [purchaseSelection, setPurchaseSelection] = useState(INITIAL_PURCHASE_SELECTION);
+    const [purchaseView, setPurchaseView] = useState<PurchaseView>("installment");
     // The open sections are kept here: the content of the panel goes away during an error, and the table with it.
     const [costsOpened, setCostsOpened] = useState(false);
     const [amortizationOpened, setAmortizationOpened] = useState(false);
@@ -82,14 +98,23 @@ export default function LoanCapacity({ objective }: { objective: Objective }) {
             guaranteePayment: "upfront",
             interestRate: DEFAULT_RATE,
             durationYears: 25,
+            price: DEFAULT_PRICE,
+            purchaseFees: DEFAULT_PURCHASE_FEES,
+            availableContribution: DEFAULT_CONTRIBUTION,
+            rate15: PURCHASE_RATES.rates[15],
+            rate20: PURCHASE_RATES.rates[20],
+            rate25: PURCHASE_RATES.rates[25],
+            otherContribution: "",
+            otherDuration: "",
+            otherRate: "",
         },
     });
 
     const { values, setFieldValue } = form;
 
     // Parse numeric values explicitly since NumberInput can still store strings in form state.
-    // The amount always starts from the income, whatever the choice kept for the capacity.
-    const inputMode: InputMode = isAmount ? "income" : values.inputMode;
+    // The amount and the purchase always start from the income, whatever the choice kept for the capacity.
+    const inputMode: InputMode = objective === "capacity" ? values.inputMode : "income";
     const applicationFee = Number(values.applicationFee) || 0;
     const insuranceMode = values.insuranceMode;
     const insuranceMonthly = Number(values.insuranceMonthly) || 0;
@@ -123,19 +148,34 @@ export default function LoanCapacity({ objective }: { objective: Objective }) {
     const interestRateError = validateInterestRate(numberFromInput(values.interestRate));
     const interestRateWarning = getInterestRateWarning(numberFromInput(values.interestRate));
     const principalValue = numberFromInput(values.principal);
-    const fieldErrors: FieldErrors = {
-        principal: isAmount ? validatePrincipal(principalValue) : undefined,
-        ...budgetErrors,
-        interestRate: interestRateError,
-        insurance: insuranceError,
-        guaranteeFee: guaranteeFeeError,
-        applicationFee: applicationFeeError,
+    const purchaseInputs: PurchaseInputs = {
+        price: numberFromInput(values.price),
+        purchaseFees: numberFromInput(values.purchaseFees),
+        availableContribution: numberFromInput(values.availableContribution),
+        monthlyIncome: numberFromInput(values.monthlyIncome),
+        currentLoanInstallments: numberFromInput(values.currentLoanInstallments),
+        rates: { 15: numberFromInput(values.rate15), 20: numberFromInput(values.rate20), 25: numberFromInput(values.rate25) },
+        otherContribution: numberFromInput(values.otherContribution),
+        otherDuration: numberFromInput(values.otherDuration),
+        otherRate: numberFromInput(values.otherRate),
     };
+    const purchaseErrors = validatePurchaseInputs(purchaseInputs);
+    const sharedErrors: FieldErrors = { insurance: insuranceError, guaranteeFee: guaranteeFeeError, applicationFee: applicationFeeError };
+    const fieldErrors: FieldErrors = isPurchase
+        ? {
+              ...sharedErrors,
+              price: purchaseErrors.price,
+              purchaseFees: purchaseErrors.purchaseFees,
+              availableContribution: purchaseErrors.availableContribution,
+              monthlyIncome: purchaseErrors.monthlyIncome,
+              currentLoanInstallments: purchaseErrors.currentLoanInstallments,
+          }
+        : { ...sharedErrors, principal: isAmount ? validatePrincipal(principalValue) : undefined, ...budgetErrors, interestRate: interestRateError };
     const errorFields = listErrorFields(fieldErrors, insuranceMode);
     const hasInputErrors = errorFields.length > 0;
-    // The amount shows its blocker inside the result, with the way back under the limit.
+    // The amount shows its blocker inside the result, with the way back under the limit. The purchase hatches the cells over the limit.
     const budgetBlocker =
-        hasInputErrors || isAmount
+        hasInputErrors || objective !== "capacity"
             ? null
             : findBudgetBlocker({ monthlyBudget, currentLoanInstallments, monthlyInsurance: insuranceMode === "flat" ? insuranceMonthly : 0 });
 
@@ -172,7 +212,37 @@ export default function LoanCapacity({ objective }: { objective: Objective }) {
     };
     const blockerMessage = budgetBlocker === null ? null : blockerMessages[budgetBlocker];
 
-    const hasResult = !hasInputErrors && budgetBlocker === null && (isAmount || maxLoanPrincipal > 0);
+    // The purchase has its own panel, without the chart and the table of one loan.
+    const hasResult = !isPurchase && !hasInputErrors && budgetBlocker === null && (isAmount || maxLoanPrincipal > 0);
+
+    const purchaseCard = buildPurchaseCard({
+        inputs: purchaseInputs,
+        errors: purchaseErrors,
+        isFormValid: !hasInputErrors,
+        insurance,
+        applicationFee,
+        guaranteeFee,
+        isGuaranteeFinanced: guaranteePayment === "financed",
+    });
+    const keptSelection = keepSelection(purchaseSelection, purchaseCard);
+    // The row of the selected cell left the card: the state follows during the render.
+    if (isPurchase && keptSelection !== purchaseSelection) setPurchaseSelection(keptSelection);
+    // The errors of the card, after the errors of the form.
+    const purchaseErrorFields = listErrorFields(
+        {
+            ...fieldErrors,
+            rate15: purchaseErrors.rates[15],
+            rate20: purchaseErrors.rates[20],
+            rate25: purchaseErrors.rates[25],
+            otherDuration: purchaseErrors.otherDuration,
+            otherRate: purchaseErrors.otherRate,
+            otherContribution: purchaseErrors.otherContribution,
+        },
+        insuranceMode
+    );
+    const purchaseRateWarning = [...Object.values(purchaseInputs.rates), purchaseInputs.otherRate]
+        .map((rate) => getInterestRateWarning(rate))
+        .find((warning) => warning !== undefined);
     const summary =
         hasResult && !isAmount
             ? buildResultSummary({
@@ -268,18 +338,34 @@ export default function LoanCapacity({ objective }: { objective: Objective }) {
                     />
                 </div>
 
-                <ResultPanel
-                    title={isAmount ? "Votre taux d’endettement" : "Votre capacité d’emprunt"}
-                    status={resultStatus}
-                    errorFields={errorFields}
-                    errorIntro={isAmount ? debtRatioErrorIntro(errorFields.length) : "Corrigez ces champs pour voir votre capacité d’emprunt :"}
-                    blockerMessage={blockerMessage}
-                    card={resultCard}
-                    onFocusField={focusField}
-                >
-                    {summary !== null && <CapacityResult result={summary} costsOpened={costsOpened} onCostsOpenedChange={setCostsOpened} />}
-                    {debtSummary !== null && <DebtResult result={debtSummary} costsOpened={costsOpened} onCostsOpenedChange={setCostsOpened} />}
-                </ResultPanel>
+                {isPurchase ? (
+                    <PurchasePanel
+                        card={purchaseCard}
+                        errors={purchaseErrors}
+                        errorFields={purchaseErrorFields}
+                        isFormValid={!hasInputErrors}
+                        rateWarning={purchaseRateWarning}
+                        form={form}
+                        selection={keptSelection}
+                        onSelectionChange={setPurchaseSelection}
+                        view={purchaseView}
+                        onViewChange={setPurchaseView}
+                        onFocusField={focusField}
+                    />
+                ) : (
+                    <ResultPanel
+                        title={isAmount ? "Votre taux d’endettement" : "Votre capacité d’emprunt"}
+                        status={resultStatus}
+                        errorFields={errorFields}
+                        errorIntro={isAmount ? debtRatioErrorIntro(errorFields.length) : "Corrigez ces champs pour voir votre capacité d’emprunt :"}
+                        blockerMessage={blockerMessage}
+                        card={resultCard}
+                        onFocusField={focusField}
+                    >
+                        {summary !== null && <CapacityResult result={summary} costsOpened={costsOpened} onCostsOpenedChange={setCostsOpened} />}
+                        {debtSummary !== null && <DebtResult result={debtSummary} costsOpened={costsOpened} onCostsOpenedChange={setCostsOpened} />}
+                    </ResultPanel>
+                )}
             </div>
 
             <div className={classes.bottomZone}>

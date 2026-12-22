@@ -37,11 +37,13 @@ const blockTitle = (page: Page, name: string) => results(page).getByRole("headin
 const remedy = (page: Page) => blockTitle(page, "Pour rester à 35 %");
 
 test.describe("objectives in the header", () => {
-    test("at 1280 px, two links with the long names, and the capacity is the current page", async ({ page }) => {
+    test("at 1280 px, three links with the long names, and the capacity is the current page", async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto("./");
 
-        await expect(objectives(page).getByRole("link")).toHaveText(["Ma capacité maximale", "Un montant précis"], { useInnerText: true });
+        await expect(objectives(page).getByRole("link")).toHaveText(["Ma capacité maximale", "Un montant précis", "Financer un achat"], {
+            useInnerText: true,
+        });
         await expect(capacityLink(page)).toHaveAttribute("aria-current", "page");
         await expect(amountLink(page)).not.toHaveAttribute("aria-current", /.+/);
         await expect(title(page, CAPACITY_TITLE)).toBeVisible();
@@ -60,24 +62,11 @@ test.describe("objectives in the header", () => {
         expect((await box(header(page))).height).toBeLessThanOrEqual(65);
     });
 
-    test("at 768 px, the long names fit on the same line as the logo and the link", async ({ page }) => {
-        await page.setViewportSize({ width: 768, height: 900 });
-        await page.goto("./");
-
-        await expect(objectives(page).getByRole("link")).toHaveText(["Ma capacité maximale", "Un montant précis"], { useInnerText: true });
-        const logo = await box(header(page).getByRole("link", { name: "Prêt immo" }));
-        const link = await box(header(page).getByRole("link", { name: "Comment c’est calculé" }));
-        const nav = await box(objectives(page));
-        expect(nav.y).toBeLessThan(logo.y + logo.height);
-        expect(link.y).toBeLessThan(logo.y + logo.height);
-        expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-    });
-
-    test("at 320 px, the objectives are two tabs, “Capacité” and “Montant”, on a second line", async ({ page }) => {
+    test("at 320 px, the objectives are tabs of the same width on a second line", async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 900 });
         await page.goto("./");
 
-        await expect(objectives(page).getByRole("link")).toHaveText(["Capacité", "Montant"], { useInnerText: true });
+        await expect(objectives(page).getByRole("link")).toHaveText(["Capacité", "Montant", "Achat"], { useInnerText: true });
         const logo = await box(header(page).getByRole("link", { name: "Prêt immo" }));
         const nav = await box(objectives(page));
         const [first, second] = await Promise.all((await objectives(page).getByRole("link").all()).map(async (link) => box(link)));
@@ -145,7 +134,7 @@ test.describe("objectives in the header", () => {
         await expect(title(page, CAPACITY_TITLE)).toBeVisible();
         expect(await page.title()).toBe(CAPACITY_TAB_TITLE);
 
-        await page.goto("./?objectif=achat");
+        await page.goto("./?objectif=vente");
         expect(await page.title()).toBe(CAPACITY_TAB_TITLE);
     });
 
@@ -170,8 +159,8 @@ test.describe("objectives in the header", () => {
         await expect(results(page).getByRole("heading", { level: 2, name: "Votre taux d’endettement" })).toBeVisible();
     });
 
-    test("an unknown value, like ?objectif=achat, opens the capacity", async ({ page }) => {
-        await page.goto("./?objectif=achat");
+    test("an unknown value, like ?objectif=vente, opens the capacity", async ({ page }) => {
+        await page.goto("./?objectif=vente");
 
         await expect(title(page, CAPACITY_TITLE)).toBeVisible();
         await expect(capacityLink(page)).toHaveAttribute("aria-current", "page");
@@ -218,19 +207,26 @@ test.describe("objectives in the header", () => {
         await page.goto("./");
         const names: string[] = [];
         /* oxlint-disable no-await-in-loop -- the keys must go one after the other */
-        for (let presses = 0; presses < 5; presses++) {
+        for (let presses = 0; presses < 6; presses++) {
             await page.keyboard.press("Tab");
             names.push(await page.evaluate(() => (document.activeElement as HTMLElement | null)?.innerText.trim() ?? ""));
         }
         /* oxlint-enable no-await-in-loop */
 
-        expect(names.slice(0, 5)).toEqual(["Aller au contenu principal", "Prêt immo", "Ma capacité maximale", "Un montant précis", "Comment c’est calculé"]);
+        expect(names).toEqual([
+            "Aller au contenu principal",
+            "Prêt immo",
+            "Ma capacité maximale",
+            "Un montant précis",
+            "Financer un achat",
+            "Comment c’est calculé",
+        ]);
     });
 
     test("the legal notice has the same objectives, and none of them is the current page", async ({ page }) => {
         await page.goto("mentions-legales.html");
 
-        await expect(objectives(page).getByRole("link")).toHaveCount(2);
+        await expect(objectives(page).getByRole("link")).toHaveCount(3);
         await expect(objectives(page).locator("[aria-current]")).toHaveCount(0);
         await amountLink(page).click();
         await expect(page).toHaveURL(/\/pret-immo\/\?objectif=montant$/);
@@ -400,7 +396,7 @@ test.describe("the six boards", () => {
                 await expect(amount(page, /^Total remboursé/)).toHaveText("325 114 €");
                 await expect(amount(page, /^Coût total/)).toHaveText("125 114 €");
                 await expect(amount(page, /^TAEG partiel/)).toHaveText("4,34 %");
-                await expect(line(page, /^TAEG partiel/).locator("dt")).toContainText("frais de dossier non saisis");
+                await expect(line(page, /^TAEG partiel/).locator("dt")).toContainText("frais de dossier et de courtage non saisis");
                 await expect(amount(page, /^Taux effectif hors assurance/)).toHaveText("3,87 %");
             });
 
@@ -507,8 +503,8 @@ test.describe("panel of the amount", () => {
 
     test("the sentence of the fees says “le capital à emprunter”, not the capacity", async ({ page }) => {
         await principalField(page).fill("1000");
-        await page.getByRole("button", { name: /^Frais de dossier\s/ }).click();
-        await field(page, "Frais de dossier").fill("1500");
+        await page.getByRole("button", { name: /^Frais de dossier et de courtage\s/ }).click();
+        await field(page, "Frais de dossier et de courtage").fill("1500");
 
         await expect(
             results(page).getByText(

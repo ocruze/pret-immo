@@ -21,7 +21,11 @@ const palette = {
     grid: "#1d5c54",
     errorBackground: "#fdeeec",
     attentionBackground: "#fff4dc",
+    hatchStripe: "#ecd29a",
 } as const;
+
+// The shades of the purchase card, from the lowest interest to the highest. Contrasts with the ink: docs/design-system.md.
+const interest: MantineColorsTuple = ["#e6f0ed", "#c9ded9", "#acccc5", "#8fbab1", "#6aa79a", "#6aa79a", "#6aa79a", "#6aa79a", "#6aa79a", "#6aa79a"];
 
 // Shade 6 is used for filled components and field errors, shade 1 for the background of an alert, shade 9 for its text.
 const tone = (color: string, background: string): MantineColorsTuple => [background, background, background, color, color, color, color, color, color, color];
@@ -49,6 +53,7 @@ export const theme = createTheme({
         gray,
         red: tone(palette.error, palette.errorBackground),
         attention: tone(palette.attention, palette.attentionBackground),
+        interest,
     },
     white: palette.white,
     black: palette.ink,
@@ -87,6 +92,9 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
         "--pi-part-currentLoans": "var(--mantine-color-gray-4)",
         "--pi-part-installment": "var(--mantine-primary-color-filled)",
         "--pi-part-insurance": "var(--pi-chart-insurance)",
+        // A cell of the purchase card over the debt limit.
+        "--pi-hatch-stripe": palette.hatchStripe,
+        "--pi-hatch": `repeating-linear-gradient(45deg, ${palette.attentionBackground} 0 7px, ${palette.hatchStripe} 7px 10px)`,
         "--pi-result": palette.result,
         "--pi-result-grid": palette.grid,
         "--pi-result-text-soft": palette.softTextOnResult,

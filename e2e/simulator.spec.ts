@@ -5,7 +5,7 @@ import { clippedElements, doubleTextSize, expectOpened, field, footer, header, h
 const CURRENT_LOANS_FIELD = /^Crédits en cours$/;
 const MONTHLY_BUDGET_FIELD = /^Budget mensuel$/;
 const INTEREST_RATE_FIELD = /^Taux d’intérêt$/;
-const APPLICATION_FEE_FIELD = /^Frais de dossier$/;
+const APPLICATION_FEE_FIELD = /^Frais de dossier et de courtage$/;
 const GUARANTEE_FEE_FIELD = /^Frais de garantie$/;
 
 // The capacity card shows its label, then its amount in the next element.
@@ -52,7 +52,7 @@ test.describe("loan capacity at 3.8 % over 25 years", () => {
     });
 
     test("an application fee of 500 € and a financed guarantee of 2 000 € give a net available amount of 174 064 €", async ({ page }) => {
-        await openSection(page, "Frais de dossier");
+        await openSection(page, "Frais de dossier et de courtage");
         await field(page, APPLICATION_FEE_FIELD).fill("500");
         await openSection(page, "Garantie");
         await page.getByRole("radio", { name: "caution" }).check();
@@ -210,8 +210,8 @@ test.describe("visual identity", () => {
 
     test("every link of the header and the footer is a target of 44 px at least", async ({ page }) => {
         const links = await page.locator("header a, footer a").all();
-        // The logo, two objectives and the link to the calculation in the header, then the links of the footer.
-        expect(links).toHaveLength(11);
+        // The logo, three objectives and the link to the calculation in the header, then the links of the footer.
+        expect(links).toHaveLength(13);
         const heights = await Promise.all(links.map((link) => link.evaluate((element) => element.getBoundingClientRect().height)));
         expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
     });
@@ -239,6 +239,7 @@ test.describe("links", () => {
         "Limite de 35 % et durée (HCSF)",
         "Assurance emprunteur (Service Public)",
         "TAEG (Service Public)",
+        "Taux moyens (Observatoire Crédit Logement/CSA)",
         "Code source (licence MIT)",
     ];
 
@@ -280,7 +281,7 @@ test.describe("links", () => {
                     return { gap: icon.left - lastLine.right, sameLine: icon.top < lastLine.bottom && icon.bottom > lastLine.top };
                 })
             );
-            expect(gaps).toHaveLength(4);
+            expect(gaps).toHaveLength(5);
             for (const { gap, sameLine } of gaps) {
                 expect(sameLine).toBe(true);
                 expect(gap).toBeGreaterThanOrEqual(0);
@@ -390,6 +391,8 @@ test.describe("footer", () => {
             "Limite de 35 % et durée (HCSF) (nouvel onglet)": HCSF_URL,
             "Assurance emprunteur (Service Public) (nouvel onglet)": "https://www.service-public.gouv.fr/particuliers/vosdroits/F1671",
             "TAEG (Service Public) (nouvel onglet)": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2456",
+            "Taux moyens (Observatoire Crédit Logement/CSA) (nouvel onglet)":
+                "https://lobservatoire.creditlogement.fr/wp-content/uploads/sites/2/2026/09/TDB_L_Observatoire_Credit_Logement_CSA_aout2026.pdf",
             Simulateur: "#top",
             "Comment c’est calculé": "#hypotheses",
             "Mentions légales": "/pret-immo/mentions-legales.html",

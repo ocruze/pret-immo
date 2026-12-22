@@ -50,11 +50,11 @@ const POINTS = [
     {
         term: "TAEG",
         definition:
-            "Il exprime le coût complet du prêt : intérêts, assurance et frais. Il est estimé à partir des paiements mensuels (taux de rendement interne). Les frais de dossier et de garantie comptent comme payés au départ. Toute l’assurance saisie est comptée, même la part que la banque n’exige pas.",
+            "Il exprime le coût complet du prêt : intérêts, assurance et frais. Il est estimé à partir des paiements mensuels (taux de rendement interne). Les frais de dossier, de courtage et de garantie comptent comme payés au départ. Toute l’assurance saisie est comptée, même la part que la banque n’exige pas.",
     },
     {
         term: "Ce que le TAEG ne compte pas",
-        definition: "Les frais de notaire de l’achat, de courtier, de compte bancaire et d’évaluation du bien.",
+        definition: "Les frais de notaire de l’achat, de compte bancaire et d’évaluation du bien.",
     },
     {
         term: "Arrondis",

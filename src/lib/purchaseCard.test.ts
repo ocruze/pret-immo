@@ -1,0 +1,198 @@
+import { describe, expect, it } from "vitest";
+
+import { validatePurchaseInputs, type PurchaseInputs } from "./purchase";
+import { buildPurchaseCard, describePurchaseCell, findSelectedCell, INITIAL_PURCHASE_SELECTION, keepSelection } from "./purchaseCard";
+
+const plain = (text: string) => text.replace(/[\u00A0\u202F]/g, " ");
+
+// The purchase of the issue: 216 000 € with the fees, 60 000 € of contribution, the average rates of August 2026.
+const INPUTS: PurchaseInputs = {
+    price: 200000,
+    purchaseFees: 16000,
+    availableContribution: 60000,
+    monthlyIncome: 3600,
+    currentLoanInstallments: 0,
+    rates: { 15: 3.14, 20: 3.27, 25: 3.35 },
+    otherContribution: undefined,
+    otherDuration: undefined,
+    otherRate: undefined,
+};
+
+const buildCard = (changes: Partial<PurchaseInputs> = {}, loan: { isFormValid?: boolean; guaranteeFee?: number } = {}) => {
+    const inputs = { ...INPUTS, ...changes };
+    return buildPurchaseCard({
+        inputs,
+        errors: validatePurchaseInputs(inputs),
+        isFormValid: loan.isFormValid ?? true,
+        insurance: { mode: "flat", monthlyPremium: 0 },
+        applicationFee: 0,
+        guaranteeFee: loan.guaranteeFee ?? 0,
+        isGuaranteeFinanced: loan.guaranteeFee !== undefined,
+    });
+};
+
+// The columns of a row: 15, 20 and 25 years, then the free duration.
+const [Y15, Y20, Y25, OTHER] = [0, 1, 2, 3];
+
+const stepRow = (card: ReturnType<typeof buildCard>, contribution: number) => card.rows.find((row) => row.contribution === contribution)!;
+const installment = (cell: ReturnType<typeof buildCard>["otherRow"][number]) => cell?.setting.installment.toFixed(2);
+const interest = (cell: ReturnType<typeof buildCard>["otherRow"][number]) => Math.round(cell?.setting.totalInterest ?? Number.NaN);
+
+describe("buildPurchaseCard", () => {
+    it("has a row for each contribution step, with a cell for each duration", () => {
+        const card = buildCard();
+
+        expect(card.rows.map((row) => row.contribution)).toEqual([60000, 50000, 40000, 30000, 20000, 10000, 0]);
+        const cell = stepRow(card, 40000).cells[Y20];
+        expect(installment(cell)).toBe("1000.05");
+        expect(interest(cell)).toBe(64012);
+    });
+
+    it("gives the free setting in the free row and column: 42 500 € over 22 years at 3,30 %", () => {
+        const card = buildCard({ otherContribution: 42500, otherDuration: 22, otherRate: 3.3 });
+
+        const cell = card.otherRow[OTHER];
+        expect(installment(cell)).toBe("925.24");
+        expect(interest(cell)).toBe(70763);
+        expect(installment(stepRow(card, 40000).cells[OTHER])).toBe("938.57");
+    });
+
+    it("leaves the free column and the free row empty while their fields are empty", () => {
+        const card = buildCard();
+
+        expect(card.rows.map((row) => row.cells[OTHER])).toEqual(Array(7).fill(null));
+        expect(card.otherRow).toEqual([null, null, null, null]);
+    });
+
+    it("needs the duration and its rate for the free column", () => {
+        expect(buildCard({ otherDuration: 22 }).rows[0].cells[OTHER]).toBeNull();
+        expect(buildCard({ otherRate: 3.3 }).rows[0].cells[OTHER]).toBeNull();
+    });
+
+    it("does not calculate the columns and the row in error, and calculates the others", () => {
+        const card = buildCard({ rates: { 15: 3.14, 20: undefined, 25: -3.35 }, otherDuration: 30, otherRate: 3.3, otherContribution: 75000 });
+
+        expect(card.rows[0].cells.map((cell) => cell !== null)).toEqual([true, false, false, false]);
+        expect(card.otherRow).toEqual([null, null, null, null]);
+    });
+
+    it("has a single row without contribution, and calculates nothing, with an error in the form", () => {
+        const card = buildCard({ price: undefined, otherContribution: 42500, otherDuration: 22, otherRate: 3.3 }, { isFormValid: false });
+
+        expect(card.rows).toEqual([{ contribution: undefined, cells: [null, null, null, null] }]);
+        expect(card.otherRow).toEqual([null, null, null, null]);
+    });
+
+    it("adds the guarantee paid with the loan to the principal: 1 011,42 € a month", () => {
+        const card = buildCard({}, { guaranteeFee: 2000 });
+
+        expect(installment(stepRow(card, 40000).cells[Y20])).toBe("1011.42");
+    });
+
+    it("shades each cell relative to the highest interest of the card: 64 012 € out of 103 215 € is the 4th shade", () => {
+        const card = buildCard();
+
+        expect(interest(stepRow(card, 0).cells[Y25])).toBe(103215);
+        expect(stepRow(card, 0).cells[Y25]?.shade).toBe(4);
+        expect(stepRow(card, 40000).cells[Y20]?.shade).toBe(3);
+    });
+
+    it("counts the free column and the free row in the highest interest", () => {
+        // 216 000 € borrowed over 25 years at 10 % costs far more than the other cells. The income keeps it under 35 %.
+        const card = buildCard({ monthlyIncome: 10000, otherContribution: 0, otherDuration: 25, otherRate: 10 });
+
+        expect(card.otherRow[OTHER]?.shade).toBe(4);
+        expect(stepRow(card, 0).cells[Y25]?.shade).toBe(1);
+    });
+
+    it("gives the lightest shade to every cell when the highest interest is 0 €", () => {
+        const card = buildCard({ rates: { 15: 0, 20: 0, 25: 0 } });
+
+        expect(card.rows.flatMap((row) => row.cells.slice(0, OTHER).map((cell) => cell?.shade))).toEqual(Array(21).fill(0));
+    });
+
+    it("gives no shade to a cell over the limit of 35 %: 1 297,04 € a month for an income of 3 600 €", () => {
+        const card = buildCard({ availableContribution: 30000 });
+
+        const cell = stepRow(card, 30000).cells[Y15];
+        expect(installment(cell)).toBe("1297.04");
+        expect(cell?.setting.debtRatio.toFixed(3)).toBe("0.360");
+        expect([cell?.isOverLimit, cell?.shade]).toEqual([true, null]);
+        expect([stepRow(card, 30000).cells[Y20]?.isOverLimit, stepRow(card, 30000).cells[Y20]?.shade]).not.toEqual([true, null]);
+    });
+
+    it("gives neither shade nor limit to a cell without a loan, even when the current loans alone exceed 35 %", () => {
+        const card = buildCard({ availableContribution: 230000, currentLoanInstallments: 2000 });
+
+        const cell = stepRow(card, 216000).cells[Y20];
+        expect([cell?.hasLoan, cell?.isOverLimit, cell?.shade]).toEqual([false, false, null]);
+    });
+});
+
+describe("describePurchaseCell", () => {
+    const describeCell = (cell: ReturnType<typeof buildCard>["otherRow"][number], column: Parameters<typeof describePurchaseCell>[1]) =>
+        plain(describePurchaseCell(cell!, column));
+
+    it("says the contribution, the duration, the installment and the interest", () => {
+        expect(describeCell(stepRow(buildCard(), 40000).cells[Y20], 20)).toBe("40 000 € d’apport, 20 ans : 1 000,05 € par mois, 64 012 € d’intérêts");
+    });
+
+    it("says the rate of the free column, which the card does not show in its header", () => {
+        const card = buildCard({ otherContribution: 42500, otherDuration: 22, otherRate: 3.3 });
+
+        expect(describeCell(card.otherRow[OTHER], "other")).toBe("42 500 € d’apport, 22 ans à 3,30 % : 925,24 € par mois, 70 763 € d’intérêts");
+    });
+
+    it("says that the cell is over the limit", () => {
+        const card = buildCard({ availableContribution: 30000 });
+
+        expect(describeCell(stepRow(card, 30000).cells[Y15], 15)).toMatch(/1 297,04 € par mois, .* d’intérêts, plus de 35 % d’endettement$/);
+    });
+
+    it("says that no loan is needed", () => {
+        const card = buildCard({ availableContribution: 230000 });
+
+        expect(describeCell(stepRow(card, 216000).cells[Y20], 20)).toBe("216 000 € d’apport, 20 ans : aucun emprunt nécessaire");
+    });
+});
+
+describe("selection", () => {
+    const selected = (card: ReturnType<typeof buildCard>, selection: Parameters<typeof findSelectedCell>[1]) => {
+        const cell = findSelectedCell(card, selection);
+        return cell === null ? null : [cell.contribution, cell.durationYears];
+    };
+
+    it("is the first row over 20 years at the start, and follows the first row", () => {
+        expect(selected(buildCard(), INITIAL_PURCHASE_SELECTION)).toEqual([60000, 20]);
+        expect(selected(buildCard({ availableContribution: 80000 }), INITIAL_PURCHASE_SELECTION)).toEqual([80000, 20]);
+    });
+
+    it("stays on its row while the row is in the card", () => {
+        const selection = { row: 40000, column: 15 } as const;
+
+        expect(keepSelection(selection, buildCard({ availableContribution: 80000 }))).toEqual(selection);
+        expect(selected(buildCard(), selection)).toEqual([40000, 15]);
+    });
+
+    it("goes to the first row, in the same column, when its row disappears", () => {
+        const card = buildCard({ availableContribution: 35000 });
+
+        const selection = keepSelection({ row: 40000, column: 15 }, card);
+
+        expect(selection).toEqual({ row: "first", column: 15 });
+        expect(selected(card, selection)).toEqual([35000, 15]);
+    });
+
+    it("keeps the row while an error in the form hides the rows", () => {
+        const selection = { row: 40000, column: 15 } as const;
+
+        expect(keepSelection(selection, buildCard({ price: undefined }, { isFormValid: false }))).toEqual(selection);
+    });
+
+    it("reads the free row and the free column", () => {
+        const card = buildCard({ otherContribution: 42500, otherDuration: 22, otherRate: 3.3 });
+
+        expect(selected(card, { row: "other", column: "other" })).toEqual([42500, 22]);
+        expect(selected(buildCard(), { row: "other", column: 20 })).toBeNull();
+    });
+});

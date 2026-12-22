@@ -19,6 +19,16 @@ export type LoanFormValues = {
     guaranteePayment: GuaranteePayment;
     interestRate: number | string;
     durationYears: number;
+    // The purchase. It keeps its own rates, one per duration of the card.
+    price: number | string;
+    purchaseFees: number | string;
+    availableContribution: number | string;
+    rate15: number | string;
+    rate20: number | string;
+    rate25: number | string;
+    otherContribution: number | string;
+    otherDuration: number | string;
+    otherRate: number | string;
 };
 
 // Stable ids: a link outside the form puts the focus on a field through its id.
@@ -33,6 +43,15 @@ export const FIELD_IDS = {
     insuranceRateAnnual: "insurance-rate-annual",
     guaranteeFee: "guarantee-fee",
     applicationFee: "application-fee",
+    price: "price",
+    purchaseFees: "purchase-fees",
+    availableContribution: "available-contribution",
+    rate15: "rate-15",
+    rate20: "rate-20",
+    rate25: "rate-25",
+    otherContribution: "other-contribution",
+    otherDuration: "other-duration",
+    otherRate: "other-rate",
 } as const;
 
 // The sections of “Pour affiner”. The parent keeps the open ones.

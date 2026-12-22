@@ -77,7 +77,7 @@ test.describe("capacity card", () => {
             await expect(amount(page, /^Assurance/)).toHaveText("0,00 €");
             await expect(line(page, /^Assurance/).locator("dt")).toContainText("non saisie");
             await expect(line(page, /^TAEG/).locator("dt")).toContainText("TAEG partiel");
-            await expect(line(page, /^TAEG/).locator("dt")).toContainText("assurance et frais de dossier non saisis");
+            await expect(line(page, /^TAEG/).locator("dt")).toContainText("assurance et frais de dossier et de courtage non saisis");
             await expect(section(page, "Assurance emprunteur")).toHaveAccessibleName("Assurance emprunteur non saisie");
         });
     }
@@ -127,7 +127,7 @@ test.describe("where the amount comes from", () => {
         await expect(line(page, /^Revenu mensuel/)).toHaveCount(0);
         await expect(line(page, /^Crédits en cours/)).toHaveCount(0);
         await expect(capacity(page)).toHaveText("193 477 €");
-        await expect(line(page, /^TAEG/).locator("dt")).toHaveText(/^TAEG partiel\s+assurance et frais de dossier non saisis$/);
+        await expect(line(page, /^TAEG/).locator("dt")).toHaveText(/^TAEG partiel\s+assurance et frais de dossier et de courtage non saisis$/);
         await expect(amount(page, /^TAEG/)).toHaveText("3,87 %");
     });
 
@@ -135,8 +135,8 @@ test.describe("where the amount comes from", () => {
         // The example of the issue #29: no guarantee, insurance of 30 € per month, 1 000 € of application fees.
         await openSection(page, "Assurance emprunteur");
         await field(page, "Prime d’assurance").fill("30");
-        await openSection(page, "Frais de dossier");
-        await field(page, "Frais de dossier").fill("1000");
+        await openSection(page, "Frais de dossier et de courtage");
+        await field(page, "Frais de dossier et de courtage").fill("1000");
 
         await expect(line(page, /^TAEG/).locator("dt")).toHaveText(/^TAEG estimé$/);
     });
@@ -175,7 +175,7 @@ test.describe("fees and costs", () => {
         await expect(amount(page, /^Total remboursé/)).toHaveText("273 000 €");
         await expect(amount(page, /^Coût total/)).toHaveText("96 936 €");
         await expect(amount(page, /^Taux effectif hors assurance/)).toBeVisible();
-        for (const term of [/^Frais de dossier/, /^Frais de garantie/, /^Montant net disponible/, /^Total payé/, /^Coût total avec les frais/]) {
+        for (const term of [/^Frais de dossier et de courtage/, /^Frais de garantie/, /^Montant net disponible/, /^Total payé/, /^Coût total avec les frais/]) {
             // oxlint-disable-next-line no-await-in-loop -- one assertion after the other keeps the failure readable
             await expect(line(page, term)).toHaveCount(0);
         }
@@ -186,8 +186,8 @@ test.describe("fees and costs", () => {
 
         await expect(costsButton(page)).toHaveAccessibleName(/^Frais et coûts\scoût\stotal\savec\sles\sfrais\s:\s59\s176\s€$/);
         await openCosts(page);
-        await expect(amount(page, /^Frais de dossier/)).toHaveText("500,00 €");
-        await expect(line(page, /^Frais de dossier/).locator("dt")).toContainText("payés comptant");
+        await expect(amount(page, /^Frais de dossier et de courtage/)).toHaveText("500,00 €");
+        await expect(line(page, /^Frais de dossier et de courtage/).locator("dt")).toContainText("payés comptant");
         await expect(amount(page, /^Frais de garantie/)).toHaveText("2 000,00 €");
         await expect(line(page, /^Frais de garantie/).locator("dt")).toContainText("payés avec le prêt");
         await expect(amount(page, /^Montant net disponible/)).toHaveText("102 363 €");
@@ -308,7 +308,7 @@ test.describe("sticky card", () => {
             });
 
             test("Tab never puts the focus under the card, even when the target is just under it", async ({ page }) => {
-                await focusWithoutScroll(field(page, "Frais de dossier"));
+                await focusWithoutScroll(field(page, "Frais de dossier et de courtage"));
                 await scrollTargetTo(costsButton(page), 20);
                 expect(await isFocusUnderCard(page)).toBe(false);
 
@@ -353,12 +353,12 @@ test.describe("error", () => {
     test("the panel stays, with “Résultat non calculé”, the instruction and one link per field in screen order", async ({ page }) => {
         await field(page, "Revenu mensuel").fill("");
         await field(page, "Taux d’intérêt").fill("");
-        await openSection(page, "Frais de dossier");
-        await field(page, "Frais de dossier").fill("-5");
+        await openSection(page, "Frais de dossier et de courtage");
+        await field(page, "Frais de dossier et de courtage").fill("-5");
 
         const alert = results(page).getByRole("group", { name: "Résultat non calculé" });
         await expect(alert.getByText("Corrigez ces champs pour voir votre capacité d’emprunt :")).toBeVisible();
-        await expect(alert.getByRole("link")).toHaveText(["Revenu mensuel", "Taux d’intérêt", "Frais de dossier"]);
+        await expect(alert.getByRole("link")).toHaveText(["Revenu mensuel", "Taux d’intérêt", "Frais de dossier et de courtage"]);
         await expect(results(page).getByText("Capacité d’emprunt maximale")).toHaveCount(0);
         // No details and no charts: the title of the panel is the only one.
         await expect(results(page).getByRole("heading")).toHaveText(["Votre capacité d’emprunt"]);
@@ -418,11 +418,11 @@ test.describe("error", () => {
         [
             "the application fee",
             async (page: Page) => {
-                await openSection(page, "Frais de dossier");
-                await field(page, "Frais de dossier").fill("-1");
-                await section(page, "Frais de dossier").click();
+                await openSection(page, "Frais de dossier et de courtage");
+                await field(page, "Frais de dossier et de courtage").fill("-1");
+                await section(page, "Frais de dossier et de courtage").click();
             },
-            "Frais de dossier",
+            "Frais de dossier et de courtage",
         ],
         [
             "the premium",
@@ -500,7 +500,7 @@ test.describe("no capacity", () => {
 
 test.describe("open sections are kept", () => {
     test("the costs, the table with its view and the sections of the form stay open when the result comes back after an error", async ({ page }) => {
-        await openSection(page, "Frais de dossier");
+        await openSection(page, "Frais de dossier et de courtage");
         await openCosts(page);
         await tableButton(page).click();
         await page.getByRole("radio", { name: "mois par mois" }).check();
@@ -513,7 +513,7 @@ test.describe("open sections are kept", () => {
         await expect(costsButton(page)).toHaveAttribute("aria-expanded", "true");
         await expect(tableButton(page)).toHaveAttribute("aria-expanded", "true");
         await expect(page.getByRole("radio", { name: "mois par mois" })).toBeChecked();
-        await expect(section(page, "Frais de dossier")).toHaveAttribute("aria-expanded", "true");
+        await expect(section(page, "Frais de dossier et de courtage")).toHaveAttribute("aria-expanded", "true");
     });
 
     test("they stay open when there is no capacity, too", async ({ page }) => {
@@ -647,9 +647,9 @@ test.describe("accordions", () => {
     });
 
     test("the content of an open section stays aligned with the rest of the form", async ({ page }) => {
-        await openSection(page, "Frais de dossier");
+        await openSection(page, "Frais de dossier et de courtage");
 
-        const [inside, outside] = await Promise.all([box(field(page, "Frais de dossier")), box(field(page, "Revenu mensuel"))]);
+        const [inside, outside] = await Promise.all([box(field(page, "Frais de dossier et de courtage")), box(field(page, "Revenu mensuel"))]);
         expect(inside.x).toBeCloseTo(outside.x, 0);
     });
 
@@ -675,9 +675,9 @@ test.describe("page quality of the panel", () => {
             await openCosts(page);
         },
         "two fields in error, with a closed section": async (page) => {
-            await openSection(page, "Frais de dossier");
-            await field(page, "Frais de dossier").fill("-1");
-            await section(page, "Frais de dossier").click();
+            await openSection(page, "Frais de dossier et de courtage");
+            await field(page, "Frais de dossier et de courtage").fill("-1");
+            await section(page, "Frais de dossier et de courtage").click();
             await field(page, "Taux d’intérêt").fill("");
         },
         "the table open": async (page) => {

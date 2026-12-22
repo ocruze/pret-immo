@@ -7,12 +7,17 @@ describe("parseObjective", () => {
         expect(parseObjective("?objectif=montant")).toBe("amount");
     });
 
+    it("opens the purchase for ?objectif=achat", () => {
+        expect(parseObjective("?objectif=achat")).toBe("purchase");
+        expect(objectiveSearch("purchase")).toBe("?objectif=achat");
+    });
+
     it("opens the capacity without a query", () => {
         expect(parseObjective("")).toBe("capacity");
     });
 
     it("opens the capacity for an unknown value", () => {
-        expect(parseObjective("?objectif=achat")).toBe("capacity");
+        expect(parseObjective("?objectif=vente")).toBe("capacity");
     });
 
     it("opens the capacity for an empty value, and for another parameter", () => {

@@ -11,6 +11,7 @@ import {
     formatWholeCurrency,
     formatYears,
     parseFrenchNumber,
+    formatPlainAmount,
 } from "./number";
 
 describe("parseFrenchNumber", () => {
@@ -205,5 +206,12 @@ describe("floating-point residue on half a cent or half a euro", () => {
 
     it("still rounds down an amount that is really below half a cent", () => {
         expect(formatCurrency(910.3849)).toMatch(/^910,38/);
+    });
+});
+
+describe("amounts without unit", () => {
+    it("gives the number of a narrow cell, with or without cents", () => {
+        expect(formatPlainAmount(1000.0499, 2).replace(/\s/g, " ")).toBe("1 000,05");
+        expect(formatPlainAmount(64012.4, 0).replace(/\s/g, " ")).toBe("64 012");
     });
 });

@@ -365,10 +365,10 @@ describe("annual effective rate label", () => {
 
     it.each([
         [{ hasInsurance: false, hasApplicationFee: true, hasGuaranteeFee: true }, "TAEG partiel : assurance non saisie"],
-        [{ hasInsurance: true, hasApplicationFee: false, hasGuaranteeFee: true }, "TAEG partiel : frais de dossier non saisis"],
+        [{ hasInsurance: true, hasApplicationFee: false, hasGuaranteeFee: true }, "TAEG partiel : frais de dossier et de courtage non saisis"],
         [{ hasInsurance: true, hasApplicationFee: true, hasGuaranteeFee: false }, "TAEG partiel : frais de garantie non saisis"],
-        [{ hasInsurance: true, hasApplicationFee: false, hasGuaranteeFee: false }, "TAEG partiel : frais de dossier et de garantie non saisis"],
-        [{ hasInsurance: false, hasApplicationFee: false, hasGuaranteeFee: true }, "TAEG partiel : assurance et frais de dossier non saisis"],
+        [{ hasInsurance: true, hasApplicationFee: false, hasGuaranteeFee: false }, "TAEG partiel : frais de dossier, de courtage et de garantie non saisis"],
+        [{ hasInsurance: false, hasApplicationFee: false, hasGuaranteeFee: true }, "TAEG partiel : assurance et frais de dossier et de courtage non saisis"],
         [{ hasInsurance: false, hasApplicationFee: true, hasGuaranteeFee: false }, "TAEG partiel : assurance et frais de garantie non saisis"],
     ])("names the missing elements for %o", (flags, expected) => {
         expect(getAnnualEffectiveRateLabel(flags)).toBe(expected);
@@ -385,7 +385,7 @@ describe("application fee validation", () => {
     });
 
     it("rejects a negative fee", () => {
-        expect(validateApplicationFee(-1)).toBeTruthy();
+        expect(validateApplicationFee(-1)).toBe("Les frais de dossier et de courtage ne peuvent pas être négatifs");
     });
 });
 

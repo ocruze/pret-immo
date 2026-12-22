@@ -83,10 +83,10 @@ test.describe("how it is calculated", () => {
         TAEG: [
             "Il exprime le coût complet du prêt : intérêts, assurance et frais.",
             "taux de rendement interne",
-            "Les frais de dossier et de garantie comptent comme payés au départ.",
+            "Les frais de dossier, de courtage et de garantie comptent comme payés au départ.",
             "Toute l’assurance saisie est comptée, même la part que la banque n’exige pas.",
         ],
-        "Ce que le TAEG ne compte pas": ["Les frais de notaire de l’achat, de courtier, de compte bancaire et d’évaluation du bien."],
+        "Ce que le TAEG ne compte pas": ["Les frais de notaire de l’achat, de compte bancaire et d’évaluation du bien."],
         Arrondis: [
             "La capacité et le montant net disponible sont affichés à l’euro inférieur, pour ne jamais dépasser le budget.",
             "Le taux d’endettement est arrondi au dixième le plus proche, sans contredire le verdict",

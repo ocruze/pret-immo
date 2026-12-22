@@ -51,7 +51,7 @@ Part du capital emprunté qui reste à rembourser après une mensualité.
 Part de la mensualité de crédit qui rembourse le capital. L'écran l'appelle « Capital remboursé ».
 
 **Total remboursé** (`totalRepaid`) :
-Somme du crédit et de l'assurance payés sur une période : un mois, une année ou la durée du prêt. Il contient le capital, les intérêts et l'assurance. Les frais de dossier et de garantie n'en font pas partie.
+Somme du crédit et de l'assurance payés sur une période : un mois, une année ou la durée du prêt. Il contient le capital, les intérêts et l'assurance. Les frais de dossier, de courtage et de garantie n'en font pas partie.
 _À éviter_ : coût total, qui ne contient pas le capital
 
 **Montant net disponible** (`netProjectAmount`) :
@@ -69,8 +69,8 @@ Capital auquel le taux d'assurance s'applique : capital initial (`initial`) ou c
 Sûreté qui protège la banque si l'emprunteur ne paie plus : caution ou hypothèque.
 _À éviter_ : assurance
 
-**Frais de dossier** (`applicationFee`) :
-Somme que la banque demande pour étudier et mettre en place le prêt.
+**Frais de dossier et de courtage** (`applicationFee`) :
+Somme que la banque demande pour étudier et mettre en place le prêt, et somme que le courtier demande. C'est un seul champ.
 _À éviter_ : frais bancaires, frais de notaire
 
 ## Taux et coûts
@@ -83,12 +83,12 @@ _À éviter_ : taux du prêt, TAEG
 Taux annuel qui exprime le coût complet du prêt : intérêts, assurance et frais.
 
 **TAEG partiel** :
-TAEG calculé alors que l'assurance, les frais de dossier ou, avec une caution ou une hypothèque, les frais de garantie ne sont pas saisis. Le libellé nomme les éléments absents. Sans garantie, aucun frais de garantie ne manque.
+TAEG calculé alors que l'assurance, les frais de dossier et de courtage ou, avec une caution ou une hypothèque, les frais de garantie ne sont pas saisis. Le libellé nomme les éléments absents. Sans garantie, aucun frais de garantie ne manque.
 
 **Taux effectif hors assurance** (`annualEffectiveRateWithoutInsurance`) :
 Taux annuel qui exprime le coût des intérêts et des frais, sans l'assurance.
 _À éviter_ : TAEG hors assurance, car le TAEG comprend l'assurance obligatoire
 
 **Coût total** (`totalCost`) :
-Somme des intérêts et de l'assurance sur la durée du prêt. Les frais de dossier et de garantie sont ajoutés seulement si le libellé le dit.
+Somme des intérêts et de l'assurance sur la durée du prêt. Les frais de dossier, de courtage et de garantie sont ajoutés seulement si le libellé le dit.
 _À éviter_ : total remboursé, qui contient aussi le capital

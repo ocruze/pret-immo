@@ -1,0 +1,49 @@
+/* A link inside a sentence: not a block of 44 px like the other external links. */
+.sourceLink {
+    display: inline;
+}
+
+.sourceLink svg {
+    margin-left: 4px;
+    vertical-align: -0.2em;
+}
+
+.caption {
+    margin-bottom: 10px;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
+    font-size: var(--mantine-font-size-sm);
+}
+
+.legendItem {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--mantine-spacing-sm);
+}
+
+.swatches {
+    display: inline-flex;
+    gap: 2px;
+}
+
+.swatch,
+.hatchSwatch {
+    flex: none;
+    height: 14px;
+    forced-color-adjust: none;
+}
+
+.swatch {
+    width: 18px;
+}
+
+.hatchSwatch {
+    width: 22px;
+    border: 1px solid var(--pi-hatch-stripe);
+    background-image: var(--pi-hatch);
+}

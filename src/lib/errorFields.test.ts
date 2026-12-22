@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { listErrorFields } from "./errorFields";
+import { describePurchaseErrors, listErrorFields } from "./errorFields";
 
 describe("listErrorFields", () => {
     it("lists nothing without error", () => {
@@ -42,7 +42,34 @@ describe("listErrorFields", () => {
             "Crédits en cours",
             "Taux d’intérêt",
             "Frais de garantie",
-            "Frais de dossier",
+            "Frais de dossier et de courtage",
+        ]);
+    });
+
+    it("lists the fields of the purchase form in the order of the screen, then the fields of the card with their reason", () => {
+        const errors = {
+            otherContribution: "apport",
+            otherRate: "libre",
+            otherDuration: "durée",
+            rate25: "25",
+            rate15: "15",
+            applicationFee: "frais",
+            monthlyIncome: "revenu",
+            availableContribution: "dispo",
+            purchaseFees: "achat",
+            price: "prix",
+        };
+        expect(listErrorFields(errors, "flat")).toEqual([
+            { name: "price", label: "Prix du bien" },
+            { name: "purchaseFees", label: "Frais d’achat" },
+            { name: "availableContribution", label: "Apport disponible" },
+            { name: "monthlyIncome", label: "Revenu mensuel" },
+            { name: "applicationFee", label: "Frais de dossier et de courtage" },
+            { name: "rate15", label: "Taux sur 15 ans", reason: "15" },
+            { name: "rate25", label: "Taux sur 25 ans", reason: "25" },
+            { name: "otherDuration", label: "Autre durée", reason: "durée" },
+            { name: "otherRate", label: "Taux sur l’autre durée", reason: "libre" },
+            { name: "otherContribution", label: "Autre apport", reason: "apport" },
         ]);
     });
 
@@ -51,5 +78,34 @@ describe("listErrorFields", () => {
             { name: "principal", label: "Capital à emprunter" },
             { name: "monthlyIncome", label: "Revenu mensuel" },
         ]);
+    });
+});
+
+describe("describePurchaseErrors", () => {
+    const describeErrors = (errors: Parameters<typeof listErrorFields>[0]) => describePurchaseErrors(listErrorFields(errors, "flat"));
+
+    it("says that nothing is calculated for a field of the form", () => {
+        expect(describeErrors({ price: "a" })).toEqual({ title: "Résultat non calculé", intro: "Corrigez ce champ pour voir la carte :" });
+        expect(describeErrors({ price: "a", rate20: "b" })).toEqual({ title: "Résultat non calculé", intro: "Corrigez ces champs pour voir la carte :" });
+    });
+
+    it("names the durations of the rates in error", () => {
+        expect(describeErrors({ rate20: "a" })).toEqual({ title: "Résultat non calculé pour 20 ans", intro: "Corrigez ce taux :" });
+        expect(describeErrors({ rate20: "a", rate25: "b" })).toEqual({ title: "Résultat non calculé pour 20 et 25 ans", intro: "Corrigez ces taux :" });
+        expect(describeErrors({ rate15: "a", rate20: "b", rate25: "c" }).title).toBe("Résultat non calculé pour 15, 20 et 25 ans");
+    });
+
+    it("names the free column and the free row", () => {
+        expect(describeErrors({ otherDuration: "a", otherContribution: "b" })).toEqual({
+            title: "Résultat non calculé pour la colonne « Autre durée » et pour la ligne « Autre apport »",
+            intro: "Corrigez ces champs :",
+        });
+        expect(describeErrors({ otherRate: "a" })).toEqual({ title: "Résultat non calculé pour la colonne « Autre durée »", intro: "Corrigez ce champ :" });
+    });
+
+    it("names the rates, the free column and the free row together", () => {
+        expect(describeErrors({ rate20: "a", otherRate: "b", otherContribution: "c" }).title).toBe(
+            "Résultat non calculé pour 20 ans, pour la colonne « Autre durée » et pour la ligne « Autre apport »"
+        );
     });
 });

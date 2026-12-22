@@ -41,8 +41,8 @@ export const fillFullExample = async (page: Page) => {
     await page.getByRole("slider", { name: "Durée du prêt" }).fill("22");
     await chooseInsuranceRate(page);
     await addFinancedGuarantee(page, "2000");
-    await openSection(page, "Frais de dossier");
-    await field(page, "Frais de dossier").fill("500");
+    await openSection(page, "Frais de dossier et de courtage");
+    await field(page, "Frais de dossier et de courtage").fill("500");
 };
 
 // The three states of the simulator.

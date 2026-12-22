@@ -49,7 +49,7 @@
     font-size: var(--mantine-font-size-sm);
 }
 
-.refineTitle {
+.sectionTitle {
     margin: 0 0 var(--mantine-spacing-sm);
     font-size: 1.25rem;
 }

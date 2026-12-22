@@ -29,12 +29,22 @@ const euroFormat = (fractionDigits: number) =>
 const euroWithCents = euroFormat(2);
 const euroWhole = euroFormat(0);
 
+const plainFormat = (fractionDigits: number) =>
+    new Intl.NumberFormat("fr-FR", { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits });
+
+const plainWithCents = plainFormat(2);
+const plainWhole = plainFormat(0);
+
 // Floating-point arithmetic can leave 910.3849999999999 for an exact 910.385, which would show one cent less.
 // Six decimals are far below a cent, so only that residue disappears.
 export const removeResidue = (value: number): number => Number(value.toFixed(6));
 
 // Amounts that carry cents: monthly installments and the amortization table.
 export const formatCurrency = (value: number): string => euroWithCents.format(removeResidue(value));
+
+// An amount without its unit, for a narrow cell: the unit is in the caption.
+export const formatPlainAmount = (value: number, fractionDigits: 0 | 2): string =>
+    (fractionDigits === 0 ? plainWhole : plainWithCents).format(removeResidue(value));
 
 // Totals: no cents, rounded to the nearest euro.
 export const formatWholeCurrency = (value: number): string => euroWhole.format(removeResidue(value));
@@ -55,6 +65,11 @@ const rateFormat = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 0, ma
 
 // The rate is already a percentage (3.8 for 3.8 %). A no-break space keeps the number and the sign together.
 export const formatRate = (value: number): string => `${rateFormat.format(value)}\u00A0%`;
+
+const cardRateFormat = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+
+// A rate of the purchase card, as a rate of a bank offer: “3,30 %”.
+export const formatCardRate = (value: number): string => `${cardRateFormat.format(value)}\u00A0%`;
 
 export const formatYears = (years: number): string => `${years} ${years === 1 ? "an" : "ans"}`;
 

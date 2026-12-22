@@ -30,7 +30,7 @@ Choix du simulateur : il retient le mois le plus élevé, pas l'année. Il n'app
 
 La fiche F2456 porte un bandeau « en cours de mise à jour » depuis la réforme du crédit à la consommation du 20 novembre 2026. Relis-la après sa mise à jour.
 
-Choix du simulateur : il compte dans le TAEG toute l'assurance saisie, même la part que la banque n'exige pas. Il ne compte pas les frais de courtier, de compte bancaire et d'évaluation du bien.
+Choix du simulateur : il compte dans le TAEG toute l'assurance saisie, même la part que la banque n'exige pas. Le champ « Frais de dossier et de courtage » réunit les frais de la banque et du courtier : le TAEG les compte. Il ne compte pas les frais de compte bancaire et d'évaluation du bien.
 
 ## Taux moyens
 
