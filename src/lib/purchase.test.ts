@@ -144,6 +144,7 @@ describe("calculatePurchaseSetting without a loan", () => {
         const setting = settingOf({ availableContribution: 230000, contribution: 216000, guaranteeFee: 2000, isGuaranteeFinanced });
 
         expect(setting).toEqual({
+            hasLoan: false,
             principal: 0,
             installment: 0,
             totalInterest: 0,
@@ -152,6 +153,14 @@ describe("calculatePurchaseSetting without a loan", () => {
             keptSavings: 14000,
             shortfall: 0,
         });
+    });
+
+    it("is not above the limit of 35 % when the current loans alone exceed it", () => {
+        // 1 000 € of current loans on an income of 2 600 € is 38,5 %.
+        const setting = settingOf({ contribution: 216000, availableContribution: 216000, currentLoanInstallments: 1000, monthlyIncome: 2600 });
+
+        expect(setting.hasLoan).toBe(false);
+        expect(setting.isOverLimit).toBe(false);
     });
 
     it("borrows nothing when only a floating-point residue separates the contribution from the cost", () => {
@@ -191,19 +200,18 @@ const errorsOf = (overrides: Partial<Parameters<typeof validatePurchaseInputs>[0
 
 describe("validatePurchaseInputs: the form", () => {
     it("accepts valid inputs, and empty optional fields", () => {
-        expect(errorsOf()).toEqual({ rates: {} });
-        expect(errorsOf({ purchaseFees: undefined, availableContribution: undefined, currentLoanInstallments: undefined })).toEqual({ rates: {} });
+        expect(errorsOf()).toEqual({});
+        expect(errorsOf({ purchaseFees: undefined, availableContribution: undefined, currentLoanInstallments: undefined })).toEqual({});
     });
 
     it.each([undefined, 0, -1])("asks for a price above 0 (%s)", (price) => {
-        expect(errorsOf({ price })).toEqual({ price: "Le prix du bien doit être supérieur à 0", rates: {} });
+        expect(errorsOf({ price })).toEqual({ price: "Le prix du bien doit être supérieur à 0" });
     });
 
     it("refuses negative purchase fees and a negative available contribution", () => {
         expect(errorsOf({ purchaseFees: -1, availableContribution: -1 })).toEqual({
             purchaseFees: "Les frais d’achat ne peuvent pas être négatifs",
             availableContribution: "L’apport disponible ne peut pas être négatif",
-            rates: {},
         });
     });
 
@@ -211,7 +219,6 @@ describe("validatePurchaseInputs: the form", () => {
         expect(errorsOf({ monthlyIncome: undefined, currentLoanInstallments: -1 })).toEqual({
             monthlyIncome: "Le revenu mensuel doit être supérieur à 0",
             currentLoanInstallments: "Les mensualités des crédits en cours ne peuvent pas être négatives",
-            rates: {},
         });
     });
 });
@@ -219,46 +226,47 @@ describe("validatePurchaseInputs: the form", () => {
 describe("validatePurchaseInputs: the card", () => {
     it("checks each rate of 15, 20 and 25 years like the other objectives. A rate of 0 % is valid", () => {
         expect(errorsOf({ rates: { 15: 0, 20: undefined, 25: -1 } })).toEqual({
-            rates: { 20: "Veuillez saisir le taux d’intérêt", 25: "Le taux d’intérêt ne peut pas être négatif" },
+            rate20: "Veuillez saisir le taux d’intérêt",
+            rate25: "Le taux d’intérêt ne peut pas être négatif",
         });
-        expect(errorsOf({ rates: { 15: 101, 20: 3.27, 25: 3.35 } })).toEqual({ rates: { 15: "Le taux d’intérêt ne peut pas dépasser 100 %" } });
+        expect(errorsOf({ rates: { 15: 101, 20: 3.27, 25: 3.35 } })).toEqual({ rate15: "Le taux d’intérêt ne peut pas dépasser 100 %" });
     });
 
     it.each([1, 22, 25, undefined])("accepts another duration of %s years", (otherDuration) => {
-        expect(errorsOf({ otherDuration })).toEqual({ rates: {} });
+        expect(errorsOf({ otherDuration })).toEqual({});
     });
 
     it.each([0, -1, 26, 30, 22.5])("refuses another duration of %s years", (otherDuration) => {
-        expect(errorsOf({ otherDuration })).toEqual({ otherDuration: "La durée doit être comprise entre 1 et 25 ans", rates: {} });
+        expect(errorsOf({ otherDuration })).toEqual({ otherDuration: "La durée doit être comprise entre 1 et 25 ans" });
     });
 
     it("checks the rate of the other duration as soon as it is entered", () => {
-        expect(errorsOf({ otherRate: 0 })).toEqual({ rates: {} });
-        expect(errorsOf({ otherRate: -1 })).toEqual({ otherRate: "Le taux d’intérêt ne peut pas être négatif", rates: {} });
-        expect(errorsOf({ otherRate: 101 })).toEqual({ otherRate: "Le taux d’intérêt ne peut pas dépasser 100 %", rates: {} });
+        expect(errorsOf({ otherRate: 0 })).toEqual({});
+        expect(errorsOf({ otherRate: -1 })).toEqual({ otherRate: "Le taux d’intérêt ne peut pas être négatif" });
+        expect(errorsOf({ otherRate: 101 })).toEqual({ otherRate: "Le taux d’intérêt ne peut pas dépasser 100 %" });
     });
 
     const tooHigh = (amount: number) => `L’apport ne peut pas dépasser ${formatExactCurrency(amount)}`;
 
     it("accepts another contribution from 0 up to the contribution of the first row", () => {
-        expect(errorsOf({ otherContribution: 0 })).toEqual({ rates: {} });
-        expect(errorsOf({ otherContribution: 60000 })).toEqual({ rates: {} });
+        expect(errorsOf({ otherContribution: 0 })).toEqual({});
+        expect(errorsOf({ otherContribution: 60000 })).toEqual({});
     });
 
     it("refuses a negative other contribution", () => {
-        expect(errorsOf({ otherContribution: -1 })).toEqual({ otherContribution: "L’apport ne peut pas être négatif", rates: {} });
+        expect(errorsOf({ otherContribution: -1 })).toEqual({ otherContribution: "L’apport ne peut pas être négatif" });
     });
 
     it("refuses another contribution above the available contribution", () => {
-        expect(errorsOf({ otherContribution: 75000 })).toEqual({ otherContribution: tooHigh(60000), rates: {} });
+        expect(errorsOf({ otherContribution: 75000 })).toEqual({ otherContribution: tooHigh(60000) });
     });
 
     it("caps the other contribution at the cost of the purchase", () => {
-        expect(errorsOf({ availableContribution: 230000, otherContribution: 220000 })).toEqual({ otherContribution: tooHigh(216000), rates: {} });
+        expect(errorsOf({ availableContribution: 230000, otherContribution: 220000 })).toEqual({ otherContribution: tooHigh(216000) });
     });
 
     it("counts an empty available contribution as 0 €", () => {
-        expect(errorsOf({ availableContribution: undefined, otherContribution: 1 })).toEqual({ otherContribution: tooHigh(0), rates: {} });
+        expect(errorsOf({ availableContribution: undefined, otherContribution: 1 })).toEqual({ otherContribution: tooHigh(0) });
     });
 
     it.each([{ price: undefined }, { purchaseFees: -1 }, { availableContribution: -1 }])(

@@ -167,7 +167,7 @@ export default function PurchaseCard({ card, errors, form, selection, onSelectio
                         <Table.Tr>
                             <Table.Th scope="col">Apport utilisé</Table.Th>
                             {PURCHASE_DURATIONS.map((duration) => (
-                                <Table.Th key={duration} scope="col" className={classes.duration}>
+                                <Table.Th key={duration} scope="col">
                                     {formatYears(duration)}
                                 </Table.Th>
                             ))}
@@ -182,7 +182,7 @@ export default function PurchaseCard({ card, errors, form, selection, onSelectio
                                 />
                             </Table.Th>
                         </Table.Tr>
-                        <Table.Tr className={classes.rates}>
+                        <Table.Tr>
                             <Table.Th scope="row">
                                 Taux<span className={classes.rateUnit}>% par an</span>
                             </Table.Th>
@@ -196,7 +196,7 @@ export default function PurchaseCard({ card, errors, form, selection, onSelectio
                                             isLabelHidden
                                             unit="%"
                                             step={0.1}
-                                            error={errors.rates[duration]}
+                                            error={errors[name]}
                                             value={values[name]}
                                             onChange={(value) => setFieldValue(name, value)}
                                         />

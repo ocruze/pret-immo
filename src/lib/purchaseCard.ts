@@ -39,7 +39,7 @@ export const buildPurchaseCard = (params: PurchaseCardParams) => {
         if (!isFormValid || contribution === undefined) return null;
         const durationYears = column === "other" ? inputs.otherDuration : column;
         const interestRate = column === "other" ? inputs.otherRate : inputs.rates[column];
-        const columnError = column === "other" ? (errors.otherDuration ?? errors.otherRate) : errors.rates[column];
+        const columnError = column === "other" ? (errors.otherDuration ?? errors.otherRate) : errors[`rate${column}`];
         if (durationYears === undefined || interestRate === undefined || columnError !== undefined) return null;
 
         const setting = calculatePurchaseSetting({
@@ -56,9 +56,8 @@ export const buildPurchaseCard = (params: PurchaseCardParams) => {
             guaranteeFee,
             isGuaranteeFinanced,
         });
-        const hasLoan = setting.principal > 0;
-        // Without a loan, there is no installment: the current loans alone do not mark the cell.
-        return { contribution, durationYears, interestRate, setting, hasLoan, isOverLimit: hasLoan && setting.isOverLimit };
+        const { hasLoan, isOverLimit } = setting;
+        return { contribution, durationYears, interestRate, setting, hasLoan, isOverLimit };
     };
     const buildRow = (contribution: number | undefined) => ({ contribution, cells: PURCHASE_COLUMNS.map((column) => buildCell(contribution, column)) });
 

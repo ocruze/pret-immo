@@ -63,6 +63,34 @@ const shownText = (target: Locator) =>
         return text.replace(/\s+/g, " ").trim();
     });
 
+// The shown texts of the cells that go out of their button, inside its padding: two neighbors would touch.
+const overflowingAmounts = (target: Locator) =>
+    target.evaluate((root) =>
+        [...root.querySelectorAll("tbody td button")].flatMap((button) => {
+            const style = getComputedStyle(button);
+            const bounds = button.getBoundingClientRect();
+            const start = bounds.left + parseFloat(style.paddingLeft);
+            const end = bounds.right - parseFloat(style.paddingRight);
+            const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+            const overflowing: string[] = [];
+            while (walker.nextNode()) {
+                // The texts for screen readers take 1 px.
+                let element = walker.currentNode.parentElement!;
+                let isShown = true;
+                while (element !== button) {
+                    if (element.getBoundingClientRect().width <= 1) isShown = false;
+                    element = element.parentElement!;
+                }
+                if (!isShown) continue;
+                const range = document.createRange();
+                range.selectNodeContents(walker.currentNode);
+                const isOut = [...range.getClientRects()].some((rect) => rect.left < start - 0.1 || rect.right > end + 0.1);
+                if (isOut) overflowing.push(walker.currentNode.textContent!);
+            }
+            return overflowing;
+        })
+    );
+
 const fillFreeSetting = async (page: Page) => {
     await otherContribution(page).fill("42500");
     await otherDuration(page).fill("22");
@@ -246,6 +274,13 @@ test.describe("card", () => {
         await expect(cell(page, "40 000 € d’apport, 22 ans")).toHaveAccessibleName(spaced("40 000 € d’apport, 22 ans à 3,30 % : 938,57 € par mois"));
     });
 
+    test("the headers of the free row and column are on white", async ({ page }) => {
+        const white = "rgb(255, 255, 255)";
+
+        await expect(rowHeaders(page).last()).toHaveCSS("background-color", white);
+        await expect(table(page).locator("thead tr").first().locator("th").last()).toHaveCSS("background-color", white);
+    });
+
     test("an empty field of the free row or column gives dashes, without a message", async ({ page }) => {
         await otherDuration(page).fill("22");
 
@@ -259,9 +294,15 @@ test.describe("card", () => {
         // An income of 3 600 € keeps these cells under 35 %.
         await field(page, "Revenu mensuel").fill("3600");
 
-        await expect(cell(page, "0 € d’apport, 25 ans")).toHaveCSS("background-color", "rgb(106, 167, 154)");
+        await expect(cell(page, "0 € d’apport, 25 ans")).toHaveCSS("background-color", "rgb(96, 161, 147)");
         await expect(cell(page, "40 000 € d’apport, 20 ans")).toHaveCSS("background-color", "rgb(143, 186, 177)");
         await expect(legend(page)).toBeVisible();
+        const swatches = legend(page).locator("[aria-hidden] > span");
+        await expect(swatches).toHaveCount(5);
+        for (const [shade, color] of ["230, 240, 237", "201, 222, 217", "172, 204, 197", "143, 186, 177", "96, 161, 147"].entries()) {
+            // oxlint-disable-next-line no-await-in-loop -- one assertion after the other keeps the failure readable
+            await expect(swatches.nth(shade)).toHaveCSS("background-color", `rgb(${color})`);
+        }
         await expect(results(page).getByText(spaced("Plus de 35 % d’endettement"), { exact: false }).last()).toBeVisible();
     });
 
@@ -272,7 +313,12 @@ test.describe("card", () => {
         const target = cell(page, "30 000 € d’apport, 15 ans");
         await expect(target).toHaveAccessibleName(spaced("30 000 € d’apport, 15 ans : 1 297,04 € par mois, "));
         await expect(target).toHaveAccessibleName(/plus de 35\s% d’endettement$/);
-        await expect(target).toHaveCSS("background-image", /^repeating-linear-gradient/);
+        const [background, stripe] = ["rgb(255, 244, 220)", "rgb(236, 210, 154)"];
+        await expect(target).toHaveCSS(
+            "background-image",
+            `repeating-linear-gradient(45deg, ${background} 0px, ${background} 7px, ${stripe} 7px, ${stripe} 10px)`
+        );
+        await expect(legend(page).locator("xpath=following-sibling::*/span")).toHaveCSS("border-color", stripe);
         await expect(cell(page, "30 000 € d’apport, 25 ans")).toHaveCSS("background-image", "none");
     });
 
@@ -462,6 +508,17 @@ test.describe("summary of the selected setting", () => {
 
         await cell(page, "40 000 € d’apport, 20 ans").click();
         await expect(summary(page).getByText("Il vous manque")).toHaveCount(0);
+    });
+
+    test("announces the missing sum to the screen readers", async ({ page }) => {
+        const status = page.getByRole("status");
+        await field(page, "Frais de dossier et de courtage").fill("");
+        await expect(status).toHaveText(spaced("60 000 € d’apport, 20 ans : "));
+        await expect(status).not.toContainText("Il vous manque");
+
+        await field(page, "Frais de dossier et de courtage").fill("1000");
+
+        await expect(status).toContainText(spaced("Il vous manque 1 000 €", { isStart: false }));
     });
 
     test("says “Aucun emprunt nécessaire” and the kept savings without a loan", async ({ page }) => {
@@ -713,9 +770,58 @@ test.describe("small screen", () => {
             await expect(results(page).getByRole("group", { name: "Valeur affichée dans la carte" })).toBeHidden();
             expect(await shownText(cell(page, "40 000 € d’apport, 20 ans"))).toBe("1 000,05 €64 012 €");
             await expect(results(page).getByText("Dans chaque case : la mensualité de crédit, puis les intérêts sur toute la durée.")).toBeVisible();
-            expect(await zone(page).evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+            expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
         });
     }
+});
+
+const hiddenWidth = (target: Locator) => target.evaluate((element) => element.scrollWidth - element.clientWidth);
+
+test.describe("width of the card", () => {
+    for (const width of [320, 768, 992, 1024, 1100, 1280]) {
+        for (const [name, price] of [
+            ["the default values", "200000"],
+            // 15 years: a monthly installment of more than 10 000 €.
+            ["a monthly installment of 5 digits", "2000000"],
+        ]) {
+            test(`at ${width} px, with ${name}, each amount stays inside its cell`, async ({ page }) => {
+                await gotoPurchase(page, width);
+                await field(page, "Prix du bien").fill(price);
+                await fillFreeSetting(page);
+                await page.evaluate(() => document.fonts.ready);
+
+                expect(await overflowingAmounts(table(page))).toEqual([]);
+                expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+
+                if (width < 768) {
+                    await results(page).getByRole("radio", { name: "Intérêts" }).check();
+                    expect(await overflowingAmounts(table(page))).toEqual([]);
+                }
+            });
+        }
+    }
+
+    for (const width of [768, 1280]) {
+        test(`at ${width} px, with the default values, the card does not scroll`, async ({ page }) => {
+            await gotoPurchase(page, width);
+
+            expect(await hiddenWidth(zone(page))).toBeLessThanOrEqual(0);
+        });
+    }
+
+    test("at 992 px, the card scrolls in its zone, and a focused cell is not under the first column", async ({ page }) => {
+        await gotoPurchase(page, 992);
+        const scroller = zone(page);
+        expect(await hiddenWidth(scroller)).toBeGreaterThan(0);
+
+        // The focus goes back from the end of the card to its first duration.
+        await scroller.evaluate((element) => element.scrollTo(element.scrollWidth, 0));
+        const target = cell(page, "40 000 € d’apport, 15 ans");
+        await target.focus();
+
+        const column = await box(rowHeaders(page).first());
+        expect((await box(target)).x).toBeGreaterThanOrEqual(column.x + column.width);
+    });
 });
 
 test.describe("page quality of the purchase", () => {

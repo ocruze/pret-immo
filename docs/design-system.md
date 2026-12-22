@@ -25,7 +25,7 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 | Texte doux sur vert                      | `#c9e0db`                                             | Libellés sur la carte de capacité                          |
 | Quadrillage                              | `#1d5c54`                                             | Fond de la carte de capacité                               |
 | Graphique : capital, intérêts, assurance | `#00897b`, `#b77900`, `#5a6ad6`                       | Barre « Vous rembourserez… », durées, colonnes             |
-| Carte d’achat : intérêts, 5 teintes      | `#e6f0ed`, `#c9ded9`, `#acccc5`, `#8fbab1`, `#6aa79a` | Cases de la carte et légende (`interest-0` à `interest-4`) |
+| Carte d’achat : intérêts, 5 teintes      | `#e6f0ed`, `#c9ded9`, `#acccc5`, `#8fbab1`, `#60a193` | Cases de la carte et légende (`interest-0` à `interest-4`) |
 | Carte d’achat : plus de 35 %             | `#fff4dc` rayé de `#ecd29a`                           | Hachures d’une case et de la légende                       |
 
 ## Règles d'emploi
@@ -39,7 +39,7 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 - Dans la carte d’achat, plus une case est foncée, plus les intérêts sont élevés. Le fond remplit toute la cellule. La case écrit aussi les montants.
 - Une case au-dessus de la limite d’endettement est hachurée, sans teinte. Les lecteurs d’écran entendent « plus de 35 % d’endettement ».
 - Une case « Aucun emprunt » n’a ni teinte ni hachure.
-- Les cellules à saisir de la carte, et les cases non calculées, sont sur fond blanc. Un champ de la carte a un trait dessous, pas de cadre.
+- Les en-têtes de la ligne « Autre apport » et de la colonne « Autre durée », et les cases non calculées, sont sur fond blanc. Un champ de la carte a un trait dessous, pas de cadre.
 - La case sélectionnée a un cadre intérieur de 3 px à l’encre. Le contour de focus est à l’intérieur de ce cadre.
 - Les teintes, les hachures et le cadre de sélection restent en mode couleurs forcées (`forced-color-adjust: none`).
 - Dans un tableau qui défile, la première colonne reste visible. Pendant le défilement, une ombre à sa droite montre que le contenu passe dessous.
@@ -71,7 +71,7 @@ Axe ne contrôle ni les composants, ni un texte sur le quadrillage. Si tu change
 | Encre sur la teinte 2         | 11,9    |
 | Encre sur la teinte 3         | 9,7     |
 | Encre sur la teinte 4         | 7,8     |
-| Encre sur la teinte 5         | 6,1     |
+| Encre sur la teinte 5         | 5,6     |
 | Encre sur les rayures         | 11,4    |
 | Bordure de champ sur panneau  | 3,6     |
 | Capital sur fond du panneau   | 3,9     |

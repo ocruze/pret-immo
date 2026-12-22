@@ -41,8 +41,6 @@ type PurchasePanelProps = {
     errors: PurchaseInputErrors;
     // The fields in error, of the form and of the card.
     errorFields: ErrorField[];
-    // False with an error in a field of the form.
-    isFormValid: boolean;
     rateWarning: string | undefined;
     form: UseFormReturnType<LoanFormValues>;
     selection: PurchaseSelection;
@@ -55,21 +53,7 @@ type PurchasePanelProps = {
 
 // The panel of the purchase: the card that compares the contributions and the durations, then the selected setting.
 export default function PurchasePanel(props: PurchasePanelProps) {
-    const {
-        card,
-        summary,
-        errors,
-        errorFields,
-        isFormValid,
-        rateWarning,
-        form,
-        selection,
-        onSelectionChange,
-        view,
-        onViewChange,
-        onFocusField,
-        onOpenInAmount,
-    } = props;
+    const { card, summary, errors, errorFields, rateWarning, form, selection, onSelectionChange, view, onViewChange, onFocusField, onOpenInAmount } = props;
     const errorSummary = errorFields.length === 0 ? null : describePurchaseErrors(errorFields);
     const selectedCell = findSelectedCell(card, selection);
 
@@ -78,7 +62,8 @@ export default function PurchasePanel(props: PurchasePanelProps) {
         if (errorSummary !== null) return `${errorSummary.title}. Champs à corriger : ${errorFields.map((field) => field.label).join(", ")}.`;
         const missing = summary?.kind === "unavailable" ? summary.message : "";
         const cell = selectedCell === null ? missing : `${describePurchaseCell(selectedCell, selection.column)}.`;
-        return [cell, rateWarning].filter(Boolean).join(" ");
+        const shortfall = summary?.kind === "setting" && summary.shortfall !== null ? `${summary.shortfall.title}.` : "";
+        return [cell, shortfall, rateWarning].filter(Boolean).join(" ");
     };
 
     return (
@@ -145,7 +130,7 @@ export default function PurchasePanel(props: PurchasePanelProps) {
                 />
             </div>
 
-            {isFormValid && <PurchaseLegend />}
+            {summary !== null && <PurchaseLegend />}
 
             {summary !== null && <PurchaseSummary summary={summary} onOpenInAmount={onOpenInAmount} />}
         </section>

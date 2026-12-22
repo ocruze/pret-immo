@@ -1,5 +1,5 @@
 import type { InsuranceMode } from "./loan";
-import type { PurchaseDuration } from "./purchaseRates";
+import { PURCHASE_DURATIONS, type PurchaseDuration } from "./purchaseRates";
 
 export type ErrorFieldName =
     | "principal"
@@ -95,7 +95,6 @@ export const listErrorFields = (errors: FieldErrors, insuranceMode: InsuranceMod
 };
 
 const frenchList = new Intl.ListFormat("fr-FR", { type: "conjunction" });
-const RATE_NAME = /^rate(\d+)$/;
 
 // The title and the sentence of the error message of the purchase. A field of the form removes the whole card, a field of the card removes its cells.
 export const describePurchaseErrors = (errorFields: ErrorField[]): { title: string; intro: string } => {
@@ -104,10 +103,10 @@ export const describePurchaseErrors = (errorFields: ErrorField[]): { title: stri
 
     if (errorFields.some((field) => field.reason === undefined)) return { title: "Résultat non calculé", intro: `${fieldsToCorrect} pour voir la carte :` };
 
-    const durations = errorFields.flatMap((field) => RATE_NAME.exec(field.name)?.[1] ?? []);
     const names = new Set(errorFields.map((field) => field.name));
+    const durations = PURCHASE_DURATIONS.filter((duration) => names.has(`rate${duration}`));
     const missing = [
-        durations.length > 0 ? `pour ${frenchList.format(durations)} ans` : null,
+        durations.length > 0 ? `pour ${frenchList.format(durations.map(String))} ans` : null,
         names.has("otherDuration") || names.has("otherRate") ? "pour la colonne « Autre durée »" : null,
         names.has("otherContribution") ? "pour la ligne « Autre apport »" : null,
     ].filter((part) => part !== null);

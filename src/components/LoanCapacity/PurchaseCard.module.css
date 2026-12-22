@@ -8,23 +8,29 @@
     position: relative;
     overflow-x: auto;
     scroll-padding-inline-start: 4.375rem;
+
+    /* The width of the first column when the card scrolls. */
+    @media (min-width: $mantine-breakpoint-sm) {
+        scroll-padding-inline-start: 6.25rem;
+    }
 }
 
 /* Cells of the same width. The values never wrap: under the minimum width, the card scrolls. */
 .table {
     width: 100%;
-    min-width: 20.875rem;
+    /* The first column, then 4 cells of 5.25rem: a monthly installment of 5 digits stays inside. */
+    min-width: 25.375rem;
     table-layout: fixed;
     border-collapse: separate;
     border-spacing: 0;
     font-size: var(--mantine-font-size-sm);
 
+    /* From 768 px, the amounts have their unit: 5 columns of 6.25rem, the first one included. */
     @media (min-width: $mantine-breakpoint-sm) {
-        min-width: 22rem;
+        min-width: 31.25rem;
     }
 
     @container (min-width: 30em) {
-        min-width: 30rem;
         font-size: var(--mantine-font-size-md);
     }
 
@@ -107,8 +113,8 @@
     pointer-events: none;
 }
 
-/* The fields of the card are on white. */
-.table .freeHeader {
+/* The fields of the free row and column are on white, also in the first column. */
+.table tr > .freeHeader {
     background-color: var(--mantine-color-white);
 }
 

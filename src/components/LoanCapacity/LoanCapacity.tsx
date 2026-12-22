@@ -248,18 +248,7 @@ export default function LoanCapacity({ objective, onObjectiveSelect }: LoanCapac
     // The row of the selected cell left the card: the state follows during the render.
     if (isPurchase && keptSelection !== purchaseSelection) setPurchaseSelection(keptSelection);
     // The errors of the card, after the errors of the form.
-    const purchaseErrorFields = listErrorFields(
-        {
-            ...fieldErrors,
-            rate15: purchaseErrors.rates[15],
-            rate20: purchaseErrors.rates[20],
-            rate25: purchaseErrors.rates[25],
-            otherDuration: purchaseErrors.otherDuration,
-            otherRate: purchaseErrors.otherRate,
-            otherContribution: purchaseErrors.otherContribution,
-        },
-        insuranceMode
-    );
+    const purchaseErrorFields = listErrorFields({ ...fieldErrors, ...purchaseErrors }, insuranceMode);
     const purchaseRateWarning = [...Object.values(purchaseInputs.rates), purchaseInputs.otherRate]
         .map((rate) => getInterestRateWarning(rate))
         .find((warning) => warning !== undefined);
@@ -365,7 +354,6 @@ export default function LoanCapacity({ objective, onObjectiveSelect }: LoanCapac
                         summary={purchaseSummary}
                         errors={purchaseErrors}
                         errorFields={purchaseErrorFields}
-                        isFormValid={!hasInputErrors}
                         rateWarning={purchaseRateWarning}
                         form={form}
                         selection={keptSelection}

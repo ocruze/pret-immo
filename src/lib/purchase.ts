@@ -33,7 +33,9 @@ export type PurchaseInputErrors = {
     availableContribution?: string;
     monthlyIncome?: string;
     currentLoanInstallments?: string;
-    rates: Partial<Record<PurchaseDuration, string>>;
+    rate15?: string;
+    rate20?: string;
+    rate25?: string;
     otherContribution?: string;
     otherDuration?: string;
     otherRate?: string;
@@ -55,10 +57,12 @@ export type PurchaseInputs = {
 // The insurance, the guarantee and the application fee have the validations of the other objectives.
 export const validatePurchaseInputs = (params: PurchaseInputs): PurchaseInputErrors => {
     const { price, purchaseFees, availableContribution, monthlyIncome, currentLoanInstallments } = params;
-    const errors: PurchaseInputErrors = {
-        ...validateBudgetInputs({ inputMode: "income", monthlyIncome, currentLoanInstallments, monthlyBudget: undefined }),
-        rates: {},
-    };
+    const errors: PurchaseInputErrors = validateBudgetInputs({
+        inputMode: "income",
+        monthlyIncome,
+        currentLoanInstallments,
+        monthlyBudget: undefined,
+    });
 
     if (price === undefined || !(price > 0)) errors.price = "Le prix du bien doit être supérieur à 0";
     if (purchaseFees !== undefined && !(purchaseFees >= 0)) errors.purchaseFees = "Les frais d’achat ne peuvent pas être négatifs";
@@ -68,7 +72,7 @@ export const validatePurchaseInputs = (params: PurchaseInputs): PurchaseInputErr
 
     for (const duration of PURCHASE_DURATIONS) {
         const error = validateInterestRate(params.rates[duration]);
-        if (error !== undefined) errors.rates[duration] = error;
+        if (error !== undefined) errors[`rate${duration}`] = error;
     }
 
     // The free column and the free row: an empty field is not an error.
@@ -135,7 +139,17 @@ export const calculatePurchaseSetting = (params: PurchaseSettingParams) => {
     // A floating-point residue is not a saving: it would show “-0 €”.
     const keptSavings = Math.abs(savings) < HALF_CENT ? 0 : savings;
 
-    return { principal, installment, totalInterest, debtRatio, isOverLimit, keptSavings, shortfall: Math.max(0, -keptSavings) };
+    return {
+        hasLoan,
+        principal,
+        installment,
+        totalInterest,
+        debtRatio,
+        // Without a loan, there is no installment: the current loans alone do not mark the setting.
+        isOverLimit: hasLoan && isOverLimit,
+        keptSavings,
+        shortfall: Math.max(0, -keptSavings),
+    };
 };
 
 const SHADE_COUNT = 5;
