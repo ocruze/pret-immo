@@ -2,7 +2,6 @@ import { Title } from "@mantine/core";
 
 import type { ResultSummary } from "../../lib/resultSummary";
 import CostsAccordion from "./CostsAccordion";
-import DurationChart from "./DurationChart";
 import RepaymentChart from "./RepaymentChart";
 import SummaryList from "./SummaryList";
 
@@ -26,10 +25,7 @@ export default function CapacityResult({ result, costsOpened, onCostsOpenedChang
                 <SummaryList rows={result.originRows} />
             </div>
 
-            <div className={classes.charts}>
-                <RepaymentChart title={result.repayment.title} parts={result.repayment.parts} feeNote={result.feeNote} />
-                <DurationChart durations={result.durations} />
-            </div>
+            <RepaymentChart title={result.repayment.title} parts={result.repayment.parts} feeNote={result.feeNote} />
 
             <CostsAccordion summary={result.costSummary} rows={result.costRows} opened={costsOpened} onOpenedChange={onCostsOpenedChange} />
         </>

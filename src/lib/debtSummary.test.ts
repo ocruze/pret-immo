@@ -106,17 +106,6 @@ describe("200 000 €, over the limit (board “dessus”)", () => {
         expect(summary.originRows.map((row) => row.emphasized === true)).toEqual([false, false, true, false, false]);
     });
 
-    it("compares 15, 20 and 25 years on one scale of 60 %, with the limit at the same place", () => {
-        expect(summary.durations.map((row) => [row.label, plain(row.value), row.limitNote, row.chosen])).toEqual([
-            ["15 ans", "56,1 %", "au-dessus de la limite", false],
-            ["20 ans", "45,8 %", "au-dessus de la limite", false],
-            ["25 ans", "39,8 %", "au-dessus de la limite", true],
-        ]);
-        expect(summary.durations[0].share).toBeCloseTo(0.561 / 0.6, 2);
-        expect(summary.durations[2].share).toBeCloseTo(0.3976 / 0.6, 3);
-        expect(new Set(summary.durations.map((row) => row.limitShare))).toEqual(new Set([0.35 / 0.6]));
-    });
-
     it("keeps the repayment chart and the title of the amounts", () => {
         expect(plain(summary.repayment.title)).toBe("Vous rembourserez 310 114 €");
         expect(summary.repayment.parts.map((part) => [part.label, plain(part.value)])).toEqual([
@@ -151,13 +140,8 @@ describe("150 000 €, under the limit (board “dessous”)", () => {
         expect([last?.label, plain(last?.value), plain(last?.note)]).toEqual(["Marge", "134,72 €", "par mois, avant la limite"]);
     });
 
-    it("says “sous la limite” for the durations at 29,8 %, and the scale stays at 50 %", () => {
+    it("keeps the scale at 50 %", () => {
         expect(plain(summary.gauge.scaleLabel)).toBe("50 % du revenu");
-        expect(summary.durations.map((row) => [row.label, plain(row.value), row.limitNote])).toEqual([
-            ["15 ans", "42,1 %", "au-dessus de la limite"],
-            ["20 ans", "34,4 %", "sous la limite"],
-            ["25 ans", "29,8 %", "sous la limite"],
-        ]);
     });
 });
 
@@ -200,10 +184,6 @@ describe("200 000 €, insurance of 0,30 %, current loans of 200 € (board “c
         expect([taeg?.label, plain(taeg?.value), taeg?.note]).toEqual(["TAEG partiel", "4,34 %", "frais de dossier et de courtage non saisis"]);
         expect(plain(summary.costSummary)).toBe("coût total : 125 114 €");
     });
-
-    it("compares the durations with the insurance and the loans", () => {
-        expect(summary.durations.map((row) => plain(row.value))).toEqual(["65,7 %", "55,4 %", "49,4 %"]);
-    });
 });
 
 describe("200 000 €, current loans of 910 € (board “credits”)", () => {
@@ -222,11 +202,6 @@ describe("200 000 €, current loans of 910 € (board “credits”)", () => {
         expect(plain(summary.gauge.scaleLabel)).toBe("80 % du revenu");
         expect(summary.gauge.limitShare).toBeCloseTo(0.35 / 0.8, 10);
         expect(summary.gauge.parts.map((part) => part.share)[0]).toBeCloseTo(0.35 / 0.8, 10);
-    });
-
-    it("shows 91,1 %, 80,8 % and 74,8 % on the scale of 100 %", () => {
-        expect(summary.durations.map((row) => plain(row.value))).toEqual(["91,1 %", "80,8 %", "74,8 %"]);
-        expect(summary.durations[0].share).toBeCloseTo(0.911 / 1, 2);
     });
 });
 

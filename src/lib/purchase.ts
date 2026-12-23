@@ -97,6 +97,20 @@ export const validatePurchaseInputs = (params: PurchaseInputs): PurchaseInputErr
     return errors;
 };
 
+// The price of the property whose purchase, with all the available contribution, needs this capital: calculatePurchaseSetting backwards.
+// Null when no property gives this loan: the price is not above 0, or the guarantee paid with the loan leaves nothing of the capital.
+export const calculatePurchasePrice = (params: {
+    principal: number;
+    guaranteeFee: number;
+    isGuaranteeFinanced: boolean;
+    availableContribution: number;
+    purchaseFees: number;
+}): number | null => {
+    const financedFee = params.isGuaranteeFinanced ? params.guaranteeFee : 0;
+    const price = removeResidue(params.principal - financedFee + params.availableContribution - params.purchaseFees);
+    return price > 0 && params.principal > financedFee ? price : null;
+};
+
 export type PurchaseSettingParams = {
     price: number;
     purchaseFees: number;

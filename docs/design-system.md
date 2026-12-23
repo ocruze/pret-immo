@@ -24,7 +24,7 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 | Fond d'attention                         | `#fff4dc`                                             | Fond de l'alerte « Aucune capacité »                       |
 | Texte doux sur vert                      | `#c9e0db`                                             | Libellés sur la carte de capacité                          |
 | Quadrillage                              | `#1d5c54`                                             | Fond de la carte de capacité                               |
-| Graphique : capital, intérêts, assurance | `#00897b`, `#b77900`, `#5a6ad6`                       | Barre « Vous rembourserez… », durées, colonnes             |
+| Graphique : capital, intérêts, assurance | `#00897b`, `#b77900`, `#5a6ad6`                       | Barre « Vous rembourserez… », colonnes                     |
 | Graphique : versements en une fois       | `#0a433d` (Résultat)                                  | Colonnes et légende des remboursements anticipés           |
 | Carte d’achat : intérêts, 5 teintes      | `#e6f0ed`, `#c9ded9`, `#acccc5`, `#8fbab1`, `#60a193` | Cases de la carte et légende (`interest-0` à `interest-4`) |
 | Carte d’achat : plus de 35 %             | `#fff4dc` rayé de `#ecd29a`                           | Hachures d’une case et de la légende                       |
@@ -32,6 +32,7 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 ## Règles d'emploi
 
 - La page a trois zones pleines : formulaire blanc, panneau de résultat `#eef4f2`, zone basse blanche. Un trait vert de 2 px (Action) les sépare.
+- Sur le panneau de résultat, un bouton à contour a un fond blanc.
 - Le jaune (cote) va seulement sur un fond vert. Sur fond clair, la cote du logo est ocre.
 - Un graphique est sur fond blanc ou sur le fond du panneau (`#eef4f2`). Il a un séparateur de la couleur du fond, de 2 px. Chaque part a une étiquette et un montant écrit à l'encre.
 - Les barres des graphiques gardent leurs couleurs en mode couleurs forcées (`forced-color-adjust: none`) : les montants écrits portent l'information.

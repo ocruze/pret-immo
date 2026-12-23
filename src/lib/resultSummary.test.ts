@@ -270,58 +270,6 @@ describe("what the user will repay", () => {
     });
 });
 
-describe("the capacity by duration", () => {
-    it("lists 15, 20 and 25 years, the longest being the largest", () => {
-        const { durations } = summarize();
-
-        expect(durations.map(({ label, value, chosen }) => ({ label, value, chosen }))).toEqual([
-            { label: "15 ans", value: `124${NNBSP}707${EURO}`, chosen: false },
-            { label: "20 ans", value: `152${NNBSP}814${EURO}`, chosen: false },
-            { label: "25 ans", value: `176${NNBSP}064${EURO}`, chosen: true },
-        ]);
-        // The lengths of the mockup: 70,8 % and 86,8 % of the largest capacity.
-        expect(durations.map(({ share }) => share)[0]).toBeCloseTo(0.708, 3);
-        expect(durations[1].share).toBeCloseTo(0.868, 3);
-        expect(durations[2].share).toBe(1);
-    });
-
-    it("adds the chosen duration at its place, and scales the bars on the largest capacity", () => {
-        const { durations } = summarize({ durationYears: 22 });
-
-        expect(durations.map(({ label, value, chosen }) => ({ label, value, chosen }))).toEqual([
-            { label: "15 ans", value: `124${NNBSP}707${EURO}`, chosen: false },
-            { label: "20 ans", value: `152${NNBSP}814${EURO}`, chosen: false },
-            { label: "22 ans", value: `162${NNBSP}646${EURO}`, chosen: true },
-            { label: "25 ans", value: `176${NNBSP}064${EURO}`, chosen: false },
-        ]);
-        expect(durations.at(-1)?.share).toBe(1);
-    });
-
-    it("shows a duration of 10 years before the others, and the longest as the reference", () => {
-        const { durations } = summarize({ durationYears: 10 });
-
-        expect(durations.map((duration) => duration.label)).toEqual(["10 ans", "15 ans", "20 ans", "25 ans"]);
-        expect(durations.filter((duration) => duration.chosen).map((duration) => duration.label)).toEqual(["10 ans"]);
-        expect(durations[0].share).toBeLessThan(durations[1].share);
-    });
-
-    it("includes the insurance rate in each capacity", () => {
-        const { durations } = summarize({
-            inputMode: "installment",
-            monthlyBudget: 610,
-            durationYears: 22,
-            insurance: { mode: "rate", annualRate: 0.3, basis: "initial" },
-        });
-
-        expect(durations.map((duration) => duration.value)).toEqual([
-            `80${NNBSP}826${EURO}`,
-            `98${NNBSP}308${EURO}`,
-            `104${NNBSP}363${EURO}`,
-            `112${NNBSP}575${EURO}`,
-        ]);
-    });
-});
-
 describe("the TAEG label and the guarantee type", () => {
     // The first case is the example of the issue #29: no guarantee, insurance of 30 € per month, 1 000 € of application fees.
     it.each<{ guaranteeType: GuaranteeType; guaranteeFee: number; label: string; note?: string }>([

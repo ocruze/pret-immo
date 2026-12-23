@@ -1,14 +1,5 @@
 import { describeFees } from "./feeNote";
-import {
-    calculateCapacityByDuration,
-    DEBT_TO_INCOME_LIMIT,
-    getAnnualEffectiveRateLabel,
-    hasInsurance,
-    type GuaranteeType,
-    type InputMode,
-    type Insurance,
-    type simulateLoan,
-} from "./loan";
+import { DEBT_TO_INCOME_LIMIT, getAnnualEffectiveRateLabel, hasInsurance, type GuaranteeType, type InputMode, type Insurance, type simulateLoan } from "./loan";
 import { formatCurrency, formatEffectiveRate, formatFlooredCurrency, formatRate, formatWholeCurrency, formatYears } from "./number";
 
 // The parts of the debt ratio, as the gauge and the lines of its list show them.
@@ -20,9 +11,6 @@ export type SummaryRow = { label: string; value: string; note?: string; swatch?:
 
 // A part of the repaid amount. The share comes from the amounts before rounding.
 export type RepaymentPart = { key: "capital" | "interest" | "insurance"; label: string; value: string; share: number };
-
-// A duration of the comparison. The share is the capacity over the largest capacity.
-export type DurationRow = { label: string; value: string; share: number; chosen: boolean };
 
 const NO_VALUE = "—";
 
@@ -169,19 +157,9 @@ export const buildResultSummary = (params: {
         buildRateRow({ insurance, applicationFee, guaranteeType, guaranteeFee, annualEffectiveRate }),
     ];
 
-    const capacities = calculateCapacityByDuration({ monthlyBudget, interestRate, insurance, durationYears });
-    const largestCapacity = Math.max(...capacities.map((capacity) => capacity.principal));
-    const durations: DurationRow[] = capacities.map(({ years, principal: capacity }) => ({
-        label: formatYears(years),
-        value: formatFlooredCurrency(capacity),
-        share: capacity / largestCapacity,
-        chosen: years === durationYears,
-    }));
-
     return {
         capacity: formatFlooredCurrency(principal),
         repayment: buildRepayment({ principal, insurance, simulation }),
-        durations,
         capacityNote: `${hasInsurance(insurance) ? "Assurance comprise" : "Sans assurance"}, sur ${formatYears(durationYears)}`,
         originRows,
         costRows: buildCostRows({ applicationFee, guaranteeFee, isGuaranteeFinanced, simulation }),

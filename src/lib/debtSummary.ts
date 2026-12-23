@@ -1,4 +1,4 @@
-import { calculateDebtRatio, calculateDebtRatioByDuration, debtGaugeScale } from "./debtRatio";
+import { calculateDebtRatio, debtGaugeScale } from "./debtRatio";
 import { describeFieldsToCorrect } from "./errorFields";
 import { describeFees } from "./feeNote";
 import { DEBT_TO_INCOME_LIMIT, hasInsurance, type BudgetBlocker, type GuaranteeType, type Insurance, type simulateLoan } from "./loan";
@@ -7,9 +7,6 @@ import { buildCostRows, buildRateRow, buildRepayment, describeCostSummary, descr
 
 // A part of the gauge. The share is a fraction of the scale of the gauge, which is a fraction of the income.
 export type GaugePart = { key: DebtPartKey; share: number };
-
-// A duration of the comparison. The share and the share of the limit are fractions of the scale shared by all the durations.
-export type DebtDurationRow = { label: string; value: string; share: number; limitShare: number; limitNote: string; chosen: boolean };
 
 const PART_KEYS = ["currentLoans", "installment", "insurance"] as const;
 
@@ -86,18 +83,6 @@ export const buildDebtSummary = (params: {
             : { label: "Marge", value: formatCurrency(debt.margin), note: "par mois, avant la limite" },
     ];
 
-    // All the durations share one scale, so that the bars compare with each other. The limit is at the same place in each bar.
-    const byDuration = calculateDebtRatioByDuration({ principal, interestRate, insurance, monthlyIncome, currentLoanInstallments, durationYears });
-    const durationScale = debtGaugeScale(Math.max(...byDuration.map((row) => row.debtRatio)));
-    const durations: DebtDurationRow[] = byDuration.map((row) => ({
-        label: formatYears(row.years),
-        value: formatDebtRatio(row.debtRatio, row.isOverLimit),
-        share: row.debtRatio / durationScale,
-        limitShare: DEBT_TO_INCOME_LIMIT / durationScale,
-        limitNote: row.isOverLimit ? "au-dessus de la limite" : "sous la limite",
-        chosen: row.years === durationYears,
-    }));
-
     return {
         debtRatio,
         isOverLimit,
@@ -123,7 +108,6 @@ export const buildDebtSummary = (params: {
               }
             : null,
         originRows,
-        durations,
         repayment: buildRepayment({ principal, insurance, simulation }),
         costRows: buildCostRows(
             { applicationFee, guaranteeFee, isGuaranteeFinanced, simulation },

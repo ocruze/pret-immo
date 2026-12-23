@@ -80,8 +80,8 @@ export default function PurchasePanel(props: PurchasePanelProps) {
             </Box>
 
             <Text size="sm" c="dimmed">
-                La ligne « Taux » donne le taux d’intérêt de chaque durée, sans l’assurance. Ce sont les taux moyens {describeRatesMonth(PURCHASE_RATES.month)}{" "}
-                (
+                La ligne « Taux » donne le taux d’intérêt de chaque durée, sans l’assurance. Par défaut, ce sont les taux moyens{" "}
+                {describeRatesMonth(PURCHASE_RATES.month)} (
                 <ExternalLink href={PURCHASE_RATES.sourceUrl} className={panelClasses.sourceLink}>
                     {PURCHASE_RATES.source}
                 </ExternalLink>

@@ -1,7 +1,19 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { box, chooseInsuranceRate, clippedElements, doubleTextSize, field, header, horizontalOverflow, openSection, results, section } from "./helpers";
+import {
+    addFinancedGuarantee,
+    box,
+    chooseInsuranceRate,
+    clippedElements,
+    doubleTextSize,
+    field,
+    header,
+    horizontalOverflow,
+    openSection,
+    results,
+    section,
+} from "./helpers";
 
 const WIDTHS = [320, 768, 1280];
 const TITLE = "Comment financer votre achat ?";
@@ -272,7 +284,7 @@ test.describe("card", () => {
             ...["60 000 €", "50 000 €", "40 000 €", "30 000 €", "20 000 €", "10 000 €", "0 €"].map((amount) => spaced(amount)),
             /Autre apport/,
         ]);
-        await expect(results(page).getByText(/Ce sont les taux moyens de novembre 2026/)).toBeVisible();
+        await expect(results(page).getByText(/Par défaut, ce sont les taux moyens de novembre 2026/)).toBeVisible();
         await expect(results(page).getByRole("link", { name: /^Observatoire Crédit Logement\/CSA/ })).toHaveAttribute("href", /novembre2026\.pdf$/);
         await expect(page.getByRole("contentinfo").getByRole("link", { name: /^Taux moyens \(Observatoire Crédit Logement\/CSA\)/ })).toBeVisible();
     });
@@ -622,6 +634,95 @@ const expectLoan = async (page: Page, principal: string, years: string, interest
     await expect(duration(page)).toHaveValue(years);
     await expect(field(page, "Taux d’intérêt")).toHaveValue(interestRate);
 };
+
+test.describe("compare a loan with another contribution or another duration", () => {
+    const COMPARE = "Comparer avec un autre apport ou une autre durée";
+    const compareButton = (page: Page) => results(page).getByRole("button", { name: COMPARE, exact: true });
+    const gotoLoan = async (page: Page, path: string) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto(path);
+    };
+
+    test("from 200 000 €, the card opens at the top, and the selected cell gives the same loan", async ({ page }) => {
+        await gotoLoan(page, "./?objectif=montant");
+
+        await compareButton(page).click();
+
+        await expect(page).toHaveURL(/\?objectif=achat$/);
+        await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeFocused();
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        await expect(field(page, "Prix du bien")).toHaveValue("244000");
+        await expect(rate(page, 25)).toHaveValue(/^3,80?$/);
+        await expect(rate(page, 20)).toHaveValue("3,69");
+        await expect(selected(page)).toHaveAccessibleName(spaced("60 000 € d’apport, 25 ans : 1 033,71 € par mois"));
+        await expect(amountOf(page, "Capital emprunté")).toHaveText(spaced("200 000 €"));
+        await expect(amountOf(page, "Taux d’endettement")).toHaveText(spaced("39,8 %"));
+    });
+
+    test("from the capacity, the price is in whole euros: 220 064 € and 910,00 € per month", async ({ page }) => {
+        await gotoLoan(page, "./");
+
+        await compareButton(page).click();
+
+        await expect(field(page, "Prix du bien")).toHaveValue("220064");
+        await expect(selected(page)).toHaveAccessibleName(spaced("60 000 € d’apport, 25 ans : 910,00 € par mois"));
+        await expect(amountOf(page, "Capital emprunté")).toHaveText(spaced("176 064 €"));
+    });
+
+    test("a duration of 22 years goes to “Autre durée”, with its rate", async ({ page }) => {
+        await gotoLoan(page, "./?objectif=montant");
+        await page.getByRole("slider", { name: "Durée du prêt" }).fill("22");
+
+        await compareButton(page).click();
+
+        await expect(otherDuration(page)).toHaveValue("22");
+        await expect(otherRate(page)).toHaveValue(/^3,80?$/);
+        await expect(rate(page, 25)).toHaveValue("3,72");
+        await expect(selected(page)).toHaveAccessibleName(spaced("60 000 € d’apport, 22 ans à 3,80 %"));
+        await expect(amountOf(page, "Capital emprunté")).toHaveText(spaced("200 000 €"));
+    });
+
+    test("with 1 000 € of fees paid in cash, the card says that 1 000 € are missing", async ({ page }) => {
+        await gotoLoan(page, "./");
+        await openSection(page, "Frais de dossier et de courtage");
+        await field(page, "Frais de dossier et de courtage").fill("1000");
+
+        await compareButton(page).click();
+
+        await expect(summary(page).getByRole("group", { name: spaced("Il vous manque 1 000 €") })).toBeVisible();
+    });
+
+    test("there is no button for a capacity from “mon budget”", async ({ page }) => {
+        await gotoLoan(page, "./");
+        await expect(compareButton(page)).toBeVisible();
+
+        await page.getByRole("radio", { name: "mon budget" }).check();
+
+        await expect(results(page).getByText("Capacité d’emprunt maximale", { exact: true })).toBeVisible();
+        await expect(compareButton(page)).toHaveCount(0);
+
+        // The other objective always starts from the income.
+        await amountLink(page).click();
+        await expect(compareButton(page)).toBeVisible();
+    });
+
+    test("there is no button without a price to fill: a guarantee over the capital, or an amount of the purchase in error", async ({ page }) => {
+        await gotoLoan(page, "./?objectif=achat");
+        await field(page, "Frais d’achat").fill("-1");
+        await amountLink(page).click();
+        await expect(compareButton(page)).toHaveCount(0);
+
+        await purchaseLink(page).click();
+        await field(page, "Frais d’achat").fill("16000");
+        await amountLink(page).click();
+        await expect(compareButton(page)).toBeVisible();
+
+        await addFinancedGuarantee(page, "2000");
+        await field(page, "Capital à emprunter").fill("1500");
+        await expect(results(page).getByText("Taux d’endettement", { exact: true })).toBeVisible();
+        await expect(compareButton(page)).toHaveCount(0);
+    });
+});
 
 test.describe("link to “Un montant précis”", () => {
     test.beforeEach(async ({ page }) => {

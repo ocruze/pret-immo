@@ -5,7 +5,6 @@ import {
     DEBT_TO_INCOME_LIMIT,
     findBudgetBlocker,
     HALF_CENT,
-    listComparisonYears,
     type Insurance,
 } from "./loan";
 import { removeResidue } from "./number";
@@ -50,23 +49,6 @@ export const calculateDebtRatio = (params: {
             monthlyInsurance: insurance.mode === "flat" ? insurance.monthlyPremium : 0,
         }),
     };
-};
-
-// The debt ratio of the same capital, rate, insurance, income and current loans over 15, 20 and 25 years, and over the chosen duration.
-// Sorted, without repeat.
-export const calculateDebtRatioByDuration = (params: {
-    principal: number;
-    interestRate: number;
-    insurance: Insurance;
-    monthlyIncome: number;
-    currentLoanInstallments: number;
-    durationYears: number;
-}): { years: number; debtRatio: number; isOverLimit: boolean }[] => {
-    const { durationYears, ...loan } = params;
-    return listComparisonYears(durationYears).map((value) => {
-        const { debtRatio, isOverLimit } = calculateDebtRatio({ ...loan, totalMonths: value * 12 });
-        return { years: value, debtRatio, isOverLimit };
-    });
 };
 
 const GAUGE_MIN_SCALE = 0.5;

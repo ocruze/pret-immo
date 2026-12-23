@@ -448,7 +448,6 @@ test.describe("the six boards", () => {
                 await expect(results(page).getByRole("heading", { level: 3 })).toHaveText([
                     "D’où vient ce montant",
                     "Vous rembourserez 273 000 €",
-                    "Capacité selon la durée",
                     /^Frais et coûts/,
                 ]);
                 await expect(gauge(page)).toHaveCount(0);
@@ -471,12 +470,11 @@ test.describe("panel of the amount", () => {
         await gotoAmount(page);
     });
 
-    test("the blocks come in this order: the way back, the origin, the repayment, the durations, the costs", async ({ page }) => {
+    test("the blocks come in this order: the way back, the origin, the repayment, the costs", async ({ page }) => {
         await expect(results(page).getByRole("heading", { level: 3 })).toHaveText([
             "Pour rester à 35 %",
             "D’où vient ce taux",
             "Vous rembourserez 310 114 €",
-            "Taux d’endettement selon la durée",
             /^Frais et coûts/,
         ]);
     });
@@ -484,12 +482,7 @@ test.describe("panel of the amount", () => {
     test("under the limit, the way back is not in the panel", async ({ page }) => {
         await principalField(page).fill("150000");
 
-        await expect(results(page).getByRole("heading", { level: 3 })).toHaveText([
-            "D’où vient ce taux",
-            "Vous rembourserez 232 585 €",
-            "Taux d’endettement selon la durée",
-            /^Frais et coûts/,
-        ]);
+        await expect(results(page).getByRole("heading", { level: 3 })).toHaveText(["D’où vient ce taux", "Vous rembourserez 232 585 €", /^Frais et coûts/]);
     });
 
     test("the TAEG is not in the list of origin: it is in the costs", async ({ page }) => {
@@ -611,69 +604,6 @@ test.describe("gauge", () => {
         await principalField(page).fill("0");
 
         await expect(gauge(page)).toHaveCount(0);
-    });
-});
-
-test.describe("rates by duration", () => {
-    test.beforeEach(async ({ page }) => {
-        await gotoAmount(page);
-    });
-
-    const durationItems = (page: Page) =>
-        results(page).getByRole("heading", { level: 3, name: "Taux d’endettement selon la durée" }).locator("xpath=..").getByRole("listitem");
-
-    test("shows 56,1 %, 45,8 % and 39,8 % for 15, 20 and 25 years, with the chosen duration in bold", async ({ page }) => {
-        const items = durationItems(page);
-
-        await expect(items).toHaveCount(3);
-        await expect(items.nth(0)).toContainText("15 ans");
-        await expect(items.nth(0)).toContainText("56,1 %");
-        await expect(items.nth(1)).toContainText("20 ans");
-        await expect(items.nth(1)).toContainText("45,8 %");
-        await expect(items.nth(2)).toContainText("25 ans (votre choix)");
-        await expect(items.nth(2)).toContainText("39,8 %");
-        await expect(items.nth(2)).toHaveCSS("font-weight", "700");
-    });
-
-    test("each duration says “au-dessus de la limite” or “sous la limite”", async ({ page }) => {
-        await expect(durationItems(page).getByText("au-dessus de la limite")).toHaveCount(3);
-
-        await principalField(page).fill("150000");
-        await expect(durationItems(page).getByText("au-dessus de la limite")).toHaveCount(1);
-        await expect(durationItems(page).getByText("sous la limite", { exact: true })).toHaveCount(2);
-    });
-
-    test("every bar has the same scale, 60 % here, and the mark of the limit is at 35 / 60 of each track", async ({ page }) => {
-        const shares = [0.561 / 0.6, 0.458 / 0.6, 0.3976 / 0.6];
-
-        for (const [index, expected] of shares.entries()) {
-            const item = durationItems(page).nth(index);
-            // oxlint-disable-next-line no-await-in-loop -- one duration after the other
-            const track = await box(item.locator("[data-track]"));
-            // oxlint-disable-next-line no-await-in-loop -- idem
-            const bar = await box(item.locator("[data-bar]"));
-            // oxlint-disable-next-line no-await-in-loop -- idem
-            const mark = await box(item.locator("[data-limit-mark]"));
-            expect(bar.width / track.width).toBeCloseTo(expected, 1);
-            expect((mark.x + mark.width / 2 - track.x) / track.width).toBeCloseTo(0.35 / 0.6, 2);
-        }
-    });
-
-    test("the scale follows the highest rate: 74,8 % with current loans of 910 € gives a scale of 100 %", async ({ page }) => {
-        await field(page, "Crédits en cours").fill("910");
-
-        const item = durationItems(page).nth(0);
-        const track = await box(item.locator("[data-track]"));
-        const bar = await box(item.locator("[data-bar]"));
-        const mark = await box(item.locator("[data-limit-mark]"));
-        // 91,1 % on a scale of 100 %.
-        expect(bar.width / track.width).toBeCloseTo(0.911, 1);
-        expect((mark.x + mark.width / 2 - track.x) / track.width).toBeCloseTo(0.35, 2);
-    });
-
-    test("the bars are only a picture: the texts say everything", async ({ page }) => {
-        await expect(durationItems(page).first().locator("[data-track]")).toHaveAttribute("aria-hidden", "true");
-        await expect(results(page).getByText("Même capital, même taux d’intérêt. Seule la durée change. Le trait marque la limite de 35 %.")).toBeVisible();
     });
 });
 

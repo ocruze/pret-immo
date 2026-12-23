@@ -1,4 +1,4 @@
-import { Title } from "@mantine/core";
+import { Button, Title } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -29,7 +29,7 @@ import {
 import { formatCurrency, formatExactCurrency, numberFromInput } from "../../lib/number";
 import { objectiveSearch, type Objective, type Screen } from "../../lib/objective";
 import { validatePurchaseInputs, type PurchaseInputs } from "../../lib/purchase";
-import { buildPurchaseCard, INITIAL_PURCHASE_SELECTION, keepSelection } from "../../lib/purchaseCard";
+import { buildPurchaseCard, buildPurchaseComparison, INITIAL_PURCHASE_SELECTION, keepSelection } from "../../lib/purchaseCard";
 import { PURCHASE_RATES } from "../../lib/purchaseRates";
 import { buildPurchaseSummary, type SettingLoan } from "../../lib/purchaseSummary";
 import { buildResultSummary } from "../../lib/resultSummary";
@@ -248,6 +248,27 @@ export default function LoanCapacity({ objective, screen, isFromHistory, onObjec
 
     // The purchase has its own panel, without the chart and the table of one loan.
     const hasResult = !isPurchase && !hasInputErrors && budgetBlocker === null && (isAmount || maxLoanPrincipal > 0);
+    // The way to the card of the purchase from the loan of the result. Null when the card cannot show this loan.
+    const comparison = hasResult
+        ? buildPurchaseComparison({
+              objective: isAmount ? "amount" : "capacity",
+              inputMode,
+              principal: loanPrincipal,
+              interestRate,
+              durationYears,
+              guaranteeFee,
+              isGuaranteeFinanced: guaranteePayment === "financed",
+              inputs: purchaseInputs,
+              errors: purchaseErrors,
+          })
+        : null;
+    const openInPurchase = ({ values: fields, selection }: NonNullable<typeof comparison>) =>
+        openScreen(() => {
+            form.setValues(fields);
+            setPurchaseSelection(selection);
+            onObjectiveSelect("purchase");
+        });
+
     // The early repayment needs a loan: without a result, the screen of the loan shows.
     const isEarlyRepayment = screen === "earlyRepayment" && hasResult;
     const isScreenUnavailable = screen === "earlyRepayment" && !hasResult;
@@ -426,6 +447,15 @@ export default function LoanCapacity({ objective, screen, isFromHistory, onObjec
                                 </ButtonWithHelp>
                                 {summary !== null && <CapacityResult result={summary} costsOpened={costsOpened} onCostsOpenedChange={setCostsOpened} />}
                                 {debtSummary !== null && <DebtResult result={debtSummary} costsOpened={costsOpened} onCostsOpenedChange={setCostsOpened} />}
+                                {comparison !== null && (
+                                    <Button
+                                        variant="outline"
+                                        classNames={{ root: classes.compareButton, label: classes.compareLabel }}
+                                        onClick={() => openInPurchase(comparison)}
+                                    >
+                                        Comparer avec un autre apport ou une autre durée
+                                    </Button>
+                                )}
                             </ResultPanel>
                         )}
                     </>

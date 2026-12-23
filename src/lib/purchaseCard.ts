@@ -1,9 +1,10 @@
-import type { Insurance } from "./loan";
-import { formatCardRate, formatCurrency, formatExactCurrency, formatWholeCurrency, formatYears } from "./number";
+import type { InputMode, Insurance } from "./loan";
+import { floorToEuro, formatCardRate, formatCurrency, formatExactCurrency, formatWholeCurrency, formatYears } from "./number";
 import {
     buildContributionSteps,
     calculateMaxContribution,
     calculatePurchaseCost,
+    calculatePurchasePrice,
     calculatePurchaseSetting,
     interestShade,
     type PurchaseInputErrors,
@@ -117,4 +118,46 @@ export const findSelectedRow = (card: PurchaseCard, selection: PurchaseSelection
 export const findSelectedCell = (card: PurchaseCard, selection: PurchaseSelection): PurchaseCell => {
     const cells = selection.row === "other" ? card.otherRow : card.rows[findSelectedRow(card, selection)]?.cells;
     return cells?.[PURCHASE_COLUMNS.indexOf(selection.column)] ?? null;
+};
+
+// The fields of “Financer un achat” that a loan fills: the price, then the rate of its column.
+type ComparisonFields = { price: number } & Partial<Record<`rate${PurchaseDuration}` | "otherDuration" | "otherRate", number>>;
+
+// The way from a loan of the capacity or of the amount to the card: the fields of “Financer un achat” to fill and the cell to select.
+// Null when the card cannot show this loan: then there is no button.
+export const buildPurchaseComparison = (params: {
+    objective: "capacity" | "amount";
+    inputMode: InputMode;
+    principal: number;
+    interestRate: number;
+    durationYears: number;
+    guaranteeFee: number;
+    isGuaranteeFinanced: boolean;
+    inputs: PurchaseInputs;
+    errors: PurchaseInputErrors;
+}) => {
+    const { objective, inputMode, principal, interestRate, durationYears, guaranteeFee, isGuaranteeFinanced, inputs, errors } = params;
+    // The card needs the income, and the two amounts that the price is made of.
+    if (inputMode === "installment" || errors.availableContribution !== undefined || errors.purchaseFees !== undefined) return null;
+
+    const price = calculatePurchasePrice({
+        // The capacity goes as its screen shows it. The amount is the user's own input.
+        principal: objective === "capacity" ? floorToEuro(principal) : principal,
+        guaranteeFee,
+        isGuaranteeFinanced,
+        availableContribution: inputs.availableContribution ?? 0,
+        purchaseFees: inputs.purchaseFees ?? 0,
+    });
+    if (price === null) return null;
+
+    const column: PurchaseColumn = PURCHASE_DURATIONS.find((duration) => duration === durationYears) ?? "other";
+    const values: ComparisonFields = { price };
+    if (column === "other") {
+        values.otherDuration = durationYears;
+        values.otherRate = interestRate;
+    } else {
+        values[`rate${column}`] = interestRate;
+    }
+
+    return { values, selection: { row: "first" as const, column } };
 };

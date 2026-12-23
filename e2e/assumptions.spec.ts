@@ -97,6 +97,7 @@ test.describe("how it is calculated", () => {
             "Le prix du bien plus les frais d’achat.",
             "Le capital emprunté est le coût de l’achat, plus la garantie payée avec le prêt, moins l’apport utilisé.",
             "Si l’apport utilisé atteint le coût de l’achat, il n’y a pas d’emprunt.",
+            "Le prix du bien est le capital emprunté, moins la garantie payée avec le prêt, plus l’apport disponible, moins les frais d’achat.",
         ],
         "Épargne conservée": [
             "L’apport disponible, moins l’apport utilisé, les frais de dossier et de courtage et la garantie payée comptant.",
@@ -141,6 +142,7 @@ test.describe("how it is calculated", () => {
             "Les montants du tableau d’amortissement sont arrondis au centime : leur somme peut différer de quelques centimes du total affiché.",
             "Le montant qui suffit pour solder le prêt est affiché à l’euro supérieur.",
             "Les indemnités maximales sont arrondies à l’affichage seulement.",
+            "le prix du bien part du capital arrondi à l’euro inférieur : la mensualité de « Financer un achat » peut différer d’un centime.",
         ],
     })) {
         test(`the point “${term}” keeps its key phrases`, async ({ page }) => {

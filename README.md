@@ -7,7 +7,7 @@ Le projet est **à but éducatif** : les résultats dépendent d’hypothèses s
 ## Fonctionnalités
 
 - Capacité d’emprunt à partir d’un **revenu** et des crédits en cours, ou d’un **budget mensuel** (mensualité de crédit + assurance)
-- Taux d’endettement d’un **montant précis** (objectif « Un montant précis », adresse `?objectif=montant`) : taux, verdict sous ou au-dessus de la limite de 35 %, marge ou dépassement, jauge, capacité d’emprunt et revenu nécessaire pour revenir à 35 %, taux selon la durée
+- Taux d’endettement d’un **montant précis** (objectif « Un montant précis », adresse `?objectif=montant`) : taux, verdict sous ou au-dessus de la limite de 35 %, marge ou dépassement, jauge, capacité d’emprunt et revenu nécessaire pour revenir à 35 %
 - Assurance emprunteur :
     - soit **prime mensuelle fixe** (€/mois)
     - soit **taux annuel** (%/an) appliqué au capital (capital initial ou capital restant dû)
@@ -16,7 +16,7 @@ Le projet est **à but éducatif** : les résultats dépendent d’hypothèses s
 - Panneau de résultat, qui reste à l’écran en cas d’erreur : capacité ou taux d’endettement, origine du résultat (« D’où vient ce montant », « D’où vient ce taux »), frais et coûts
 - Graphique de ce que vous rembourserez : capital, intérêts et assurance, avec un montant pour chaque part
 - Graphique « Votre prêt, année par année » : capital remboursé, intérêts et assurance de chaque année
-- Capacité selon la durée : 15, 20 et 25 ans, plus la durée choisie
+- Comparaison d’un prêt : sous un résultat de « Ma capacité maximale » ou d’« Un montant précis », le bouton « Comparer avec un autre apport ou une autre durée » ouvre « Financer un achat ». Il remplace le prix du bien et le taux de la durée du prêt, ou remplit « Autre durée », et choisit la case de ce prêt. Le bouton est absent si aucun prix ne donne ce prêt, si l’apport disponible ou les frais d’achat sont en erreur, ou si la capacité part de « mon budget »
 - Tableau d’amortissement, par année ou mois par mois : capital remboursé, intérêts, assurance, total remboursé et capital restant dû
 - Remboursements anticipés : bouton « Simuler des remboursements anticipés » sous un résultat, adresse `?ecran=remboursements` (avec `objectif=montant` depuis « Un montant précis »). L’écran simule une hausse de la mensualité et des versements en une fois, avec « Finir plus tôt » ou « Payer moins chaque mois » et les indemnités. Il donne la nouvelle fin du prêt, l’économie et la comparaison avec et sans remboursement anticipé. Le graphique et le tableau montrent le prêt avec les versements
 - Section « Comment c’est calculé » : dix-sept points qui expliquent chaque règle et chaque arrondi
@@ -43,6 +43,7 @@ Ces hypothèses sont aussi dans la section « Comment c’est calculé » du sit
 - Les totaux sont arrondis à l’euro : un écart de 1 € entre deux totaux est possible
 - Les montants du tableau d’amortissement sont arrondis au centime : leur somme peut différer de quelques centimes du total affiché
 - Achat : le coût de l’achat est le prix du bien plus les frais d’achat. Le capital emprunté est le coût de l’achat, plus la garantie payée avec le prêt, moins l’apport utilisé. Si l’apport utilisé atteint le coût de l’achat, il n’y a pas d’emprunt
+- Comparaison d’un prêt : le prix du bien est le capital emprunté, moins la garantie payée avec le prêt, plus l’apport disponible, moins les frais d’achat. Pour la capacité, le capital est arrondi à l’euro inférieur : la mensualité de « Financer un achat » peut différer d’un centime
 - Achat : l’épargne conservée est l’apport disponible, moins l’apport utilisé, les frais de dossier et de courtage et la garantie payée comptant. Sans emprunt, ces frais ne sont pas déduits
 - Achat : les 5 teintes de la carte sont relatives aux intérêts les plus élevés des cases calculées. Une case au-dessus de la limite de 35 % est hachurée, sans teinte
 - Achat : la carte part des taux moyens de novembre 2026 de l’Observatoire Crédit Logement/CSA (3,44 % sur 15 ans, 3,69 % sur 20 ans, 3,72 % sur 25 ans), sans assurance ni garantie. La mise à jour est manuelle. Après plus de 6 mois, l’écran demande de les vérifier
@@ -87,7 +88,7 @@ npm run test:run
 
 Les tests de bout en bout (Playwright, Chromium) ouvrent le site construit. Les tests sont dans `e2e/`. Ils vérifient :
 
-- les montants affichés, les graphiques et les durées
+- les montants affichés et les graphiques
 - l’agencement des zones, la carte collante et les liens vers les champs en erreur
 - la section « Comment c’est calculé »
 - la police, chargée depuis le site

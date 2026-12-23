@@ -293,6 +293,8 @@ test.describe("sticky card", () => {
             return a.bottom > c.top && a.top < c.bottom && a.right > c.left && a.left < c.right;
         });
 
+    const compareButton = (page: Page) => results(page).getByRole("button", { name: "Comparer avec un autre apport ou une autre durée" });
+
     const focusWithoutScroll = (target: Locator) => target.evaluate((element) => element.focus({ preventScroll: true }));
 
     // Scrolls the page until the top of the target is at `top` pixels from the top of the screen.
@@ -309,11 +311,11 @@ test.describe("sticky card", () => {
 
             test("Tab never puts the focus under the card, even when the target is just under it", async ({ page }) => {
                 await focusWithoutScroll(field(page, "Frais de dossier et de courtage"));
-                // The two elements of the panel that take the focus, in their order.
+                // The three elements of the panel that take the focus, in their order.
                 const earlyRepaymentButton = results(page).getByRole("button", { name: "Simuler des remboursements anticipés" });
 
                 /* oxlint-disable no-await-in-loop -- the keys must go one after the other */
-                for (const target of [earlyRepaymentButton, costsButton(page)]) {
+                for (const target of [earlyRepaymentButton, costsButton(page), compareButton(page)]) {
                     await scrollTargetTo(target, 20);
                     expect(await isFocusUnderCard(page)).toBe(false);
 
@@ -328,13 +330,14 @@ test.describe("sticky card", () => {
 
             test("Shift+Tab never puts the focus under the card, even when the target is just under it", async ({ page }) => {
                 await focusWithoutScroll(tableButton(page));
-                await scrollTargetTo(costsButton(page), 20);
+                // The last element of the panel.
+                await scrollTargetTo(compareButton(page), 20);
 
                 await page.keyboard.press("Shift+Tab");
 
-                await expect(costsButton(page)).toBeFocused();
+                await expect(compareButton(page)).toBeFocused();
                 expect(await isFocusUnderCard(page)).toBe(false);
-                await expect(costsButton(page)).toBeInViewport({ ratio: 1 });
+                await expect(compareButton(page)).toBeInViewport({ ratio: 1 });
             });
 
             test("a whole round of the page with Tab, then back with Shift+Tab, never puts the focus under the card", async ({ page }) => {

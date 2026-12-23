@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { calculateDebtRatio, calculateDebtRatioByDuration, debtGaugeScale } from "./debtRatio";
+import { calculateDebtRatio, debtGaugeScale } from "./debtRatio";
 import { DEBT_TO_INCOME_LIMIT, simulateLoan, type Insurance } from "./loan";
 import { formatCeiledCurrency, formatDebtRatio, formatFlooredCurrency } from "./number";
 
@@ -293,44 +293,6 @@ describe("calculateDebtRatio: a guarantee paid with the loan", () => {
     });
 });
 
-describe("calculateDebtRatioByDuration", () => {
-    const byDuration = (durationYears: number, overrides: Partial<Parameters<typeof calculateDebtRatioByDuration>[0]> = {}) =>
-        calculateDebtRatioByDuration({
-            principal: 200000,
-            interestRate: 3.8,
-            insurance: noInsurance,
-            monthlyIncome: 2600,
-            currentLoanInstallments: 0,
-            durationYears,
-            ...overrides,
-        });
-
-    it("gives 56,1 %, 45,8 % and 39,8 % over 15, 20 and 25 years for 200 000 €", () => {
-        const rows = byDuration(25);
-        expect(rows.map((row) => row.years)).toEqual([15, 20, 25]);
-        expect(rows.map((row) => formatDebtRatio(row.debtRatio, row.isOverLimit))).toEqual([`56,1${NBSP}%`, `45,8${NBSP}%`, `39,8${NBSP}%`]);
-        expect(rows.map((row) => row.isOverLimit)).toEqual([true, true, true]);
-    });
-
-    it("adds the chosen duration, in order and without repeat", () => {
-        expect(byDuration(22).map((row) => row.years)).toEqual([15, 20, 22, 25]);
-        expect(byDuration(10).map((row) => row.years)).toEqual([10, 15, 20, 25]);
-        expect(byDuration(20).map((row) => row.years)).toEqual([15, 20, 25]);
-    });
-
-    it("keeps the same capital, rate, insurance, income and current loans", () => {
-        const rows = byDuration(22, { insurance: insuranceOnInitialCapital, currentLoanInstallments: 200 });
-        const row = rows.find((candidate) => candidate.years === 22);
-        const direct = debtRatioOf({ insurance: insuranceOnInitialCapital, currentLoanInstallments: 200, totalMonths: 22 * 12 });
-        expect(row?.debtRatio).toBeCloseTo(direct.debtRatio, 12);
-        expect(row?.isOverLimit).toBe(direct.isOverLimit);
-    });
-
-    it("says which durations are under the limit", () => {
-        expect(byDuration(25, { principal: 150000 }).map((row) => row.isOverLimit)).toEqual([true, false, false]);
-    });
-});
-
 describe("debtGaugeScale", () => {
     it.each([
         [0, 0.5],
@@ -350,19 +312,5 @@ describe("debtGaugeScale", () => {
         [1.2345, 1.3],
     ])("rounds the ratio %s up to the next tenth: %s", (debtRatio, scale) => {
         expect(debtGaugeScale(debtRatio)).toBe(scale);
-    });
-
-    it("gives 0,6 for the durations of 200 000 €, whose highest ratio is 56,1 %", () => {
-        const highest = Math.max(
-            ...calculateDebtRatioByDuration({
-                principal: 200000,
-                interestRate: 3.8,
-                insurance: noInsurance,
-                monthlyIncome: 2600,
-                currentLoanInstallments: 0,
-                durationYears: 25,
-            }).map((row) => row.debtRatio)
-        );
-        expect(debtGaugeScale(highest)).toBe(0.6);
     });
 });

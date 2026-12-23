@@ -2,7 +2,6 @@ import { Text, Title } from "@mantine/core";
 
 import type { DebtSummary } from "../../lib/debtSummary";
 import CostsAccordion from "./CostsAccordion";
-import DebtDurationChart from "./DebtDurationChart";
 import DebtGauge from "./DebtGauge";
 import RepaymentChart from "./RepaymentChart";
 import SummaryList from "./SummaryList";
@@ -15,7 +14,7 @@ type DebtResultProps = {
     onCostsOpenedChange: (opened: boolean) => void;
 };
 
-// The blocks of the panel of the debt ratio, under the card: the gauge, the way back, the origin, the charts and the costs.
+// The blocks of the panel of the debt ratio, under the card: the gauge, the way back, the origin, the chart and the costs.
 export default function DebtResult({ result, costsOpened, onCostsOpenedChange }: DebtResultProps) {
     const { remedy } = result;
 
@@ -43,10 +42,7 @@ export default function DebtResult({ result, costsOpened, onCostsOpenedChange }:
                 <SummaryList rows={result.originRows} />
             </div>
 
-            <div className={classes.charts}>
-                <RepaymentChart title={result.repayment.title} parts={result.repayment.parts} feeNote={result.feeNote} />
-                <DebtDurationChart durations={result.durations} />
-            </div>
+            <RepaymentChart title={result.repayment.title} parts={result.repayment.parts} feeNote={result.feeNote} />
 
             <CostsAccordion summary={result.costSummary} rows={result.costRows} opened={costsOpened} onOpenedChange={onCostsOpenedChange} />
         </>
