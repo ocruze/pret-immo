@@ -18,13 +18,14 @@ Le projet est **à but éducatif** : les résultats dépendent d’hypothèses s
 - Graphique « Votre prêt, année par année » : capital remboursé, intérêts et assurance de chaque année
 - Capacité selon la durée : 15, 20 et 25 ans, plus la durée choisie
 - Tableau d’amortissement, par année ou mois par mois : capital remboursé, intérêts, assurance, total remboursé et capital restant dû
-- Section « Comment c’est calculé » : quinze points qui expliquent chaque règle et chaque arrondi
+- Remboursements anticipés : bouton « Simuler des remboursements anticipés » sous un résultat, adresse `?ecran=remboursements` (avec `objectif=montant` depuis « Un montant précis »). L’écran simule une hausse de la mensualité et des versements en une fois, avec « Finir plus tôt » ou « Payer moins chaque mois » et les indemnités. Il donne la nouvelle fin du prêt, l’économie et la comparaison avec et sans remboursement anticipé. Le graphique et le tableau montrent le prêt avec les versements
+- Section « Comment c’est calculé » : dix-sept points qui expliquent chaque règle et chaque arrondi
 
 ## Hypothèses
 
 Ces hypothèses sont aussi dans la section « Comment c’est calculé » du site. Les règles officielles et leurs sources sont dans [docs/reglementation.md](docs/reglementation.md).
 
-- Mensualités constantes
+- Mensualités constantes, sans remboursement anticipé
 - Conversion du taux annuel nominal en taux mensuel par division par 12
 - Revenu : net avant impôt, sans les revenus exceptionnels. La banque ne retient qu’une partie des loyers
 - Crédits en cours : toutes les mensualités, assurance comprise. Un prêt relais ne compte pas s’il finance au plus 80 % de la valeur nette du bien vendu
@@ -45,6 +46,16 @@ Ces hypothèses sont aussi dans la section « Comment c’est calculé » du sit
 - Achat : l’épargne conservée est l’apport disponible, moins l’apport utilisé, les frais de dossier et de courtage et la garantie payée comptant. Sans emprunt, ces frais ne sont pas déduits
 - Achat : les 5 teintes de la carte sont relatives aux intérêts les plus élevés des cases calculées. Une case au-dessus de la limite de 35 % est hachurée, sans teinte
 - Achat : la carte part des taux moyens de novembre 2026 de l’Observatoire Crédit Logement/CSA (3,44 % sur 15 ans, 3,69 % sur 20 ans, 3,72 % sur 25 ans), sans assurance ni garantie. La mise à jour est manuelle. Après plus de 6 mois, l’écran demande de les vérifier
+- Remboursement anticipé : la hausse de la mensualité s’ajoute à la mensualité de crédit à partir du numéro saisi. La hausse dépend du contrat
+- Remboursement anticipé : un versement en une fois réduit le capital restant dû juste après la mensualité du numéro saisi. « Finir plus tôt » garde la mensualité de crédit
+- Remboursement anticipé : « Payer moins chaque mois » baisse la mensualité de crédit dans la même proportion que le capital restant dû. La date de fin prévue juste avant ce versement ne change pas
+- Remboursement anticipé : le contrat peut refuser un versement de 10 % ou moins du capital emprunté, sauf si ce versement solde le prêt
+- Remboursement anticipé : l’assurance s’arrête à la nouvelle fin du prêt. Un taux d’assurance sur le capital restant dû suit le nouveau capital
+- Remboursement anticipé : sur le graphique, une année en pointillés a la hauteur de 12 mensualités de crédit d’origine, sans l’assurance
+- Indemnités de remboursement anticipé : elles sont dues seulement si le contrat les prévoit. Le maximum légal est de six mois d’intérêts sur le capital remboursé, sans dépasser 3 % du capital restant dû avant le versement. Le simulateur propose ce maximum, modifiable
+- Le simulateur ne compte pas d’indemnités pour une hausse de la mensualité. La loi supprime les indemnités dans certains cas : vente après un changement de lieu de travail, décès, fin forcée de l’activité professionnelle. Dans ces cas, saisissez 0 €
+- L’économie finale est égale aux intérêts en moins, plus l’assurance en moins, moins les indemnités
+- Le montant qui suffit pour solder le prêt est affiché à l’euro supérieur. Les indemnités maximales sont arrondies à l’affichage seulement
 
 ## Développement
 
