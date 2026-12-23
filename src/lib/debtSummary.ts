@@ -1,4 +1,5 @@
 import { calculateDebtRatio, calculateDebtRatioByDuration, debtGaugeScale } from "./debtRatio";
+import { describeFieldsToCorrect } from "./errorFields";
 import { describeFees } from "./feeNote";
 import { DEBT_TO_INCOME_LIMIT, hasInsurance, type BudgetBlocker, type GuaranteeType, type Insurance, type simulateLoan } from "./loan";
 import { formatCeiledCurrency, formatCurrency, formatDebtRatio, formatFlooredCurrency, formatRate, formatYears } from "./number";
@@ -20,8 +21,7 @@ const BLOCKER_MESSAGES: Record<BudgetBlocker, string> = {
 };
 
 // The sentence over the links to the fields in error.
-export const debtRatioErrorIntro = (fieldCount: number): string =>
-    `${fieldCount === 1 ? "Corrigez ce champ" : "Corrigez ces champs"} pour voir votre taux d’endettement :`;
+export const debtRatioErrorIntro = (fieldCount: number): string => `${describeFieldsToCorrect(fieldCount)} pour voir votre taux d’endettement :`;
 
 // Everything that the panel says in words and amounts for a given capital, from the inputs and the simulation of that capital.
 export const buildDebtSummary = (params: {

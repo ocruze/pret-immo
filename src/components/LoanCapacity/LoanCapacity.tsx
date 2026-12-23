@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 
 import { buildDebtSummary, debtRatioErrorIntro } from "../../lib/debtSummary";
 import { describeEarlyRepaymentLoan } from "../../lib/earlyRepaymentSummary";
-import { listErrorFields, type FieldErrors } from "../../lib/errorFields";
+import { describeErrorStatus, listErrorFields, type FieldErrors } from "../../lib/errorFields";
 import { summarizeGuarantee, summarizeInsurance } from "../../lib/formSummary";
 import {
     calculateMaxLoanPrincipal,
@@ -35,7 +35,7 @@ import { buildPurchaseSummary, type SettingLoan } from "../../lib/purchaseSummar
 import { buildResultSummary } from "../../lib/resultSummary";
 import { buildYearlyChart } from "../../lib/yearlyChart";
 import { Assumptions } from "../Assumptions/Assumptions";
-import EarlyRepaymentButton from "../EarlyRepayment/EarlyRepaymentButton";
+import ButtonWithHelp from "../ButtonWithHelp/ButtonWithHelp";
 import EarlyRepaymentScreen from "../EarlyRepayment/EarlyRepaymentScreen";
 import { readEarlyRepayment } from "../EarlyRepayment/readEarlyRepayment";
 import { useEarlyRepayment } from "../EarlyRepayment/useEarlyRepayment";
@@ -322,7 +322,7 @@ export default function LoanCapacity({ objective, screen, onObjectiveSelect, onS
     // One short message for screen readers, always mounted so that every change is announced.
     // The panel shows the same texts: the message does not repeat the list of amounts.
     const getResultStatus = (): string => {
-        if (hasInputErrors) return `${ERROR_TITLE}. Champs à corriger : ${errorFields.map((field) => field.label).join(", ")}.`;
+        if (hasInputErrors) return describeErrorStatus(ERROR_TITLE, errorFields);
         const warning = interestRateWarning === undefined ? "" : ` ${interestRateWarning}`;
         if (blockerMessage !== null) return `${BLOCKED_TITLE}. ${blockerMessage}${warning}`;
         if (debtSummary !== null) return `${debtSummary.status}${warning}`;
@@ -411,10 +411,12 @@ export default function LoanCapacity({ objective, screen, onObjectiveSelect, onS
                                 card={resultCard}
                                 onFocusField={focusField}
                             >
-                                <EarlyRepaymentButton
+                                <ButtonWithHelp
                                     help={describeEarlyRepaymentLoan({ principal: loanPrincipal, interestRate, durationYears })}
-                                    onOpen={() => openScreen(() => onObjectiveSelect(objective, "earlyRepayment"))}
-                                />
+                                    onClick={() => openScreen(() => onObjectiveSelect(objective, "earlyRepayment"))}
+                                >
+                                    Simuler des remboursements anticipés
+                                </ButtonWithHelp>
                                 {summary !== null && <CapacityResult result={summary} costsOpened={costsOpened} onCostsOpenedChange={setCostsOpened} />}
                                 {debtSummary !== null && <DebtResult result={debtSummary} costsOpened={costsOpened} onCostsOpenedChange={setCostsOpened} />}
                             </ResultPanel>

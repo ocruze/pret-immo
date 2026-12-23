@@ -1,9 +1,18 @@
-import { buildLoanSchedule, calculateInsurancePerMonth, calculateLoanTotals, HALF_CENT, toMonthlyRate, type AmortizationRow, type Insurance } from "./loan";
+import {
+    buildLoanSchedule,
+    calculateInsurancePerMonth,
+    calculateLoanTotals,
+    HALF_CENT,
+    repayMonth,
+    toMonthlyRate,
+    type AmortizationRow,
+    type Insurance,
+} from "./loan";
 
 const FEE_INTEREST_MONTHS = 6;
 const FEE_CAPITAL_SHARE = 0.03;
 // The contract may refuse a payment of this share of the borrowed capital or less (Code de la consommation, L313-47).
-const REFUSABLE_SHARE = 0.1;
+export const REFUSABLE_SHARE = 0.1;
 const DEFAULT_INCREASE_START = 13;
 
 export type OneOffPaymentEffect = "shorten" | "reduceInstallment";
@@ -20,7 +29,7 @@ export type OneOffPaymentInput = {
 // The increase of the installment as entered. A value of undefined means an empty field.
 export type InstallmentIncreaseInput = { amount: number | undefined; installmentNumber: number | undefined };
 
-// “none”: no amount or no installment number. “afterEnd”: the loan is already repaid at its installment. It does not count in both cases.
+// “none”: no amount or no installment number. “afterEnd”: the loan is already repaid at its installment, or with it. It does not count in both cases.
 export type InstallmentIncreaseStatus = "none" | "counted" | "afterEnd";
 
 type EarlyRepaymentParams = {
@@ -51,7 +60,7 @@ export type OneOffPaymentOutcome =
           maximumFee: number;
           fee: number;
           isAtLegalMaximum: boolean;
-          // The amount is the whole remaining capital or more: the loan is over.
+          // The amount is the whole remaining capital or more, or leaves less than one cent a month to pay: the loan is over.
           isPayingOff: boolean;
           // The contract may refuse it. Never the case of a payment that repays the loan.
           isAtMostTenPercent: boolean;
@@ -77,25 +86,31 @@ const buildMonths = (params: EarlyRepaymentParams, originalInstallment: number) 
     let increaseStatus: InstallmentIncreaseStatus = increase > 0 && increaseStart !== undefined ? "afterEnd" : "none";
     const outcomes: OneOffPaymentOutcome[] = oneOffPayments.map((payment) => ({ status: isComplete(payment) ? "afterEnd" : "incomplete" }));
 
-    for (let month = 1; month <= totalMonths && capital >= HALF_CENT; month++) {
-        // The increase comes before the payment of its month.
-        if (month === increaseStart && increase > 0) {
+    // A remainder under half a cent is a residue. A very small installment repays less than that: its remainder is still a part of the loan.
+    const isRepaid = (remainder: number) => remainder < Math.min(HALF_CENT, installment / 2);
+
+    for (let month = 1; month <= totalMonths && capital > 0; month++) {
+        // The increase comes before the payment of its month. It changes nothing when the current installment already repays the loan.
+        const { amortization: planned } = repayMonth(capital, installment, monthlyRate);
+        if (month === increaseStart && increase > 0 && !isRepaid(capital - planned)) {
             installment += increase;
             installmentStart = month;
             increaseStatus = "counted";
         }
         const capitalBefore = capital;
-        const interest = capitalBefore * monthlyRate;
-        let amortization = Math.min(Math.max(installment - interest, 0), capitalBefore);
-        if (capitalBefore - amortization < HALF_CENT) amortization = capitalBefore;
+        const { interest, amortization: repaidByInstallment } = repayMonth(capitalBefore, installment, monthlyRate);
+        const amortization = isRepaid(capitalBefore - repaidByInstallment) ? capitalBefore : repaidByInstallment;
         capital = capitalBefore - amortization;
 
         // The payments of the month, in the order of the list.
         let oneOffPayment = 0;
+        // What the payments “payer moins” of the month leave of the installment.
+        let keptShare = 1;
         for (const [index, payment] of oneOffPayments.entries()) {
             if (payment.installmentNumber !== month || !isComplete(payment) || capital === 0) continue;
             const amount = payment.amount ?? 0;
-            const isPayingOff = amount > capital - HALF_CENT;
+            const shareAfter = payment.effect === "reduceInstallment" ? keptShare * Math.max(1 - amount / capital, 0) : keptShare;
+            const isPayingOff = amount > capital - HALF_CENT || (shareAfter < keptShare && installment * shareAfter < HALF_CENT);
             const repaid = isPayingOff ? capital : amount;
             const maximumFee = calculateMaximumFee(repaid, capital, interestRate);
             const fee = payment.earlyRepaymentFee ?? maximumFee;
@@ -110,15 +125,17 @@ const buildMonths = (params: EarlyRepaymentParams, originalInstallment: number) 
                 isAtMostTenPercent: !isPayingOff && amount - principal * REFUSABLE_SHARE < HALF_CENT,
             };
 
-            // The installment falls like the capital: the end date planned before this payment does not move.
-            // A payment that repays the loan leaves no installment to lower.
-            if (payment.effect === "reduceInstallment" && !isPayingOff) {
-                installment *= (capital - repaid) / capital;
-                installmentStart = month + 1;
-                hasReducedInstallment = true;
-            }
+            keptShare = shareAfter;
             capital -= repaid;
             oneOffPayment += repaid;
+        }
+
+        // The installment falls like the capital: the end date planned before the payment does not move.
+        // A loan that a payment of the month repays has no installment left to lower.
+        if (keptShare < 1 && capital > 0) {
+            installment *= keptShare;
+            installmentStart = month + 1;
+            hasReducedInstallment = true;
         }
 
         rows.push({ month, capitalBefore, interest, amortization, installment: interest + amortization, capitalAfter: capital, oneOffPayment });
@@ -138,7 +155,7 @@ export const simulateEarlyRepayment = (params: EarlyRepaymentParams) => {
     const { rows, installment, installmentStart, hasReducedInstallment, outcomes, increaseStatus } = buildMonths(params, schedule.installment);
     const insurancePerMonth = calculateInsurancePerMonth(rows, params.insurance);
 
-    const original = { installment: schedule.installment, installmentStart: 1, ...totalsOf(schedule.amortizationTable, schedule.insurancePerMonth) };
+    const original = { installment: schedule.installment, ...totalsOf(schedule.amortizationTable, schedule.insurancePerMonth) };
     const simulated = { installment, installmentStart, ...totalsOf(rows, insurancePerMonth) };
 
     const interestSaved = original.interest - simulated.interest;
@@ -168,20 +185,13 @@ export const getDefaultIncreaseStart = (totalMonths: number): number => Math.min
 export type OneOffPaymentErrors = { amount?: string; installmentNumber?: string; earlyRepaymentFee?: string };
 export type InstallmentIncreaseErrors = { amount?: string; installmentNumber?: string };
 
-const MIN_FIRST_YEAR = 2000;
-const MAX_FIRST_YEAR = 2100;
-
-// The year of the first installment serves the dates only: its error hides the dates, not the result.
-export const isValidFirstYear = (year: number): boolean => Number.isInteger(year) && year >= MIN_FIRST_YEAR && year <= MAX_FIRST_YEAR;
-
 // A payment without amount or without number is not an error: it is to complete. An increase needs a number only with an amount.
 // A negative amount or fee is always an error.
 export const validateEarlyRepayment = (params: {
     oneOffPayments: OneOffPaymentInput[];
     totalMonths: number;
-    installmentIncrease?: InstallmentIncreaseInput;
-    firstYear?: number;
-}): { oneOffPayments: OneOffPaymentErrors[]; installmentIncrease: InstallmentIncreaseErrors; firstYear?: string } => {
+    installmentIncrease: InstallmentIncreaseInput;
+}): { oneOffPayments: OneOffPaymentErrors[]; installmentIncrease: InstallmentIncreaseErrors } => {
     // The last installment has nothing left to shorten or to lower.
     const lastNumber = params.totalMonths - 1;
     const isNumber = (value: number) => Number.isInteger(value) && value >= 1 && value <= lastNumber;
@@ -196,12 +206,8 @@ export const validateEarlyRepayment = (params: {
         return errors;
     };
 
-    const { installmentIncrease, firstYear } = params;
     return {
-        installmentIncrease: installmentIncrease === undefined ? {} : validateIncrease(installmentIncrease),
-        ...(firstYear === undefined || isValidFirstYear(firstYear)
-            ? {}
-            : { firstYear: `L’année doit être comprise entre ${MIN_FIRST_YEAR} et ${MAX_FIRST_YEAR}` }),
+        installmentIncrease: validateIncrease(params.installmentIncrease),
         oneOffPayments: params.oneOffPayments.map(({ amount, installmentNumber, earlyRepaymentFee }) => {
             const errors: OneOffPaymentErrors = {};
             if (amount !== undefined && amount < 0) errors.amount = "Le montant ne peut pas être négatif";

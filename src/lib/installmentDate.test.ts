@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatInstallmentDate, MONTH_NAMES, readFirstInstallment } from "./installmentDate";
+import { formatInstallmentDate, MONTH_NAMES, readFirstInstallment, validateFirstYear } from "./installmentDate";
 
 const february2027 = { month: 2, year: 2027 };
 
@@ -25,10 +25,18 @@ describe("readFirstInstallment", () => {
         expect(readFirstInstallment(2, undefined)).toBeUndefined();
     });
 
-    it("gives no date with a year out of 2000 to 2100", () => {
+    it("gives no date with a year in error", () => {
         expect(readFirstInstallment(2, 1999)).toBeUndefined();
-        expect(readFirstInstallment(2, 2101)).toBeUndefined();
-        expect(readFirstInstallment(2, 2027.5)).toBeUndefined();
+    });
+});
+
+describe("validateFirstYear", () => {
+    it.each([undefined, 2000, 2027, 2100])("accepts %s", (year) => {
+        expect(validateFirstYear(year)).toBeUndefined();
+    });
+
+    it.each([1999, 2101, -2027, 0, 2027.5])("refuses %s", (year) => {
+        expect(validateFirstYear(year)).toBe("L’année doit être comprise entre 2000 et 2100");
     });
 });
 

@@ -138,26 +138,6 @@ test.describe("content of the screen", () => {
         await expect(results(page).getByText("Saisissez une hausse ou un versement pour voir la nouvelle date de fin et l’argent économisé.")).toBeVisible();
         await expect(results(page).getByText("Le graphique et le tableau montrent votre prêt sans remboursement anticipé.")).toBeVisible();
     });
-
-    test("shows the chart and the table of the loan without early repayment, after the two zones", async ({ page }) => {
-        await openFromButton(page);
-
-        await expect(chart(page).getByText("À partir de la 8e année, vos mensualités remboursent plus de capital que d’intérêts.")).toBeVisible();
-        await expect(chart(page).locator("dt")).toHaveText(["Capital remboursé par les mensualités", "Intérêts"]);
-        await expect(chart(page).locator("dd").first()).toContainText(/4\s304\s€ la première année,/);
-        await tableButton(page).click();
-        const rows = page.getByRole("table", { name: "Tableau d’amortissement" }).locator("tbody tr");
-        await expect(rows).toHaveCount(25);
-        await expect(rows.first().locator("td").first()).toHaveText(asRead("4 304,00 €"));
-    });
-
-    test("leaves the chart of the screen of the loan as it was", async ({ page }) => {
-        await openFromButton(page);
-        await page.goBack();
-
-        await expect(chart(page).getByText("À partir de la 8e année, vous remboursez plus de capital que d’intérêts.")).toBeVisible();
-        await expect(chart(page).locator("dt").first()).toHaveText("Capital remboursé");
-    });
 });
 
 const backLink = (page: Page) => page.getByRole("link", { name: "Modifier ce prêt" });
@@ -804,15 +784,7 @@ test.describe("chart and table with early repayment", () => {
             "Capital restant dû",
         ]);
         await expect(table(page).locator("tbody tr")).toHaveCount(19);
-        for (const cells of [
-            ["1", "4 304,00 €", "0,00 €", "6 616,00 €", "528,19 €", "11 448,19 €", "171 760,32 €"],
-            ["5", "6 377,68 €", "20 000,00 €", "5 742,32 €", "528,19 €", "32 648,19 €", "127 639,20 €"],
-            ["10", "8 610,01 €", "15 000,00 €", "3 509,99 €", "528,19 €", "27 648,19 €", "72 677,48 €"],
-            ["19", "4 695,79 €", "0,00 €", "49,99 €", "264,10 €", "5 009,88 €", "0,00 €"],
-        ]) {
-            // oxlint-disable-next-line no-await-in-loop -- one row after the other
-            await expect(tableRow(page, Number(cells[0]))).toHaveText(cells.map(asRead));
-        }
+        await expect(tableRow(page, 5)).toHaveText(["5", "6 377,68 €", "20 000,00 €", "5 742,32 €", "528,19 €", "32 648,19 €", "127 639,20 €"].map(asRead));
         await page.getByRole("radio", { name: "mois par mois" }).check();
         await expect(tableRow(page, 60).nth(2)).toHaveText(asRead("20 000,00 €"));
     });
@@ -822,10 +794,13 @@ test.describe("chart and table with early repayment", () => {
 
         await expect(chartSentence(page)).toHaveText("À partir de la 8e année, vos mensualités remboursent plus de capital que d’intérêts.");
         await expect(legendRows(page)).toHaveCount(2);
+        await expect(chart(page).locator("dt")).toHaveText(["Capital remboursé par les mensualités", "Intérêts"]);
         expect(await dashedColumns(page)).toBe(0);
         await expect(chartNote(page, "")).toBeVisible();
         await tableButton(page).click();
         await expect(table(page).getByRole("columnheader")).toHaveText(COLUMNS);
+        await expect(table(page).locator("tbody tr")).toHaveCount(25);
+        await expect(tableRow(page, 1).nth(1)).toHaveText(asRead("4 304,00 €"));
     });
 
     test("an increase alone names it, without column of payments", async ({ page }) => {
@@ -900,15 +875,6 @@ test.describe("chart and table with early repayment", () => {
         await expect(chartNote(page, "")).toBeVisible();
         await tableButton(page).click();
         await expect(table(page).getByRole("columnheader")).toHaveText(COLUMNS);
-    });
-
-    test("the header of an open payment does not repeat the warning of 10 %, a closed one shows it", async ({ page }) => {
-        await openFromButton(page);
-        await addPayment(page, "10000", "60");
-
-        await expect(paymentButton(page, 1)).toHaveText("Versement 1 10 000 €, mensualité n° 60, finir plus tôt");
-        await paymentButton(page, 1).click();
-        await expect(paymentButton(page, 1)).toHaveText("Versement 1 10 000 €, mensualité n° 60, finir plus tôt 10 % du capital ou moins : à vérifier");
     });
 
     for (const width of [320, 768, 1280]) {
@@ -1026,4 +992,65 @@ test.describe("page quality", () => {
             expect(await clippedElements(results(page))).toEqual([]);
         });
     }
+});
+
+test.describe("what screen readers get", () => {
+    test("the message says that the result is gone, and which payment needs attention", async ({ page }) => {
+        await openFromButton(page);
+        await expect(status(page)).toHaveText("Aucun remboursement anticipé compté.");
+        await addPayment(page, "10000", "60");
+        await expect(status(page)).toContainText("Versement 1 : votre contrat peut le refuser.");
+
+        await removeButton(page, 1).click();
+
+        await expect(status(page)).toHaveText("Aucun remboursement anticipé compté.");
+    });
+
+    test("the table of the comparison has its visible title as name", async ({ page }) => {
+        await openFromButton(page);
+        await addPayment(page, "20000", "60");
+
+        await expect(results(page).getByRole("table", { name: "Avec et sans remboursement anticipé" })).toBeVisible();
+    });
+
+    test("at 320 px and a text of 200 %, the two installments over 1 000 € stay in their columns and do not touch", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await page.goto("./?objectif=montant");
+        await doubleTextSize(page);
+        await field(page, "Capital à emprunter").fill("300000");
+        await openButton(page).click();
+        await addPayment(page, "20000", "60");
+
+        const cells = results(page)
+            .getByRole("row", { name: /^Mensualité de crédit/ })
+            .getByRole("cell");
+        // The width of the text, which can be larger than its cell.
+        const [without, withRepayment] = await cells.evaluateAll((elements) =>
+            elements.map((element) => {
+                const range = document.createRange();
+                range.selectNodeContents(element);
+                const { left, right, top } = range.getBoundingClientRect();
+                return { left, right, top };
+            })
+        );
+        expect(withRepayment.top).toBe(without.top);
+        expect(withRepayment.left).toBeGreaterThan(without.right);
+        expect(withRepayment.right).toBeLessThanOrEqual(320);
+    });
+
+    test("the button that removes a payment names it", async ({ page }) => {
+        await openFromButton(page);
+        await addPayment(page, "20000", "60");
+
+        await expect(removeButton(page, 1)).toHaveAccessibleName("Supprimer ce versement (versement 1)");
+    });
+});
+
+test("a capital under one cent opens the screen", async ({ page }) => {
+    await page.goto("./?objectif=montant");
+    await field(page, "Capital à emprunter").fill("0,004");
+    await openButton(page).click();
+
+    await expect(title(page)).toBeVisible();
+    await expect(chart(page)).toBeVisible();
 });

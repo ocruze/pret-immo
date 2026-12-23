@@ -113,12 +113,19 @@ export const listErrorFields = (errors: FieldErrors, insuranceMode: InsuranceMod
     ];
 };
 
+// The errors in one short sentence, for screen readers.
+export const describeErrorStatus = (title: string, errorFields: ErrorField[]): string =>
+    `${title}. Champs à corriger : ${errorFields.map((field) => field.label).join(", ")}.`;
+
+// The start of the sentence over the links to the fields in error.
+export const describeFieldsToCorrect = (count: number): string => (count === 1 ? "Corrigez ce champ" : "Corrigez ces champs");
+
 const frenchList = new Intl.ListFormat("fr-FR", { type: "conjunction" });
 
 // The title and the sentence of the error message of the purchase. A field of the form removes the whole card, a field of the card removes its cells.
 export const describePurchaseErrors = (errorFields: ErrorField[]): { title: string; intro: string } => {
     const isSingle = errorFields.length === 1;
-    const fieldsToCorrect = isSingle ? "Corrigez ce champ" : "Corrigez ces champs";
+    const fieldsToCorrect = describeFieldsToCorrect(errorFields.length);
 
     if (errorFields.some((field) => field.reason === undefined)) return { title: "Résultat non calculé", intro: `${fieldsToCorrect} pour voir la carte :` };
 

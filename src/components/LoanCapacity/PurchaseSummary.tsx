@@ -1,15 +1,14 @@
-import { Alert, Button, Text } from "@mantine/core";
+import { Alert, Text } from "@mantine/core";
 import { IconAlertCircle, IconArrowRight } from "@tabler/icons-react";
 
 import type { PurchaseSummary as Summary, SettingLoan } from "../../lib/purchaseSummary";
+import ButtonWithHelp from "../ButtonWithHelp/ButtonWithHelp";
 import CapacityCard from "./CapacityCard";
 import SummaryList from "./SummaryList";
 
 import cardClasses from "./CapacityCard.module.css";
 import classes from "./LoanCapacity.module.css";
 import panelClasses from "./PurchasePanel.module.css";
-
-const HELP_ID = "purchase-detail-help";
 
 type PurchaseSummaryProps = {
     summary: Summary;
@@ -57,19 +56,9 @@ export default function PurchaseSummary({ summary, onOpenInAmount }: PurchaseSum
             )}
 
             {link !== null && (
-                <div className={panelClasses.detail}>
-                    <Button
-                        rightSection={<IconArrowRight size={18} aria-hidden="true" />}
-                        classNames={{ root: panelClasses.detailButton, label: panelClasses.detailLabel }}
-                        aria-describedby={HELP_ID}
-                        onClick={() => onOpenInAmount(link.values)}
-                    >
-                        Voir ce prêt en détail
-                    </Button>
-                    <Text id={HELP_ID} size="sm" c="dimmed">
-                        {link.help}
-                    </Text>
-                </div>
+                <ButtonWithHelp help={link.help} icon={<IconArrowRight size={18} aria-hidden="true" />} onClick={() => onOpenInAmount(link.values)}>
+                    Voir ce prêt en détail
+                </ButtonWithHelp>
             )}
         </section>
     );

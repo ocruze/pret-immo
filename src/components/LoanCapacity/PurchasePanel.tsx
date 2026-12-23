@@ -2,7 +2,7 @@ import { Alert, Box, Text, Title, VisuallyHidden } from "@mantine/core";
 import type { UseFormReturnType } from "@mantine/form";
 import { IconAlertCircle } from "@tabler/icons-react";
 
-import { describePurchaseErrors, type ErrorField, type ErrorFieldName } from "../../lib/errorFields";
+import { describeErrorStatus, describePurchaseErrors, type ErrorField, type ErrorFieldName } from "../../lib/errorFields";
 import type { PurchaseInputErrors } from "../../lib/purchase";
 import { describePurchaseCell, findSelectedCell, type PurchaseCard as Card, type PurchaseSelection } from "../../lib/purchaseCard";
 import { areRatesStale, describeRatesMonth, PURCHASE_RATES } from "../../lib/purchaseRates";
@@ -59,7 +59,7 @@ export default function PurchasePanel(props: PurchasePanelProps) {
 
     // One short message for screen readers: the errors, or the selected cell.
     const getStatus = (): string => {
-        if (errorSummary !== null) return `${errorSummary.title}. Champs à corriger : ${errorFields.map((field) => field.label).join(", ")}.`;
+        if (errorSummary !== null) return describeErrorStatus(errorSummary.title, errorFields);
         const missing = summary?.kind === "unavailable" ? summary.message : "";
         const cell = selectedCell === null ? missing : `${describePurchaseCell(selectedCell, selection.column)}.`;
         const shortfall = summary?.kind === "setting" && summary.shortfall !== null ? `${summary.shortfall.title}.` : "";

@@ -1,4 +1,11 @@
-import type { InstallmentIncreaseStatus, OneOffPaymentEffect, OneOffPaymentInput, OneOffPaymentOutcome, simulateEarlyRepayment } from "./earlyRepayment";
+import {
+    REFUSABLE_SHARE,
+    type InstallmentIncreaseStatus,
+    type OneOffPaymentEffect,
+    type OneOffPaymentInput,
+    type OneOffPaymentOutcome,
+    type simulateEarlyRepayment,
+} from "./earlyRepayment";
 import { formatInstallmentDate, type FirstInstallment } from "./installmentDate";
 import { hasInsurance, type Insurance } from "./loan";
 import {
@@ -161,6 +168,27 @@ export const buildEarlyRepaymentSummary = (params: {
     };
 };
 
+// What the screen shows, in short sentences for screen readers: the result, then the entries that need attention.
+// The loss of the result is said too: an emptied message is never read.
+export const describeEarlyRepaymentStatus = (params: {
+    result: EarlyRepaymentSummary | null;
+    simulation: Pick<Simulation, "oneOffPayments" | "installmentIncrease">;
+    yearError: string | undefined;
+}): string => {
+    const { result, simulation, yearError } = params;
+    return [
+        result?.status ?? "Aucun remboursement anticipé compté.",
+        ...(simulation.installmentIncrease === "afterEnd" ? ["Hausse de la mensualité : ne compte pas."] : []),
+        ...simulation.oneOffPayments.flatMap((payment, index) => {
+            if (payment.status === "afterEnd") return [`Versement ${index + 1} : ne compte pas.`];
+            if (payment.status !== "counted") return [];
+            if (payment.isPayingOff) return [`Versement ${index + 1} : solde le prêt.`];
+            return payment.isAtMostTenPercent ? [`Versement ${index + 1} : votre contrat peut le refuser.`] : [];
+        }),
+        ...(yearError === undefined ? [] : [`${yearError}.`]),
+    ].join(" ");
+};
+
 // The choice after a payment, in the header of the payment.
 const EFFECTS: Record<OneOffPaymentEffect, string> = { shorten: "finir plus tôt", reduceInstallment: "payer moins chaque mois" };
 
@@ -195,7 +223,7 @@ export const describeOneOffPayment = (params: {
 };
 
 export const describeRefusableAmount = (principal: number): string =>
-    `Votre contrat peut refuser ce versement : il ne dépasse pas ${formatFlooredCurrency(principal / 10)}, soit 10\u00A0% du capital emprunté.`;
+    `Votre contrat peut refuser ce versement : il ne dépasse pas ${formatFlooredCurrency(principal * REFUSABLE_SHARE)}, soit ${formatRate(REFUSABLE_SHARE * 100)} du capital emprunté.`;
 
 const describeRange = (totalMonths: number): string => `De 1 à ${totalMonths - 1}.`;
 

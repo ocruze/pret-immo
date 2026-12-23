@@ -180,6 +180,12 @@ export const buildMonthlyRatesArray = (singleAnnualRatePercent: number, totalMon
     return Array.from({ length: Math.max(0, totalMonths) }, () => monthlyRate);
 };
 
+// What an installment repays of a capital in one month: the interest first, then the capital.
+export const repayMonth = (capital: number, installment: number, monthlyRate: number): { interest: number; amortization: number } => {
+    const interest = capital * monthlyRate;
+    return { interest, amortization: Math.min(Math.max(installment - interest, 0), capital) };
+};
+
 export const buildAmortizationTable = (principal: number, monthlyInstallment: number, monthlyRates: number[], totalMonths: number): AmortizationRow[] => {
     if (principal <= 0 || totalMonths <= 0) return [];
 
@@ -189,8 +195,7 @@ export const buildAmortizationTable = (principal: number, monthlyInstallment: nu
     for (let month = 1; month <= totalMonths; month++) {
         const capitalBefore = remainingCapital;
         const rate = monthlyRates[month - 1] || 0;
-        const interest = capitalBefore * rate;
-        const amortization = Math.min(Math.max(monthlyInstallment - interest, 0), capitalBefore);
+        const { interest, amortization } = repayMonth(capitalBefore, monthlyInstallment, rate);
         const installment = interest + amortization;
         const capitalAfter = capitalBefore - amortization;
 

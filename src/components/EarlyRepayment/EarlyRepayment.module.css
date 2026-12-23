@@ -1,18 +1,4 @@
-.open {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--mantine-spacing-sm);
-}
-
-/* At a large text size, the label goes on several lines and the button grows, but not beyond the panel. */
-.openButton {
-    height: auto;
-    min-height: 48px;
-    max-width: 100%;
-}
-
-.openLabel {
+.paymentButtonLabel {
     white-space: normal;
     overflow-wrap: anywhere;
 }
@@ -283,6 +269,12 @@
         tr {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
+            column-gap: 8px;
+        }
+
+        /* Two amounts over 1 000 € fit side by side, and do not touch. */
+        td {
+            font-size: 0.85em;
         }
 
         thead td {

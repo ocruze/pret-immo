@@ -3,6 +3,7 @@ import { IconAlertCircle } from "@tabler/icons-react";
 import type { MouseEvent } from "react";
 
 import type { ErrorField, ErrorFieldName } from "../../lib/errorFields";
+import { isPlainClick } from "../isPlainClick";
 import { fieldId } from "./loanFormFields";
 
 import classes from "./LoanCapacity.module.css";
@@ -21,7 +22,7 @@ const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1
 export default function ErrorAlert({ title, intro, errorFields, onFocusField }: ErrorAlertProps) {
     // A link to a field is a real link, but it does not change the address: the address keeps #hypotheses, and the Back button keeps its history.
     const handleFieldLink = (event: MouseEvent<HTMLAnchorElement>, name: ErrorFieldName) => {
-        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (!isPlainClick(event)) return;
         event.preventDefault();
         onFocusField(name);
     };

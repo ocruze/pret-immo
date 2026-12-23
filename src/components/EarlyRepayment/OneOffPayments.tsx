@@ -1,4 +1,4 @@
-import { Accordion, Anchor, Button, Text } from "@mantine/core";
+import { Accordion, Anchor, Button, Text, VisuallyHidden } from "@mantine/core";
 import { useRef } from "react";
 import { flushSync } from "react-dom";
 
@@ -63,7 +63,7 @@ function Payment({ payment, rank, isOpen, principal, totalMonths, firstInstallme
                     </>
                 )}
             </Accordion.Control>
-            {/* A closed payment takes the focus on a field only when its opening is over. A closing one moves the fields under it. */}
+            {/* A closed payment takes the focus on a field only when its opening is over. */}
             <Accordion.Panel onTransitionEnd={() => onTransitionEnd(section)}>
                 <div className={classes.paymentContent}>
                     <div className={formClasses.fields}>
@@ -115,8 +115,10 @@ function Payment({ payment, rank, isOpen, principal, totalMonths, firstInstallme
                         )}
                     </div>
 
-                    <Button variant="outline" color="red" classNames={{ root: classes.paymentButton, label: classes.openLabel }} onClick={onRemove}>
+                    <Button variant="outline" color="red" classNames={{ root: classes.paymentButton, label: classes.paymentButtonLabel }} onClick={onRemove}>
                         Supprimer ce versement
+                        {/* Several payments can be open: a list of the buttons must tell them apart. */}
+                        <VisuallyHidden component="span"> (versement {rank})</VisuallyHidden>
                     </Button>
                 </div>
             </Accordion.Panel>
@@ -131,8 +133,8 @@ type OneOffPaymentsProps = {
     totalMonths: number;
     firstInstallment: FirstInstallment | undefined;
     hasErrors: boolean;
-    // Puts the focus on a field that is visible, while the given sections close.
-    onRevealNewField: (name: ErrorFieldName, closingSections: string[]) => void;
+    // Puts the focus on a field that is visible, and keeps it on the screen while the other payments close.
+    onRevealNewField: (name: ErrorFieldName) => void;
     // Called when a payment has finished opening or closing.
     onSectionTransitionEnd: (section: string) => void;
 };
@@ -151,9 +153,8 @@ export default function OneOffPayments({
 
     // The new payment is in the page, open, before its amount takes the focus. The other ones close.
     const add = () => {
-        const closingSections = state.openSections;
         const id = flushSync(state.addOneOffPayment);
-        onRevealNewField(oneOffPaymentFieldName(id, "amount"), closingSections);
+        onRevealNewField(oneOffPaymentFieldName(id, "amount"));
     };
 
     const remove = (id: number) => {
@@ -191,7 +192,7 @@ export default function OneOffPayments({
                     ))}
                 </Accordion>
             )}
-            <Button ref={addButton} variant="outline" classNames={{ root: classes.paymentButton, label: classes.openLabel }} onClick={add}>
+            <Button ref={addButton} variant="outline" classNames={{ root: classes.paymentButton, label: classes.paymentButtonLabel }} onClick={add}>
                 Ajouter un versement
             </Button>
         </div>

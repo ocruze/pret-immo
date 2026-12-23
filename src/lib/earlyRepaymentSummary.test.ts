@@ -6,6 +6,7 @@ import {
     buildLoanReminder,
     describeEarlyRepaymentFee,
     describeEarlyRepaymentLoan,
+    describeEarlyRepaymentStatus,
     describeIncreaseProblem,
     describeIncreaseStart,
     describeInstallmentNumber,
@@ -237,7 +238,7 @@ describe("buildEarlyRepaymentSummary: the increase of the installment", () => {
         ]);
     });
 
-    it("has nothing to show with an increase after the end of the loan only, nor with an empty one", () => {
+    it("has nothing to show with an increase without amount", () => {
         expect(summarize([], noInsurance, { installmentIncrease: { amount: undefined, installmentNumber: 13 } })).toBeNull();
     });
 
@@ -265,6 +266,47 @@ describe("buildEarlyRepaymentSummary: the dates", () => {
 
         expect(readCard(summary)).toEqual(["Nouvelle mensualité de crédit", "790,90 €", "au lieu de 910,00 €, à partir de la 61e mensualité"]);
         expect(readComparison(summary)[1]).toEqual(["Fin du prêt", "janvier 2052", "janvier 2052"]);
+    });
+});
+
+describe("describeEarlyRepaymentStatus", () => {
+    const read = (oneOffPayments: OneOffPaymentInput[], installmentIncrease?: InstallmentIncreaseInput, yearError?: string) => {
+        const simulation = simulateEarlyRepayment({
+            principal: 176064,
+            interestRate: 3.8,
+            totalMonths: 300,
+            insurance: noInsurance,
+            oneOffPayments,
+            installmentIncrease,
+        });
+        const result = buildEarlyRepaymentSummary({ simulation, insurance: noInsurance });
+        return asRead(describeEarlyRepaymentStatus({ result, simulation, yearError }));
+    };
+    const RESULT = "Votre prêt finit 3 ans et 7 mois plus tôt, économie finale : 19 506 €.";
+
+    it("gives the result alone when no entry needs attention", () => {
+        expect(read([shorten(20000, 60)])).toBe(RESULT);
+    });
+
+    it("says that nothing counts, so that the loss of the result is read", () => {
+        expect(read([])).toBe("Aucun remboursement anticipé compté.");
+        expect(read([{ ...shorten(20000, 60), amount: undefined }])).toBe("Aucun remboursement anticipé compté.");
+    });
+
+    it("names the payments that repay the loan, that do not count, and that the contract may refuse", () => {
+        expect(read([shorten(10000, 60), shorten(200000, 120), shorten(30000, 200)])).toMatch(
+            / Versement 1 : votre contrat peut le refuser\. Versement 2 : solde le prêt\. Versement 3 : ne compte pas\.$/
+        );
+    });
+
+    it("names an increase after the end of the loan", () => {
+        expect(read([shorten(60000, 60)], increase(100, 250))).toMatch(/ Hausse de la mensualité : ne compte pas\.$/);
+    });
+
+    it("adds the error of the year, which removes the dates", () => {
+        expect(read([shorten(20000, 60)], undefined, "L’année doit être comprise entre 2000 et 2100")).toBe(
+            `${RESULT} L’année doit être comprise entre 2000 et 2100.`
+        );
     });
 });
 
@@ -334,14 +376,6 @@ describe("describeOneOffPayment", () => {
         expect(describe_(shorten(200000, 120), false, true)[1]).toBe("Ce versement solde le prêt : 124 708 € suffisent");
         const input = shorten(5000, 200);
         expect(asRead(describeOneOffPayment({ input, outcome: { status: "afterEnd" }, hasError: false, isOpen: true }).problem ?? "")).toBe(
-            "Le prêt est déjà remboursé : ce versement ne compte pas"
-        );
-    });
-
-    it("says that a payment after the end of the loan does not count", () => {
-        const input = shorten(5000, 200);
-
-        expect(asRead(describeOneOffPayment({ input, outcome: { status: "afterEnd" }, hasError: false, isOpen: false }).problem ?? "")).toBe(
             "Le prêt est déjà remboursé : ce versement ne compte pas"
         );
     });

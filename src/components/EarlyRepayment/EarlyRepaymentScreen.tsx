@@ -2,7 +2,8 @@ import { Anchor, Text, Title } from "@mantine/core";
 import { IconChevronLeft } from "@tabler/icons-react";
 import { Fragment, type MouseEvent, type Ref } from "react";
 
-import { buildEarlyRepaymentSummary, buildLoanReminder } from "../../lib/earlyRepaymentSummary";
+import { buildEarlyRepaymentSummary, buildLoanReminder, describeEarlyRepaymentStatus } from "../../lib/earlyRepaymentSummary";
+import { describeErrorStatus, describeFieldsToCorrect } from "../../lib/errorFields";
 import { isPlainClick } from "../isPlainClick";
 import CapacityCard from "../LoanCapacity/CapacityCard";
 import ResultPanel, { ERROR_TITLE } from "../LoanCapacity/ResultPanel";
@@ -32,7 +33,7 @@ type EarlyRepaymentScreenProps = {
 // The two zones of the screen, over the chart and the table: the loan and what the user enters, then what it changes.
 export default function EarlyRepaymentScreen({ titleRef, earlyRepayment, reading, loan, loanHref, onBackToLoan }: EarlyRepaymentScreenProps) {
     const { principal, insurance } = loan;
-    const { totalMonths, inputs, increaseStart, errors, errorFields, firstInstallment, simulation } = reading;
+    const { totalMonths, inputs, increaseStart, errors, errorFields, yearError, firstInstallment, simulation } = reading;
     const { focusField, revealWhileClosing, handleSectionTransitionEnd } = useFieldFocus(earlyRepayment.openSections, earlyRepayment.setOpenSections);
     const hasErrors = errorFields.length > 0;
     const result = simulation === null ? null : buildEarlyRepaymentSummary({ simulation, insurance, firstInstallment });
@@ -43,7 +44,7 @@ export default function EarlyRepaymentScreen({ titleRef, earlyRepayment, reading
         outcome: simulation?.oneOffPayments[index],
     }));
 
-    const status = hasErrors ? `${ERROR_TITLE}. Champs à corriger : ${errorFields.map((field) => field.label).join(", ")}.` : (result?.status ?? "");
+    const status = simulation === null ? describeErrorStatus(ERROR_TITLE, errorFields) : describeEarlyRepaymentStatus({ result, simulation, yearError });
 
     const handleBack = (event: MouseEvent<HTMLAnchorElement>) => {
         if (!isPlainClick(event)) return;
@@ -73,7 +74,7 @@ export default function EarlyRepaymentScreen({ titleRef, earlyRepayment, reading
                         <Text size="sm" c="dimmed">
                             Tous les champs sont facultatifs. Vous pouvez cumuler une hausse de mensualité et des versements.
                         </Text>
-                        <FirstInstallmentFields state={earlyRepayment} yearError={errors.firstYear} />
+                        <FirstInstallmentFields state={earlyRepayment} yearError={yearError} />
                     </div>
                     <InstallmentIncreaseFields
                         amount={earlyRepayment.increaseAmount}
@@ -101,7 +102,7 @@ export default function EarlyRepaymentScreen({ titleRef, earlyRepayment, reading
                 title="Ce que vous gagnez"
                 status={status}
                 errorFields={errorFields}
-                errorIntro={`${errorFields.length === 1 ? "Corrigez ce champ" : "Corrigez ces champs"} pour voir ce que vous gagnez :`}
+                errorIntro={`${describeFieldsToCorrect(errorFields.length)} pour voir ce que vous gagnez :`}
                 blockerMessage={null}
                 card={result === null ? null : <CapacityCard {...result.card} isAmountWrapping />}
                 emptyContent={

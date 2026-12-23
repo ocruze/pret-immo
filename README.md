@@ -25,7 +25,7 @@ Le projet est **à but éducatif** : les résultats dépendent d’hypothèses s
 
 Ces hypothèses sont aussi dans la section « Comment c’est calculé » du site. Les règles officielles et leurs sources sont dans [docs/reglementation.md](docs/reglementation.md).
 
-- Mensualités constantes, sans remboursement anticipé
+- Sans remboursement anticipé, la mensualité de crédit est constante
 - Conversion du taux annuel nominal en taux mensuel par division par 12
 - Revenu : net avant impôt, sans les revenus exceptionnels. La banque ne retient qu’une partie des loyers
 - Crédits en cours : toutes les mensualités, assurance comprise. Un prêt relais ne compte pas s’il finance au plus 80 % de la valeur nette du bien vendu

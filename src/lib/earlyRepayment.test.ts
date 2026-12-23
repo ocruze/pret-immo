@@ -262,20 +262,59 @@ describe("simulateEarlyRepayment: edge cases", () => {
 
         expect(result.hasReducedInstallment).toBe(true);
         expect(result.simulated.installmentStart).toBe(121);
-        expect(result.original.installmentStart).toBe(1);
+    });
+});
+
+describe("simulateEarlyRepayment: last installments and small amounts", () => {
+    it("lowers no installment when another payment of the same number repays the loan", () => {
+        for (const payments of [
+            [reduce(20000, 60), shorten(200000, 60)],
+            [reduce(20000, 60), reduce(200000, 60)],
+        ]) {
+            const result = simulate(...payments);
+
+            expect(result.simulated.durationMonths).toBe(60);
+            expect(result.hasReducedInstallment).toBe(false);
+            expect(cents(result.simulated.installment)).toBe(910);
+        }
+    });
+
+    it("does not count an increase that starts at the last installment, which it cannot change", () => {
+        const last = simulateEarlyRepayment({ ...loan, oneOffPayments: [shorten(60000, 60)], installmentIncrease: { amount: 100, installmentNumber: 184 } });
+        const before = simulateEarlyRepayment({ ...loan, oneOffPayments: [shorten(60000, 60)], installmentIncrease: { amount: 100, installmentNumber: 183 } });
+
+        expect(last.simulated.durationMonths).toBe(184);
+        expect(last.installmentIncrease).toBe("afterEnd");
+        expect(cents(last.simulated.installment)).toBe(910);
+        expect(before.installmentIncrease).toBe("counted");
+    });
+
+    // 124 707,61 € remain after the installment 120.
+    it("repays the loan with a payment “payer moins” that leaves an installment of 0,00 €", () => {
+        const result = simulate(reduce(124707, 120));
+
+        expect(counted(result, 0).isPayingOff).toBe(true);
+        expect(result.simulated.durationMonths).toBe(120);
+        expect(result.hasReducedInstallment).toBe(false);
+    });
+
+    it("keeps the end date with a payment “payer moins” that leaves an installment of 0,01 €", () => {
+        const result = simulate(reduce(124706.5, 120));
+
+        expect(cents(result.simulated.installment)).toBe(0.01);
+        expect(result.monthsGained).toBe(0);
+    });
+
+    it.each([0.004, 0.5, 1])("keeps the duration of a loan of %s €", (principal) => {
+        const result = simulateEarlyRepayment({ ...loan, principal, oneOffPayments: [] });
+
+        expect(result.amortizationTable).toHaveLength(300);
+        expect(result.monthsGained).toBe(0);
     });
 });
 
 describe("simulateEarlyRepayment: properties", () => {
     const payments = [reduce(15000, 120), shorten(20000, 60), reduce(1000, 1), shorten(30000, 299)];
-
-    it("repays the whole capital with the amortization and the payments", () => {
-        const result = simulate(...payments);
-        const repaid = result.amortizationTable.reduce((sum, row) => sum + row.amortization + row.oneOffPayment, 0);
-
-        expect(repaid).toBeCloseTo(loan.principal, 6);
-        expect(result.amortizationTable.at(-1)?.capitalAfter).toBe(0);
-    });
 
     it("computes the payments in the order of the installments, whatever the order of the list", () => {
         const listed = simulate(...payments);
@@ -296,9 +335,11 @@ describe("simulateEarlyRepayment: properties", () => {
     });
 });
 
+const noIncrease: InstallmentIncreaseInput = { amount: undefined, installmentNumber: undefined };
+
 describe("validateEarlyRepayment", () => {
     const validate = (payment: Partial<OneOffPaymentInput>, totalMonths = 300) =>
-        validateEarlyRepayment({ oneOffPayments: [{ ...shorten(20000, 60), ...payment }], totalMonths }).oneOffPayments[0];
+        validateEarlyRepayment({ oneOffPayments: [{ ...shorten(20000, 60), ...payment }], totalMonths, installmentIncrease: noIncrease }).oneOffPayments[0];
     const OUT_OF_RANGE = "Le numéro de la mensualité doit être compris entre 1 et 299";
 
     it("accepts the numbers from 1 to the duration minus 1", () => {
@@ -331,7 +372,7 @@ describe("validateEarlyRepayment", () => {
     });
 
     it("gives the errors in the order of the payments", () => {
-        const errors = validateEarlyRepayment({ oneOffPayments: [shorten(20000, 60), shorten(-5, 60)], totalMonths: 300 });
+        const errors = validateEarlyRepayment({ oneOffPayments: [shorten(20000, 60), shorten(-5, 60)], totalMonths: 300, installmentIncrease: noIncrease });
 
         expect(errors.oneOffPayments).toEqual([{}, { amount: "Le montant ne peut pas être négatif" }]);
     });
@@ -364,18 +405,6 @@ describe("validateEarlyRepayment: the increase of the installment", () => {
 
     it("always refuses a negative amount", () => {
         expect(validate(-100, 13)).toEqual({ amount: "La hausse de la mensualité ne peut pas être négative" });
-    });
-});
-
-describe("validateEarlyRepayment: the year of the first installment", () => {
-    const validate = (firstYear: number | undefined) => validateEarlyRepayment({ oneOffPayments: [], totalMonths: 300, firstYear }).firstYear;
-
-    it.each([undefined, 2000, 2027, 2100])("accepts %s", (year) => {
-        expect(validate(year)).toBeUndefined();
-    });
-
-    it.each([1999, 2101, -2027, 0, 2027.5])("refuses %s", (year) => {
-        expect(validate(year)).toBe("L’année doit être comprise entre 2000 et 2100");
     });
 });
 

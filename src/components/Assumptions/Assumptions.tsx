@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatCardRate } from "../../lib/number";
 import { describeRatesMonth, PURCHASE_DURATIONS, PURCHASE_RATES } from "../../lib/purchaseRates";
 import AccordionTitle from "../Accordion/AccordionTitle";
+import { isPlainClick } from "../isPlainClick";
 
 import classes from "./Assumptions.module.css";
 
@@ -129,7 +130,7 @@ export function Assumptions() {
         const revealFromLink = (event: MouseEvent) => {
             const link = event.target instanceof Element ? event.target.closest("a") : null;
             if (link === null || link.getAttribute("href") !== ASSUMPTIONS_HASH) return;
-            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            if (event.defaultPrevented || !isPlainClick(event)) return;
             // The browser would move the focus to the target, which is not the button.
             event.preventDefault();
             if (window.location.hash !== ASSUMPTIONS_HASH) window.history.pushState(null, "", ASSUMPTIONS_HASH);

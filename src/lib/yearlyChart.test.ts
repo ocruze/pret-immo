@@ -161,7 +161,7 @@ const year = (period: number, capital: number, interest: number) => ({
     capitalAfter: 0,
 });
 const originalLoan = (durationMonths: number, installment = 100) => ({
-    original: { durationMonths, installment, installmentStart: 1, interest: 0, insurance: 0 },
+    original: { durationMonths, installment, interest: 0, insurance: 0 },
     installmentIncrease: "none" as const,
 });
 
