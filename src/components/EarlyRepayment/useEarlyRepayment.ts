@@ -19,6 +19,12 @@ export function useEarlyRepayment() {
     const [oneOffPayments, setOneOffPayments] = useState<OneOffPaymentValues[]>([]);
     const [openSections, setOpenSections] = useState<string[]>([]);
     const nextId = useRef(1);
+    // The month and the year of the browser at the first display. An empty month is "".
+    const [firstMonth, setFirstMonth] = useState(() => String(new Date().getMonth() + 1));
+    const [firstYear, setFirstYear] = useState<number | string>(() => new Date().getFullYear());
+    const [increaseAmount, setIncreaseAmount] = useState<number | string>("");
+    // Null: the user did not change the field, which then follows the duration of the loan.
+    const [increaseStart, setIncreaseStart] = useState<number | string | null>(null);
 
     // The new payment takes the choice of the last one, and it is the only open one. Returns its identifier.
     const addOneOffPayment = () => {
@@ -38,7 +44,22 @@ export function useEarlyRepayment() {
         setOpenSections((sections) => sections.filter((section) => section !== oneOffPaymentSection(id)));
     };
 
-    return { oneOffPayments, openSections, setOpenSections, addOneOffPayment, changeOneOffPayment, removeOneOffPayment };
+    return {
+        firstMonth,
+        setFirstMonth,
+        firstYear,
+        setFirstYear,
+        increaseAmount,
+        setIncreaseAmount,
+        increaseStart,
+        setIncreaseStart,
+        oneOffPayments,
+        openSections,
+        setOpenSections,
+        addOneOffPayment,
+        changeOneOffPayment,
+        removeOneOffPayment,
+    };
 }
 
 export type EarlyRepaymentState = ReturnType<typeof useEarlyRepayment>;

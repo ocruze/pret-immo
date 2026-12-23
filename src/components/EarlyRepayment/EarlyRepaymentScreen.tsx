@@ -2,15 +2,18 @@ import { Anchor, Text, Title } from "@mantine/core";
 import { IconChevronLeft } from "@tabler/icons-react";
 import { Fragment, type MouseEvent, type Ref } from "react";
 
-import { simulateEarlyRepayment, validateEarlyRepayment, type OneOffPaymentInput } from "../../lib/earlyRepayment";
+import { getDefaultIncreaseStart, simulateEarlyRepayment, validateEarlyRepayment, type OneOffPaymentInput } from "../../lib/earlyRepayment";
 import { buildEarlyRepaymentSummary, buildLoanReminder } from "../../lib/earlyRepaymentSummary";
-import { listOneOffPaymentErrorFields } from "../../lib/errorFields";
+import { listInstallmentIncreaseErrorFields, listOneOffPaymentErrorFields } from "../../lib/errorFields";
+import { readFirstInstallment } from "../../lib/installmentDate";
 import { numberFromInput } from "../../lib/number";
 import { isPlainClick } from "../isPlainClick";
 import CapacityCard from "../LoanCapacity/CapacityCard";
 import ResultPanel, { ERROR_TITLE } from "../LoanCapacity/ResultPanel";
 import { useFieldFocus } from "../LoanCapacity/useFieldFocus";
 import EarlyRepaymentResult from "./EarlyRepaymentResult";
+import FirstInstallmentFields from "./FirstInstallmentFields";
+import InstallmentIncreaseFields from "./InstallmentIncreaseFields";
 import OneOffPayments, { type ShownPayment } from "./OneOffPayments";
 import type { EarlyRepaymentState, OneOffPaymentValues } from "./useEarlyRepayment";
 
@@ -43,15 +46,25 @@ export default function EarlyRepaymentScreen({ titleRef, earlyRepayment, loan, l
     const { focusField, revealWhileClosing, handleSectionTransitionEnd } = useFieldFocus(earlyRepayment.openSections, earlyRepayment.setOpenSections);
 
     const inputs = earlyRepayment.oneOffPayments.map(toInput);
-    const errors = validateEarlyRepayment({ oneOffPayments: inputs, totalMonths }).oneOffPayments;
-    const errorFields = listOneOffPaymentErrorFields(earlyRepayment.oneOffPayments.map(({ id }, index) => ({ id, errors: errors[index] })));
+    const increaseStart = earlyRepayment.increaseStart ?? getDefaultIncreaseStart(totalMonths);
+    const installmentIncrease = { amount: numberFromInput(earlyRepayment.increaseAmount), installmentNumber: numberFromInput(increaseStart) };
+    const firstYear = numberFromInput(earlyRepayment.firstYear);
+    const errors = validateEarlyRepayment({ oneOffPayments: inputs, installmentIncrease, firstYear, totalMonths });
+    // The year of the first installment only serves the dates: its error keeps the result, and it is not in this list.
+    const errorFields = [
+        ...listInstallmentIncreaseErrorFields(errors.installmentIncrease),
+        ...listOneOffPaymentErrorFields(earlyRepayment.oneOffPayments.map(({ id }, index) => ({ id, errors: errors.oneOffPayments[index] }))),
+    ];
     const hasErrors = errorFields.length > 0;
-    const simulation = hasErrors ? null : simulateEarlyRepayment({ principal, interestRate, totalMonths, insurance, oneOffPayments: inputs });
-    const result = simulation === null ? null : buildEarlyRepaymentSummary({ simulation, insurance });
+    const firstInstallment = readFirstInstallment(numberFromInput(earlyRepayment.firstMonth), firstYear);
+    const simulation = hasErrors
+        ? null
+        : simulateEarlyRepayment({ principal, interestRate, totalMonths, insurance, installmentIncrease, oneOffPayments: inputs });
+    const result = simulation === null ? null : buildEarlyRepaymentSummary({ simulation, insurance, firstInstallment });
     const payments: ShownPayment[] = earlyRepayment.oneOffPayments.map((values, index) => ({
         values,
         input: inputs[index],
-        errors: errors[index],
+        errors: errors.oneOffPayments[index],
         outcome: simulation?.oneOffPayments[index],
     }));
 
@@ -81,14 +94,28 @@ export default function EarlyRepaymentScreen({ titleRef, earlyRepayment, loan, l
                     </Text>
                 </div>
                 <form className={formClasses.form} onSubmit={(event) => event.preventDefault()}>
-                    <Text size="sm" c="dimmed">
-                        Tous les champs sont facultatifs.
-                    </Text>
+                    <div className={classes.intro}>
+                        <Text size="sm" c="dimmed">
+                            Tous les champs sont facultatifs. Vous pouvez cumuler une hausse de mensualité et des versements.
+                        </Text>
+                        <FirstInstallmentFields state={earlyRepayment} yearError={errors.firstYear} />
+                    </div>
+                    <InstallmentIncreaseFields
+                        amount={earlyRepayment.increaseAmount}
+                        onAmountChange={earlyRepayment.setIncreaseAmount}
+                        start={increaseStart}
+                        onStartChange={earlyRepayment.setIncreaseStart}
+                        errors={errors.installmentIncrease}
+                        status={simulation?.installmentIncrease}
+                        totalMonths={totalMonths}
+                        firstInstallment={firstInstallment}
+                    />
                     <OneOffPayments
                         payments={payments}
                         state={earlyRepayment}
                         principal={principal}
                         totalMonths={totalMonths}
+                        firstInstallment={firstInstallment}
                         hasErrors={hasErrors}
                         onRevealNewField={revealWhileClosing}
                         onSectionTransitionEnd={handleSectionTransitionEnd}

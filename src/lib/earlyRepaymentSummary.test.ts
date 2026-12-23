@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import { simulateEarlyRepayment, type OneOffPaymentInput } from "./earlyRepayment";
+import { simulateEarlyRepayment, type InstallmentIncreaseInput, type OneOffPaymentInput } from "./earlyRepayment";
 import {
     buildEarlyRepaymentSummary,
     buildLoanReminder,
     describeEarlyRepaymentFee,
     describeEarlyRepaymentLoan,
+    describeIncreaseProblem,
+    describeIncreaseStart,
     describeInstallmentNumber,
     describeOneOffPayment,
     describeRefusableAmount,
 } from "./earlyRepaymentSummary";
+import type { FirstInstallment } from "./installmentDate";
 import type { Insurance } from "./loan";
 
 // The texts hold no-break spaces: the tests read them as normal spaces.
@@ -61,10 +64,25 @@ const shorten = (amount: number, installmentNumber: number): OneOffPaymentInput 
 const reduce = (amount: number, installmentNumber: number): OneOffPaymentInput => ({ ...shorten(amount, installmentNumber), effect: "reduceInstallment" });
 
 // The expected texts are those of the mockups and of the issue, with the loan of 176 064 €.
-const summarize = (oneOffPayments: OneOffPaymentInput[], insurance: Insurance = noInsurance) => {
-    const simulation = simulateEarlyRepayment({ principal: 176064, interestRate: 3.8, totalMonths: 300, insurance, oneOffPayments });
-    return buildEarlyRepaymentSummary({ simulation, insurance });
+const summarize = (
+    oneOffPayments: OneOffPaymentInput[],
+    insurance: Insurance = noInsurance,
+    { installmentIncrease, firstInstallment }: { installmentIncrease?: InstallmentIncreaseInput; firstInstallment?: FirstInstallment } = {}
+) => {
+    const simulation = simulateEarlyRepayment({
+        principal: 176064,
+        interestRate: 3.8,
+        totalMonths: 300,
+        insurance,
+        oneOffPayments,
+        installmentIncrease,
+    });
+    return buildEarlyRepaymentSummary({ simulation, insurance, firstInstallment });
 };
+
+// The first installment of the examples of the issue and of the mockups.
+const firstInstallment = { month: 2, year: 2027 };
+const increase = (amount: number, installmentNumber: number) => ({ amount, installmentNumber });
 
 const readCard = (summary: ReturnType<typeof summarize>) => {
     const card = summary?.card;
@@ -178,6 +196,107 @@ describe("buildEarlyRepaymentSummary", () => {
     });
 });
 
+describe("buildEarlyRepaymentSummary: the increase of the installment", () => {
+    it("shows an increase alone, without fees, with the installment at the end", () => {
+        const summary = summarize([], noInsurance, { installmentIncrease: increase(100, 13) });
+
+        expect(readCard(summary)).toEqual(["Votre prêt finit", "3 ans et 7 mois plus tôt", "après 21 ans et 5 mois au lieu de 25 ans"]);
+        expect(readSavings(summary)).toEqual([
+            ["Intérêts en moins", "15 040 €"],
+            ["Économie finale", "15 040 €"],
+        ]);
+        expect(readComparison(summary)).toEqual([
+            ["Durée", "25 ans", "21 ans et 5 mois"],
+            ["Mensualité de crédit, à la fin", "910,00 €", "1 010,00 €"],
+            ["Intérêts", "96 936 €", "81 895 €"],
+        ]);
+        expect(asRead(summary?.status ?? "")).toBe("Votre prêt finit 3 ans et 7 mois plus tôt, économie finale : 15 040 €.");
+    });
+
+    it("adds the increase to two payments with different choices, as in the mockup", () => {
+        const payments = [shorten(20000, 60), { ...reduce(15000, 120), earlyRepaymentFee: 0 }];
+        const summary = summarize(payments, initialRate, { installmentIncrease: increase(100, 13) });
+
+        expect(readCard(summary)).toEqual([
+            "Votre prêt finit",
+            "6 ans et 6 mois plus tôt",
+            "après 18 ans et 6 mois au lieu de 25 ans",
+            "Mensualité de crédit : 837,21 € à partir de la 121e",
+        ]);
+        expect(readSavings(summary)).toEqual([
+            ["Intérêts en moins", "32 882 €"],
+            ["Assurance en moins", "3 433 €", "le prêt finit plus tôt"],
+            ["Indemnités de remboursement anticipé", "− 380 €", "total de vos versements en une fois"],
+            ["Économie finale", "35 936 €"],
+        ]);
+        expect(readComparison(summary)).toEqual([
+            ["Durée", "25 ans", "18 ans et 6 mois"],
+            ["Mensualité de crédit, à la fin", "910,00 €", "837,21 €"],
+            ["Intérêts", "96 936 €", "64 053 €"],
+            ["Assurance", "13 205 €", "9 772 €"],
+        ]);
+    });
+
+    it("has nothing to show with an increase after the end of the loan only, nor with an empty one", () => {
+        expect(summarize([], noInsurance, { installmentIncrease: { amount: undefined, installmentNumber: 13 } })).toBeNull();
+    });
+
+    it("does not count an increase after the end of the loan: no new installment", () => {
+        const summary = summarize([shorten(60000, 60)], noInsurance, { installmentIncrease: increase(100, 250) });
+
+        expect(readComparison(summary)[1]).toEqual(["Mensualité de crédit", "910,00 €", "910,00 €"]);
+    });
+});
+
+describe("buildEarlyRepaymentSummary: the dates", () => {
+    it("says the dates of the end in the card and in the comparison", () => {
+        const summary = summarize([shorten(20000, 60)], noInsurance, { firstInstallment });
+
+        expect(readCard(summary)).toEqual(["Votre prêt finit", "3 ans et 7 mois plus tôt", "en juin 2048 au lieu de janvier 2052"]);
+        expect(readComparison(summary).slice(0, 2)).toEqual([
+            ["Durée", "25 ans", "21 ans et 5 mois"],
+            ["Fin du prêt", "janvier 2052", "juin 2048"],
+        ]);
+        expect(asRead(summary?.status ?? "")).toBe("Votre prêt finit 3 ans et 7 mois plus tôt, économie finale : 19 506 €.");
+    });
+
+    it("gives the same end date twice when it does not move", () => {
+        const summary = summarize([reduce(20000, 60)], noInsurance, { firstInstallment });
+
+        expect(readCard(summary)).toEqual(["Nouvelle mensualité de crédit", "790,90 €", "au lieu de 910,00 €, à partir de la 61e mensualité"]);
+        expect(readComparison(summary)[1]).toEqual(["Fin du prêt", "janvier 2052", "janvier 2052"]);
+    });
+});
+
+describe("describeIncreaseStart", () => {
+    const read = (installmentNumber: number | undefined, first?: FirstInstallment, totalMonths = 300) =>
+        asRead(describeIncreaseStart(installmentNumber, totalMonths, first));
+
+    it("says how long after the start of the loan the increase comes: the installments already paid", () => {
+        expect(read(13)).toBe("Après 1 an. Souvent possible après un ou deux ans.");
+        expect(read(13, firstInstallment)).toBe("Après 1 an, en février 2028. Souvent possible après un ou deux ans.");
+    });
+
+    it("has nothing before the first installment", () => {
+        expect(read(1)).toBe("Dès la première mensualité. Souvent possible après un ou deux ans.");
+        expect(read(1, firstInstallment)).toBe("Dès la première mensualité, en février 2027. Souvent possible après un ou deux ans.");
+    });
+
+    it.each([undefined, 0, 300, 13.5])("gives the range without a number of the loan: %s", (installmentNumber) => {
+        expect(read(installmentNumber, firstInstallment)).toBe("De 1 à 299. Souvent possible après un ou deux ans.");
+    });
+});
+
+describe("describeIncreaseProblem", () => {
+    it("says that an increase after the end of the loan does not count", () => {
+        expect(describeIncreaseProblem("afterEnd")).toBe("Le prêt est déjà remboursé : cette hausse ne compte pas");
+    });
+
+    it.each(["none", "counted", undefined] as const)("says nothing for %s", (status) => {
+        expect(describeIncreaseProblem(status)).toBeUndefined();
+    });
+});
+
 describe("describeOneOffPayment", () => {
     const describe_ = (input: OneOffPaymentInput, hasError = false) => {
         const simulation = simulateEarlyRepayment({ principal: 176064, interestRate: 3.8, totalMonths: 300, insurance: noInsurance, oneOffPayments: [input] });
@@ -231,7 +350,11 @@ describe("describeInstallmentNumber", () => {
     });
 
     it("gives the range without a number", () => {
-        expect(describeInstallmentNumber(undefined, 300)).toBe("De 1 à 299.");
+        expect(describeInstallmentNumber(undefined, 300, firstInstallment)).toBe("De 1 à 299.");
+    });
+
+    it("adds the month of the installment that the payment follows", () => {
+        expect(describeInstallmentNumber(60, 300, firstInstallment)).toBe("Après 5 ans, en janvier 2032.");
     });
 });
 

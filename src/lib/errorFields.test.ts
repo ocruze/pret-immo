@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { describePurchaseErrors, listErrorFields, listOneOffPaymentErrorFields } from "./errorFields";
+import { describePurchaseErrors, listErrorFields, listInstallmentIncreaseErrorFields, listOneOffPaymentErrorFields } from "./errorFields";
 
 describe("listErrorFields", () => {
     it("lists nothing without error", () => {
@@ -127,5 +127,18 @@ describe("listOneOffPaymentErrorFields", () => {
 
     it("lists nothing without error", () => {
         expect(listOneOffPaymentErrorFields([{ id: 1, errors: {} }])).toEqual([]);
+    });
+});
+
+describe("listInstallmentIncreaseErrorFields", () => {
+    it("names the fields of the increase, in the order of the screen", () => {
+        expect(listInstallmentIncreaseErrorFields({ installmentNumber: "b", amount: "a" })).toEqual([
+            { name: "installment-increase-amount", label: "Hausse de la mensualité : montant" },
+            { name: "installment-increase-installmentNumber", label: "Hausse de la mensualité : mensualité n°" },
+        ]);
+    });
+
+    it("lists nothing without error", () => {
+        expect(listInstallmentIncreaseErrorFields({})).toEqual([]);
     });
 });

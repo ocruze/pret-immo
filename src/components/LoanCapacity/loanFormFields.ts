@@ -54,7 +54,7 @@ export const FIELD_IDS = {
     otherRate: "other-rate",
 } as const;
 
-// A field that each one-off payment has is not in the list: its name is also its id.
+// The fields of the early repayment are not in the list: their name is also their id.
 const isScreenField = (name: ErrorFieldName): name is ScreenFieldName => name in FIELD_IDS;
 
 export const fieldId = (name: ErrorFieldName): string => (isScreenField(name) ? FIELD_IDS[name] : name);
@@ -70,8 +70,11 @@ const FIELD_SECTIONS: Partial<Record<ScreenFieldName, string>> = {
     applicationFee: FORM_SECTIONS.applicationFee,
 };
 
-// The fields of a one-off payment are in its section, whose name is theirs without its last part.
-export const fieldSection = (name: ErrorFieldName): string | undefined => (isScreenField(name) ? FIELD_SECTIONS[name] : name.slice(0, name.lastIndexOf("-")));
+// The fields of a one-off payment are in its section, whose name is theirs without its last part. The increase is always visible.
+export const fieldSection = (name: ErrorFieldName): string | undefined => {
+    if (isScreenField(name)) return FIELD_SECTIONS[name];
+    return name.startsWith("one-off-payment-") ? name.slice(0, name.lastIndexOf("-")) : undefined;
+};
 
 export const MIN_LOAN_DURATION_YEARS = 1;
 export const MAX_LOAN_DURATION_YEARS = 25;

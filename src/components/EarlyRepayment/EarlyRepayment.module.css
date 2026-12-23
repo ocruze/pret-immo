@@ -37,6 +37,47 @@
     min-height: 44px;
 }
 
+.intro {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mantine-spacing-md);
+}
+
+.increase > h2 {
+    margin-bottom: var(--mantine-spacing-md);
+}
+
+.increaseAmount {
+    container-type: inline-size;
+
+    /* At a large text size on a narrow screen, “€ par mois” on one line leaves no room for the amount. The width is in em. */
+    @container (max-width: 12em) {
+        input {
+            padding-inline-end: 4rem;
+        }
+
+        [data-position="right"] {
+            width: 4rem;
+            line-height: 1.2;
+            text-align: end;
+            white-space: normal;
+        }
+    }
+}
+
+/* The month and the year stay side by side on a phone. The width is in rem: a larger text gives one column. */
+.dateFields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    align-items: start;
+    gap: var(--mantine-spacing-lg);
+
+    /* The legend names the group: the two labels are lighter. */
+    label {
+        font-weight: 400;
+    }
+}
+
 .payments {
     display: flex;
     flex-direction: column;
@@ -72,7 +113,8 @@
 
 .paymentName,
 .paymentSummary,
-.paymentProblem {
+.paymentProblem,
+.increaseProblem {
     display: block;
     overflow-wrap: anywhere;
 }
@@ -89,7 +131,8 @@
     }
 }
 
-.paymentProblem {
+.paymentProblem,
+.increaseProblem {
     color: var(--mantine-color-attention-6);
     font-size: var(--mantine-font-size-sm);
     font-weight: 600;
@@ -116,7 +159,8 @@
     padding-block: var(--mantine-spacing-sm);
 }
 
-.effects {
+.effects,
+.firstInstallment {
     min-width: 0;
     margin: 0;
     padding: 0;
