@@ -188,7 +188,7 @@ test.describe("keyboard", () => {
 
         await expect(scroller(page)).toBeFocused();
         await page.keyboard.press("ArrowRight");
-        expect(await scroller(page).evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+        await expect.poll(() => scroller(page).evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
     });
 });
 
