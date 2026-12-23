@@ -5,7 +5,7 @@ import "../../styles.css";
 import { Box, Flex, MantineProvider } from "@mantine/core";
 import type { ReactNode } from "react";
 
-import type { Objective } from "../../lib/objective";
+import type { Objective, Screen } from "../../lib/objective";
 import { cssVariablesResolver, theme } from "../../theme";
 import { Footer } from "../Footer/Footer";
 import { Header } from "../Header/Header";
@@ -17,13 +17,15 @@ type ShellProps = {
     simulatorUrl?: string;
     /** The objective of the simulator. Without it, no objective of the header is the current page. */
     objective?: Objective;
+    /** The screen of the objective. */
+    screen?: Screen;
     /** Without it, the objectives of the header are links to the simulator. */
     onObjectiveSelect?: (objective: Objective) => void;
     children: ReactNode;
 };
 
 // What every page of the site shares: the theme, the skip link, the header and the footer.
-export function Shell({ simulatorUrl, objective, onObjectiveSelect, children }: ShellProps) {
+export function Shell({ simulatorUrl, objective, screen, onObjectiveSelect, children }: ShellProps) {
     const homeHref = simulatorUrl ?? "#top";
     const assumptionsHref = `${simulatorUrl ?? ""}#hypotheses`;
 
@@ -38,6 +40,7 @@ export function Shell({ simulatorUrl, objective, onObjectiveSelect, children }: 
                     assumptionsHref={assumptionsHref}
                     simulatorHref={simulatorUrl ?? import.meta.env.BASE_URL}
                     objective={objective}
+                    screen={screen}
                     onObjectiveSelect={onObjectiveSelect}
                 />
                 <Box component="main" id="content" tabIndex={-1} flex={1} className={classes.main}>

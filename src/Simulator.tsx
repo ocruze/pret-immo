@@ -14,18 +14,19 @@ const TAB_TITLES: Record<Objective, string> = {
     amount: "Pouvez-vous emprunter ce montant\u00A0? – Prêt immo",
     purchase: "Comment financer votre achat\u00A0? – Prêt immo",
 };
+const EARLY_REPAYMENT_TAB_TITLE = "Simuler des remboursements anticipés – Prêt immo";
 
-// The objective is here, above the shell: the header shows it and the simulator follows it.
+// The objective and its screen are here, above the shell: the header shows the objective and the simulator follows both.
 export default function Simulator() {
-    const [objective, selectObjective] = useObjective();
+    const { objective, screen, select, leaveScreen } = useObjective();
 
     useEffect(() => {
-        document.title = TAB_TITLES[objective];
-    }, [objective]);
+        document.title = screen === "earlyRepayment" ? EARLY_REPAYMENT_TAB_TITLE : TAB_TITLES[objective];
+    }, [objective, screen]);
 
     return (
-        <Shell objective={objective} onObjectiveSelect={selectObjective}>
-            <LoanCapacity objective={objective} onObjectiveSelect={selectObjective} />
+        <Shell objective={objective} screen={screen} onObjectiveSelect={select}>
+            <LoanCapacity objective={objective} screen={screen} onObjectiveSelect={select} onScreenUnavailable={leaveScreen} />
         </Shell>
     );
 }

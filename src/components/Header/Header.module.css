@@ -79,7 +79,7 @@
     font-weight: 600;
     text-decoration: none;
 
-    &[aria-current="page"] {
+    &[aria-current] {
         border-bottom-color: var(--mantine-primary-color-filled);
         color: var(--mantine-primary-color-filled);
         font-weight: 700;

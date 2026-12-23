@@ -1,7 +1,8 @@
 import { Anchor, Box } from "@mantine/core";
 import type { MouseEvent } from "react";
 
-import { objectiveSearch, type Objective } from "../../lib/objective";
+import { objectiveSearch, type Objective, type Screen } from "../../lib/objective";
+import { isPlainClick } from "../isPlainClick";
 import { Logo } from "../Logo/Logo";
 
 import classes from "./Header.module.css";
@@ -20,15 +21,15 @@ type HeaderProps = {
     simulatorHref: string;
     // The objective of the page. Without it (legal notice), no link is the current page.
     objective?: Objective;
+    // Beyond the screen of its loan, the objective stays marked, but its link is not the current page: it leads back to the loan.
+    screen?: Screen;
     // Called by a click on an objective. Without it, the links open the simulator.
     onObjectiveSelect?: (objective: Objective) => void;
 };
 
-export function Header({ homeHref, assumptionsHref, simulatorHref, objective, onObjectiveSelect }: HeaderProps) {
-    // A click with a modifier key keeps its usual meaning, like a new tab.
+export function Header({ homeHref, assumptionsHref, simulatorHref, objective, screen = "loan", onObjectiveSelect }: HeaderProps) {
     const handleClick = (event: MouseEvent<HTMLAnchorElement>, value: Objective) => {
-        if (onObjectiveSelect === undefined) return;
-        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (onObjectiveSelect === undefined || !isPlainClick(event)) return;
         event.preventDefault();
         onObjectiveSelect(value);
     };
@@ -47,7 +48,7 @@ export function Header({ homeHref, assumptionsHref, simulatorHref, objective, on
                             key={value}
                             href={`${simulatorHref}${objectiveSearch(value)}`}
                             className={classes.objective}
-                            aria-current={value === objective ? "page" : undefined}
+                            aria-current={value === objective ? (screen === "loan" ? "page" : "true") : undefined}
                             onClick={(event) => handleClick(event, value)}
                         >
                             <Box component="span" visibleFrom="sm">

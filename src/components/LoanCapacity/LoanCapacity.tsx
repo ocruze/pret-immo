@@ -1,9 +1,10 @@
 import { Title } from "@mantine/core";
 import { useForm } from "@mantine/form";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { buildDebtSummary, debtRatioErrorIntro } from "../../lib/debtSummary";
+import { describeEarlyRepaymentLoan } from "../../lib/earlyRepaymentSummary";
 import { listErrorFields, type FieldErrors } from "../../lib/errorFields";
 import { summarizeGuarantee, summarizeInsurance } from "../../lib/formSummary";
 import {
@@ -26,7 +27,7 @@ import {
     type Insurance,
 } from "../../lib/loan";
 import { formatCurrency, formatExactCurrency } from "../../lib/number";
-import type { Objective } from "../../lib/objective";
+import { objectiveSearch, type Objective, type Screen } from "../../lib/objective";
 import { validatePurchaseInputs, type PurchaseInputs } from "../../lib/purchase";
 import { buildPurchaseCard, INITIAL_PURCHASE_SELECTION, keepSelection } from "../../lib/purchaseCard";
 import { PURCHASE_RATES } from "../../lib/purchaseRates";
@@ -34,6 +35,8 @@ import { buildPurchaseSummary, type SettingLoan } from "../../lib/purchaseSummar
 import { buildResultSummary } from "../../lib/resultSummary";
 import { buildYearlyChart } from "../../lib/yearlyChart";
 import { Assumptions } from "../Assumptions/Assumptions";
+import EarlyRepaymentButton from "../EarlyRepayment/EarlyRepaymentButton";
+import EarlyRepaymentScreen from "../EarlyRepayment/EarlyRepaymentScreen";
 import AmortizationTable, { type TableView } from "./AmortizationTable";
 import CapacityCard from "./CapacityCard";
 import CapacityResult from "./CapacityResult";
@@ -69,11 +72,14 @@ const numberFromInput = (value: unknown): number | undefined => {
 
 type LoanCapacityProps = {
     objective: Objective;
-    onObjectiveSelect: (objective: Objective) => void;
+    screen: Screen;
+    onObjectiveSelect: (objective: Objective, screen?: Screen) => void;
+    // The address asks for a screen that the inputs cannot show.
+    onScreenUnavailable: () => void;
 };
 
 // The form and the result. The objective changes what the form asks and what the panel shows: the inputs are the same for all of them.
-export default function LoanCapacity({ objective, onObjectiveSelect }: LoanCapacityProps) {
+export default function LoanCapacity({ objective, screen, onObjectiveSelect, onScreenUnavailable }: LoanCapacityProps) {
     const isAmount = objective === "amount";
     const isPurchase = objective === "purchase";
     // The selected cell and the shown value are kept here, with the form: the Back button finds them again.
@@ -195,16 +201,20 @@ export default function LoanCapacity({ objective, onObjectiveSelect }: LoanCapac
         setFieldValue("inputMode", value);
     };
 
-    // The setting of a purchase goes to “Un montant précis”. Its page starts at the top, with the focus on its title.
-    const openInAmount = (loan: SettingLoan) => {
-        // The title of the amount is in the page before it takes the focus.
-        flushSync(() => {
-            form.setValues(loan);
-            onObjectiveSelect("amount");
-        });
+    // A new screen starts at the top of the page, with the focus on its title.
+    const openScreen = (change: () => void) => {
+        // The title of the new screen is in the page before it takes the focus.
+        flushSync(change);
         window.scrollTo(0, 0);
         pageTitle.current?.focus({ preventScroll: true });
     };
+
+    // The setting of a purchase goes to “Un montant précis”.
+    const openInAmount = (loan: SettingLoan) =>
+        openScreen(() => {
+            form.setValues(loan);
+            onObjectiveSelect("amount");
+        });
 
     // Derived state
     const totalMonths = durationYears * 12;
@@ -233,6 +243,12 @@ export default function LoanCapacity({ objective, onObjectiveSelect }: LoanCapac
 
     // The purchase has its own panel, without the chart and the table of one loan.
     const hasResult = !isPurchase && !hasInputErrors && budgetBlocker === null && (isAmount || maxLoanPrincipal > 0);
+    // The early repayment needs a loan: without a result, the screen of the loan shows.
+    const isEarlyRepayment = screen === "earlyRepayment" && hasResult;
+    const isScreenUnavailable = screen === "earlyRepayment" && !hasResult;
+    useEffect(() => {
+        if (isScreenUnavailable) onScreenUnavailable();
+    }, [isScreenUnavailable, onScreenUnavailable]);
 
     const purchaseCardParams = {
         inputs: purchaseInputs,
@@ -331,58 +347,80 @@ export default function LoanCapacity({ objective, onObjectiveSelect }: LoanCapac
     return (
         <div id="loan-capacity">
             <div className={classes.zones}>
-                <div className={classes.formZone}>
-                    <Title order={1} className={classes.pageTitle} ref={pageTitle} tabIndex={-1}>
-                        {PAGE_TITLES[objective]}
-                    </Title>
-                    <LoanForm
-                        objective={objective}
-                        form={form}
-                        errors={fieldErrors}
-                        interestRateWarning={interestRateWarning}
-                        summaries={summaries}
-                        openSections={openFormSections}
-                        onOpenSectionsChange={setOpenFormSections}
-                        onInputModeChange={handleInputModeChange}
-                        onSectionOpened={handleSectionOpened}
-                    />
-                </div>
-
-                {isPurchase ? (
-                    <PurchasePanel
-                        card={purchaseCard}
-                        summary={purchaseSummary}
-                        errors={purchaseErrors}
-                        errorFields={purchaseErrorFields}
-                        rateWarning={purchaseRateWarning}
-                        form={form}
-                        selection={keptSelection}
-                        onSelectionChange={setPurchaseSelection}
-                        view={purchaseView}
-                        onViewChange={setPurchaseView}
-                        onFocusField={focusField}
-                        onOpenInAmount={openInAmount}
+                {isEarlyRepayment ? (
+                    <EarlyRepaymentScreen
+                        titleRef={pageTitle}
+                        loan={{
+                            principal: loanPrincipal,
+                            interestRate,
+                            durationYears,
+                            installment: simulation.installment,
+                            firstPremium: simulation.insurancePerMonth[0] ?? 0,
+                            insurance,
+                        }}
+                        loanHref={`${import.meta.env.BASE_URL}${objectiveSearch(objective)}`}
+                        onBackToLoan={() => openScreen(() => onObjectiveSelect(objective))}
                     />
                 ) : (
-                    <ResultPanel
-                        title={isAmount ? "Votre taux d’endettement" : "Votre capacité d’emprunt"}
-                        status={resultStatus}
-                        errorFields={errorFields}
-                        errorIntro={isAmount ? debtRatioErrorIntro(errorFields.length) : "Corrigez ces champs pour voir votre capacité d’emprunt :"}
-                        blockerMessage={blockerMessage}
-                        card={resultCard}
-                        onFocusField={focusField}
-                    >
-                        {summary !== null && <CapacityResult result={summary} costsOpened={costsOpened} onCostsOpenedChange={setCostsOpened} />}
-                        {debtSummary !== null && <DebtResult result={debtSummary} costsOpened={costsOpened} onCostsOpenedChange={setCostsOpened} />}
-                    </ResultPanel>
+                    <>
+                        <div className={classes.formZone}>
+                            <Title order={1} className={classes.pageTitle} ref={pageTitle} tabIndex={-1}>
+                                {PAGE_TITLES[objective]}
+                            </Title>
+                            <LoanForm
+                                objective={objective}
+                                form={form}
+                                errors={fieldErrors}
+                                interestRateWarning={interestRateWarning}
+                                summaries={summaries}
+                                openSections={openFormSections}
+                                onOpenSectionsChange={setOpenFormSections}
+                                onInputModeChange={handleInputModeChange}
+                                onSectionOpened={handleSectionOpened}
+                            />
+                        </div>
+
+                        {isPurchase ? (
+                            <PurchasePanel
+                                card={purchaseCard}
+                                summary={purchaseSummary}
+                                errors={purchaseErrors}
+                                errorFields={purchaseErrorFields}
+                                rateWarning={purchaseRateWarning}
+                                form={form}
+                                selection={keptSelection}
+                                onSelectionChange={setPurchaseSelection}
+                                view={purchaseView}
+                                onViewChange={setPurchaseView}
+                                onFocusField={focusField}
+                                onOpenInAmount={openInAmount}
+                            />
+                        ) : (
+                            <ResultPanel
+                                title={isAmount ? "Votre taux d’endettement" : "Votre capacité d’emprunt"}
+                                status={resultStatus}
+                                errorFields={errorFields}
+                                errorIntro={isAmount ? debtRatioErrorIntro(errorFields.length) : "Corrigez ces champs pour voir votre capacité d’emprunt :"}
+                                blockerMessage={blockerMessage}
+                                card={resultCard}
+                                onFocusField={focusField}
+                            >
+                                <EarlyRepaymentButton
+                                    help={describeEarlyRepaymentLoan({ principal: loanPrincipal, interestRate, durationYears })}
+                                    onOpen={() => openScreen(() => onObjectiveSelect(objective, "earlyRepayment"))}
+                                />
+                                {summary !== null && <CapacityResult result={summary} costsOpened={costsOpened} onCostsOpenedChange={setCostsOpened} />}
+                                {debtSummary !== null && <DebtResult result={debtSummary} costsOpened={costsOpened} onCostsOpenedChange={setCostsOpened} />}
+                            </ResultPanel>
+                        )}
+                    </>
                 )}
             </div>
 
             <div className={classes.bottomZone}>
                 {hasResult && (
                     <>
-                        <YearlyChart chart={buildYearlyChart(years, withInsurance)} />
+                        <YearlyChart chart={buildYearlyChart(years, withInsurance, { isEarlyRepayment })} />
                         <AmortizationTable
                             years={years}
                             months={listMonths(simulation.amortizationTable, simulation.insurancePerMonth)}

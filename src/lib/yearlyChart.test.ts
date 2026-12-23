@@ -52,6 +52,35 @@ describe("sentence", () => {
     });
 });
 
+describe("on the screen of the early repayment", () => {
+    const earlyRepaymentChart = (years: number, interestRate = 3.8) => {
+        const totalMonths = years * 12;
+        const principal = calculateMaxLoanPrincipal({ monthlyBudget: 910, interestRate, totalMonths, insurance: noInsurance });
+        const { amortizationTable, insurancePerMonth } = simulateLoan({
+            principal,
+            interestRate,
+            totalMonths,
+            insurance: noInsurance,
+            applicationFee: 0,
+            guaranteeFee: 0,
+            isGuaranteeFinanced: false,
+        });
+        return buildYearlyChart(groupByYear(amortizationTable, insurancePerMonth), false, { isEarlyRepayment: true });
+    };
+
+    it("names the capital repaid by the installments, in the legend and in the sentence", () => {
+        const { sentence, legend } = earlyRepaymentChart(25);
+
+        expect(sentence).toBe("À partir de la 8e année, vos mensualités remboursent plus de capital que d’intérêts.");
+        expect(legend.map((row) => row.label)).toEqual(["Capital remboursé par les mensualités", "Intérêts"]);
+    });
+
+    it("says it from the first year over 15 years, and keeps the sentence of a rate of 0 %", () => {
+        expect(earlyRepaymentChart(15).sentence).toBe("Dès la première année, vos mensualités remboursent plus de capital que d’intérêts.");
+        expect(earlyRepaymentChart(25, 0).sentence).toBe(nbsp("Au taux de 0 %, vous ne payez pas d’intérêts."));
+    });
+});
+
 describe("legend", () => {
     it("writes the first and the last year of each part, without cents: 0,30 % of the initial capital", () => {
         const { legend } = chartFor(initialRate);

@@ -18,15 +18,18 @@ export type YearlyChart = { sentence: string; legend: YearlyLegendRow[]; columns
 
 const LABELS: Record<YearlyChartKey, string> = { capital: "Capital remboursé", interest: "Intérêts", insurance: "Assurance" };
 const AXIS_STEP = 5;
+// The early repayment tells the installments from the payments made in one go.
+const INSTALLMENT_CAPITAL_LABEL = "Capital remboursé par les mensualités";
 
-const describeCrossing = (years: PeriodRow[]): string => {
+const describeCrossing = (years: PeriodRow[], isEarlyRepayment: boolean): string => {
     // At a rate of 0 %, every interest is exactly 0.
     if (years.every((year) => year.interest === 0)) return `Au taux de ${formatRate(0)}, vous ne payez pas d’intérêts.`;
 
     // Up to the highest rate the form accepts (100 %), the capital always passes the interest before the end of the loan.
     const crossing = years.findIndex((year) => year.capital > year.interest) + 1;
-    if (crossing === 1) return "Dès la première année, vous remboursez plus de capital que d’intérêts.";
-    return `À partir de la ${crossing}e année, vous remboursez plus de capital que d’intérêts.`;
+    const subject = isEarlyRepayment ? "vos mensualités remboursent" : "vous remboursez";
+    if (crossing === 1) return `Dès la première année, ${subject} plus de capital que d’intérêts.`;
+    return `À partir de la ${crossing}e année, ${subject} plus de capital que d’intérêts.`;
 };
 
 // The capital of a loan of 1 year is the capital of the loan: it is floored like the capacity of the card.
@@ -41,13 +44,14 @@ const describeAmounts = (years: PeriodRow[], key: YearlyChartKey): string[] => {
     return [first === formatWholeCurrency(0) ? first : `${first} par an`];
 };
 
-export const buildYearlyChart = (years: PeriodRow[], hasInsurance: boolean): YearlyChart => {
+export const buildYearlyChart = (years: PeriodRow[], hasInsurance: boolean, { isEarlyRepayment = false } = {}): YearlyChart => {
     const keys: YearlyChartKey[] = hasInsurance ? ["capital", "interest", "insurance"] : ["capital", "interest"];
+    const labels = isEarlyRepayment ? { ...LABELS, capital: INSTALLMENT_CAPITAL_LABEL } : LABELS;
     const highestTotal = Math.max(...years.map((year) => year.totalRepaid));
 
     return {
-        sentence: describeCrossing(years),
-        legend: keys.map((key) => ({ key, label: LABELS[key], values: describeAmounts(years, key) })),
+        sentence: describeCrossing(years, isEarlyRepayment),
+        legend: keys.map((key) => ({ key, label: labels[key], values: describeAmounts(years, key) })),
         columns: years.map((year) => ({
             year: year.period,
             axisLabel: year.period === 1 || year.period % AXIS_STEP === 0 ? String(year.period) : null,
