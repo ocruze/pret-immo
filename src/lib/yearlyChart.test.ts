@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { simulateEarlyRepayment, type OneOffPaymentInput } from "./earlyRepayment";
-import { calculateMaxLoanPrincipal, groupByYear, hasInsurance, simulateLoan, type Insurance } from "./loan";
-import { buildYearlyChart } from "./yearlyChart";
+import { calculateMaxLoanPrincipal, calculateMonthlyBudget, groupByYear, hasInsurance, simulateLoan, type Insurance } from "./loan";
+import { axisLabelFor, buildYearlyChart } from "./yearlyChart";
 
 const noInsurance: Insurance = { mode: "flat", monthlyPremium: 0 };
 const initialRate: Insurance = { mode: "rate", annualRate: 0.3, basis: "initial" };
@@ -389,5 +389,145 @@ describe("columns", () => {
         const [first] = chartFor(initialRate, { interestRate: 0 }).columns;
 
         expect(first.parts.map(({ key }) => key)).toEqual(["capital", "insurance"]);
+    });
+});
+
+// The example of the issue: an income of 4 200 € and current loans of 250 € give a capacity of 225 151,84 €,
+// over 25 years at 3.8 %, with an insurance of 0.30 % of the remaining capital.
+const exampleLoan = {
+    principal: calculateMaxLoanPrincipal({
+        monthlyBudget: calculateMonthlyBudget(4200, 250),
+        interestRate: 3.8,
+        totalMonths: 300,
+        insurance: remainingRate,
+    }),
+    interestRate: 3.8,
+    totalMonths: 300,
+    insurance: remainingRate,
+};
+const exampleChart = () => {
+    const simulation = simulateLoan({ ...exampleLoan, applicationFee: 0, guaranteeFee: 0, isGuaranteeFinanced: false });
+    return buildYearlyChart(groupByYear(simulation.amortizationTable, simulation.insurancePerMonth), true);
+};
+
+const exampleChartWithPayments = (oneOffPayments: OneOffPaymentInput[]) => {
+    const simulation = simulateEarlyRepayment({ ...exampleLoan, oneOffPayments });
+    return buildYearlyChart(groupByYear(simulation.amortizationTable, simulation.insurancePerMonth), true, { earlyRepayment: simulation });
+};
+
+const detailOf = (columns: ReturnType<typeof buildYearlyChart>["columns"], year: number) => {
+    const { sentence, legend } = columns[year - 1].detail;
+    return { sentence, legend: legend.map(({ key, label, values }) => [key, label, ...values]) };
+};
+
+describe("the detail of a year", () => {
+    it("says what the year repays, then each amount and the capital left: the 8th year of the example", () => {
+        expect(exampleLoan.principal).toBeCloseTo(225151.84, 2);
+        expect(detailOf(exampleChart().columns, 8)).toEqual({
+            sentence: nbsp("8e année : vous remboursez 14 500 €."),
+            legend: [
+                ["capital", "Capital remboursé", nbsp("7 178 €")],
+                ["interest", "Intérêts", nbsp("6 786 €")],
+                ["insurance", "Assurance", nbsp("536 €")],
+                ["capitalAfter", "Capital restant dû", nbsp("174 677 €")],
+            ],
+        });
+    });
+
+    // 20 000 € paid with the installment n° 60, to finish earlier.
+    const withPayment = () => exampleChartWithPayments([payment(20000, 60)]).columns;
+
+    it("adds the payment to the year that makes it: the 5th year", () => {
+        expect(detailOf(withPayment(), 5)).toEqual({
+            sentence: nbsp("5e année : vous remboursez 34 561 €."),
+            legend: [
+                ["capital", "Capital remboursé par les mensualités", nbsp("6 406 €")],
+                ["oneOffPayment", "Versements en une fois", nbsp("20 000 €")],
+                ["interest", "Intérêts", nbsp("7 559 €")],
+                ["insurance", "Assurance", nbsp("597 €")],
+                ["capitalAfter", "Capital restant dû", nbsp("175 420 €")],
+            ],
+        });
+    });
+
+    it("keeps the line of the payments at 0 € for a year without payment: the 8th year", () => {
+        expect(detailOf(withPayment(), 8)).toEqual({
+            sentence: nbsp("8e année : vous remboursez 14 434 €."),
+            legend: [
+                ["capital", "Capital remboursé par les mensualités", nbsp("8 013 €")],
+                ["oneOffPayment", "Versements en une fois", nbsp("0 €")],
+                ["interest", "Intérêts", nbsp("5 952 €")],
+                ["insurance", "Assurance", nbsp("470 €")],
+                ["capitalAfter", "Capital restant dû", nbsp("152 266 €")],
+            ],
+        });
+    });
+
+    it("says only that nothing is paid in a year gained by the early repayment: the 24th year", () => {
+        expect(detailOf(withPayment(), 24)).toEqual({ sentence: "24e année : vous ne payez plus rien.", legend: [] });
+    });
+
+    it("has no line for the insurance when there is none: the 8th year of the loan of the mockup", () => {
+        expect(detailOf(chartFor(noInsurance).columns, 8)).toEqual({
+            sentence: nbsp("8e année : vous remboursez 10 920 €."),
+            legend: [
+                ["capital", "Capital remboursé", nbsp("5 613 €")],
+                ["interest", "Intérêts", nbsp("5 307 €")],
+                ["capitalAfter", "Capital restant dû", nbsp("136 594 €")],
+            ],
+        });
+    });
+
+    it("writes “1re” for the first year", () => {
+        expect(detailOf(chartFor(noInsurance).columns, 1).sentence).toBe(nbsp("1re année : vous remboursez 10 920 €."));
+    });
+
+    it("floors the capital of a loan of 1 year, like the legend of the loan: 10 698,51 €", () => {
+        expect(detailOf(chartFor(noInsurance, { years: 1 }).columns, 1)).toEqual({
+            sentence: nbsp("1re année : vous remboursez 10 920 €."),
+            legend: [
+                ["capital", "Capital remboursé", nbsp("10 698 €")],
+                ["interest", "Intérêts", nbsp("221 €")],
+                ["capitalAfter", "Capital restant dû", nbsp("0 €")],
+            ],
+        });
+    });
+
+    it("leaves “0 €” after the last year, never “-0 €”, whatever the rate, the duration and the early repayments", () => {
+        const charts = [0, 1.2, 3.8, 10, 100].flatMap((interestRate) =>
+            [1, 7, 15, 22, 25, 30].map((years) => chartFor(remainingRate, { years, interestRate }))
+        );
+
+        for (const { columns } of [...charts, exampleChart(), exampleChartWithPayments([payment(20000, 60)]), board()]) {
+            const lastPaid = [...columns].reverse().find((column) => !column.isGained);
+
+            expect(lastPaid?.detail.legend.at(-1)?.values).toEqual([nbsp("0 €")]);
+        }
+    });
+});
+
+describe("the labels of the axis", () => {
+    const columns = chartFor(noInsurance).columns;
+    // The position of a label is its year: a shown label says the number of its column.
+    const shownWith = (selectedYear: number | null) => {
+        return columns.flatMap((column) => {
+            const label = axisLabelFor(column, selectedYear);
+            if (label === null) return [];
+            expect(label).toBe(String(column.year));
+            return [column.year];
+        });
+    };
+
+    it("are the usual ones without a chosen year", () => {
+        expect(shownWith(null)).toEqual([1, 5, 10, 15, 20, 25]);
+    });
+
+    it.each([
+        { selected: 8, shown: [1, 5, 8, 15, 20, 25] },
+        { selected: 24, shown: [1, 5, 10, 15, 20, 24] },
+        { selected: 5, shown: [1, 5, 10, 15, 20, 25] },
+        { selected: 3, shown: [3, 10, 15, 20, 25] },
+    ])("always name the chosen year $selected, and drop the labels closer than 3 columns", ({ selected, shown }) => {
+        expect(shownWith(selected)).toEqual(shown);
     });
 });
