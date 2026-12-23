@@ -51,7 +51,6 @@ const summarize = (scenario: Scenario = {}) => {
         applicationFee,
         guaranteeType,
         guaranteeFee,
-        isGuaranteeFinanced,
         principal,
         simulation,
     });
@@ -104,20 +103,6 @@ describe("200 000 €, over the limit (board “dessus”)", () => {
     it("marks the total line, and gives a swatch to the parts of the gauge only", () => {
         expect(summary.originRows.map((row) => row.swatch)).toEqual(["installment", undefined, undefined, undefined, undefined]);
         expect(summary.originRows.map((row) => row.emphasized === true)).toEqual([false, false, true, false, false]);
-    });
-
-    it("keeps the repayment chart and the title of the amounts", () => {
-        expect(plain(summary.repayment.title)).toBe("Vous rembourserez 310 114 €");
-        expect(summary.repayment.parts.map((part) => [part.label, plain(part.value)])).toEqual([
-            ["Capital", "200 000 €"],
-            ["Intérêts", "110 114 €"],
-        ]);
-        expect(plain(summary.costSummary)).toBe("coût total : 110 114 €");
-    });
-
-    it("puts the TAEG in the costs, before the rate without insurance", () => {
-        expect(summary.costRows.map((row) => row.label)).toEqual(["Total remboursé", "Coût total", "TAEG partiel", "Taux effectif hors assurance"]);
-        expect(summary.costRows[2].note).toBe("assurance et frais de dossier et de courtage non saisis");
     });
 
     it("reads the result for screen readers", () => {
@@ -177,12 +162,6 @@ describe("200 000 €, insurance of 0,30 %, current loans of 200 € (board “c
 
     it("shows the way back with the amounts of the issue", () => {
         expect(summary.remedy?.rows.map((row) => plain(row.value))).toEqual(["131 030 €", "3 668 €"]);
-    });
-
-    it("shows the TAEG in the costs with its partial label", () => {
-        const taeg = summary.costRows.find((row) => row.label.startsWith("TAEG"));
-        expect([taeg?.label, plain(taeg?.value), taeg?.note]).toEqual(["TAEG partiel", "4,34 %", "frais de dossier et de courtage non saisis"]);
-        expect(plain(summary.costSummary)).toBe("coût total : 125 114 €");
     });
 });
 
@@ -249,23 +228,6 @@ describe("the limit", () => {
     });
 });
 
-describe("a financed guarantee", () => {
-    it("names the capital to borrow, not the capacity, when the fees reach the capital", () => {
-        const summary = summarize({ principal: 3000, guaranteeFee: 3000, isGuaranteeFinanced: true });
-
-        expect(summary.feeNote).toBe(
-            "Les frais atteignent ou dépassent le capital à emprunter : le TAEG et le taux effectif hors assurance ne sont pas calculables."
-        );
-    });
-
-    it("shows the net available amount in the costs", () => {
-        const summary = summarize({ guaranteeFee: 2000, isGuaranteeFinanced: true });
-
-        const net = summary.costRows.find((row) => row.label === "Montant net disponible");
-        expect(plain(net?.value)).toBe("198 000 €");
-    });
-});
-
 describe("debtRatioErrorIntro", () => {
     it("says “ce champ” for one field and “ces champs” for several", () => {
         expect(debtRatioErrorIntro(1)).toBe("Corrigez ce champ pour voir votre taux d’endettement :");
@@ -279,9 +241,29 @@ describe("the TAEG label and the guarantee type (amount objective)", () => {
         { guaranteeType: "none", label: "TAEG estimé" },
         { guaranteeType: "caution", label: "TAEG partiel", note: "frais de garantie non saisis" },
     ])("says “$label” for the guarantee “$guaranteeType” without guarantee fees", ({ guaranteeType, label, note }) => {
-        const { costRows } = summarize({ guaranteeType, insurance: { mode: "flat", monthlyPremium: 30 }, applicationFee: 1000 });
+        const { loanCost } = summarize({ guaranteeType, insurance: { mode: "flat", monthlyPremium: 30 }, applicationFee: 1000 });
 
-        const rateRow = costRows.find((row) => row.label.startsWith("TAEG"));
+        const rateRow = loanCost.rows.find((row) => row.label.startsWith("TAEG"));
         expect([rateRow?.label, rateRow?.note]).toEqual([label, note]);
+    });
+});
+
+describe("what this loan costs, for a given capital", () => {
+    it("gives the same two lines as the capacity: 200 000 € of the board “dessus”", () => {
+        const { loanCost } = summarize();
+
+        expect(loanCost.rows.map((row) => [row.label, plain(row.value), row.note])).toEqual([
+            ["Coût total", "110 114 €", "intérêts et assurance"],
+            ["TAEG partiel", "3,87 %", "assurance et frais de dossier et de courtage non saisis"],
+        ]);
+        expect(loanCost.warning).toBeNull();
+    });
+
+    it("names the capital to borrow when the fees reach it: 1 000 € with 1 000 € of application fee", () => {
+        const { loanCost } = summarize({ principal: 1000, applicationFee: 1000 });
+
+        expect(loanCost.warning).toBe(
+            "Les frais atteignent ou dépassent le capital à emprunter : le TAEG et le taux effectif hors assurance ne sont pas calculables."
+        );
     });
 });

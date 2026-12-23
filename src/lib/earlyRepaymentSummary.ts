@@ -27,10 +27,6 @@ export type ReminderPart = { text: string; isStrong?: boolean };
 // The loan whose early repayment the screen simulates.
 type Loan = { principal: number; interestRate: number; durationYears: number };
 
-// Under the button that opens the screen.
-export const describeEarlyRepaymentLoan = ({ principal, interestRate, durationYears }: Loan): string =>
-    `Avec votre prêt de ${formatFlooredCurrency(principal)} sur ${formatYears(durationYears)} à ${formatRate(interestRate)}.`;
-
 // The loan in one sentence, at the top of the screen. The capital is floored like the capacity.
 // The premium is the one of the first month: an insurance on the remaining capital falls afterwards.
 export const buildLoanReminder = (params: Loan & { installment: number; firstPremium: number; insurance: Insurance }): ReminderPart[] => {
@@ -136,6 +132,12 @@ const buildComparisonRows = (
         row("Intérêts", formatWholeCurrency, "interest"),
         ...(hasInsurance(insurance) ? [row("Assurance", formatWholeCurrency, "insurance")] : []),
     ];
+};
+
+// Before any entry, the screen shows the loan as it is: the values of the column “Sans” of the comparison.
+export const buildRowsWithoutEarlyRepayment = (params: { simulation: Simulation; insurance: Insurance; firstInstallment?: FirstInstallment }): SummaryRow[] => {
+    const { simulation, insurance, firstInstallment } = params;
+    return buildComparisonRows(simulation, insurance, firstInstallment).map(({ label, without }) => ({ label, value: without }));
 };
 
 const describeStatus = (simulation: Simulation, card: EarlyRepaymentSummary["card"], savingRows: SummaryRow[]): string => {

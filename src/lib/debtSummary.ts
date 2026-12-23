@@ -1,9 +1,8 @@
 import { calculateDebtRatio, debtGaugeScale } from "./debtRatio";
 import { describeFieldsToCorrect } from "./errorFields";
-import { describeFees } from "./feeNote";
 import { DEBT_TO_INCOME_LIMIT, hasInsurance, type BudgetBlocker, type GuaranteeType, type Insurance, type simulateLoan } from "./loan";
 import { formatCeiledCurrency, formatCurrency, formatDebtRatio, formatFlooredCurrency, formatRate, formatYears } from "./number";
-import { buildCostRows, buildRateRow, buildRepayment, describeCostSummary, describeInsurance, type DebtPartKey, type SummaryRow } from "./resultSummary";
+import { buildLoanCost, describeInsurance, type DebtPartKey, type SummaryRow } from "./resultSummary";
 
 // A part of the gauge. The share is a fraction of the scale of the gauge, which is a fraction of the income.
 export type GaugePart = { key: DebtPartKey; share: number };
@@ -30,12 +29,11 @@ export const buildDebtSummary = (params: {
     applicationFee: number;
     guaranteeType: GuaranteeType;
     guaranteeFee: number;
-    isGuaranteeFinanced: boolean;
     principal: number;
     simulation: ReturnType<typeof simulateLoan>;
 }) => {
     const { monthlyIncome, currentLoanInstallments, durationYears, interestRate, insurance } = params;
-    const { applicationFee, guaranteeType, guaranteeFee, isGuaranteeFinanced, principal, simulation } = params;
+    const { applicationFee, guaranteeType, guaranteeFee, principal, simulation } = params;
 
     const debt = calculateDebtRatio({ principal, interestRate, totalMonths: durationYears * 12, insurance, monthlyIncome, currentLoanInstallments });
     const { isOverLimit } = debt;
@@ -108,13 +106,15 @@ export const buildDebtSummary = (params: {
               }
             : null,
         originRows,
-        repayment: buildRepayment({ principal, insurance, simulation }),
-        costRows: buildCostRows(
-            { applicationFee, guaranteeFee, isGuaranteeFinanced, simulation },
-            buildRateRow({ insurance, applicationFee, guaranteeType, guaranteeFee, annualEffectiveRate: simulation.annualEffectiveRate })
-        ),
-        costSummary: describeCostSummary({ hasFees: applicationFee + guaranteeFee > 0, simulation }),
-        feeNote: describeFees({ applicationFee, guaranteeFee, isGuaranteeFinanced, principal }, "le capital à emprunter"),
+        loanCost: buildLoanCost({
+            principal,
+            principalName: "le capital à emprunter",
+            insurance,
+            applicationFee,
+            guaranteeType,
+            guaranteeFee,
+            simulation,
+        }),
     };
 };
 

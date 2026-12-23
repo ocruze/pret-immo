@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { clippedElements, doubleTextSize, expectOpened, field, footer, header, horizontalOverflow, openCosts, openSection, results, section } from "./helpers";
+import { clippedElements, doubleTextSize, expectOpened, field, footer, header, horizontalOverflow, openDetail, openSection, results, section } from "./helpers";
 
 const CURRENT_LOANS_FIELD = /^Crédits en cours$/;
 const MONTHLY_BUDGET_FIELD = /^Budget mensuel$/;
@@ -10,10 +10,10 @@ const GUARANTEE_FEE_FIELD = /^Frais de garantie$/;
 
 // The capacity card shows its label, then its amount in the next element.
 const card = (page: Page, label: string) => results(page).getByText(label, { exact: true }).locator("xpath=following-sibling::*[1]");
-// A line of a list of the panel: the term, then its value.
+// A line of a list of the screen: the term, then its value.
 const amount = (page: Page, term: RegExp) =>
-    results(page)
-        .locator("dl > div")
+    page
+        .locator("#loan-capacity dl > div")
         .filter({ has: page.locator("dt", { hasText: term }) })
         .locator("dd");
 test.beforeEach(async ({ page }) => {
@@ -58,7 +58,7 @@ test.describe("loan capacity at 3.8 % over 25 years", () => {
         await page.getByRole("radio", { name: "caution" }).check();
         await field(page, GUARANTEE_FEE_FIELD).fill("2000");
         await page.getByRole("radio", { name: "avec le prêt" }).check();
-        await openCosts(page);
+        await openDetail(page);
 
         await expect(amount(page, /^Montant net disponible/)).toHaveText("174 064 €");
     });
@@ -143,6 +143,7 @@ test.describe("visual identity", () => {
 
     test("the amortization table shows its outline at 320 px, where it scrolls", async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 800 });
+        await openDetail(page);
         const button = page.getByRole("button", { name: "Tableau d’amortissement" });
         await button.click();
         // The panel cuts the outline until it is fully open.

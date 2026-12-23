@@ -4,8 +4,8 @@ import { simulateEarlyRepayment, type InstallmentIncreaseInput, type OneOffPayme
 import {
     buildEarlyRepaymentSummary,
     buildLoanReminder,
+    buildRowsWithoutEarlyRepayment,
     describeEarlyRepaymentFee,
-    describeEarlyRepaymentLoan,
     describeEarlyRepaymentStatus,
     describeIncreaseProblem,
     describeIncreaseStart,
@@ -47,12 +47,6 @@ describe("buildLoanReminder", () => {
 
         expect(sentence(parts)).toContain("sur 1 an,");
         expect(parts.filter((part) => part.isStrong).map((part) => asRead(part.text))).toEqual(["176 064 €", "910,00 €"]);
-    });
-});
-
-describe("describeEarlyRepaymentLoan", () => {
-    it("says with which loan the button simulates", () => {
-        expect(asRead(describeEarlyRepaymentLoan(loan))).toBe("Avec votre prêt de 176 064 € sur 25 ans à 3,8 %.");
     });
 });
 
@@ -266,6 +260,32 @@ describe("buildEarlyRepaymentSummary: the dates", () => {
 
         expect(readCard(summary)).toEqual(["Nouvelle mensualité de crédit", "790,90 €", "au lieu de 910,00 €, à partir de la 61e mensualité"]);
         expect(readComparison(summary)[1]).toEqual(["Fin du prêt", "janvier 2052", "janvier 2052"]);
+    });
+});
+
+describe("buildRowsWithoutEarlyRepayment", () => {
+    const rows = (insurance: Insurance, firstInstallment?: FirstInstallment) => {
+        const simulation = simulateEarlyRepayment({ principal: 176064, interestRate: 3.8, totalMonths: 300, insurance, oneOffPayments: [] });
+        return buildRowsWithoutEarlyRepayment({ simulation, insurance, firstInstallment }).map(({ label, value }) => [label, asRead(value)]);
+    };
+
+    it("gives the duration, the end, the installment and the interest of the loan", () => {
+        expect(rows(noInsurance, firstInstallment)).toEqual([
+            ["Durée", "25 ans"],
+            ["Fin du prêt", "janvier 2052"],
+            ["Mensualité de crédit", "910,00 €"],
+            ["Intérêts", "96 936 €"],
+        ]);
+    });
+
+    // 0.30 % of 176 064 € a year, over 25 years: 13 204,80 €.
+    it("adds the insurance when there is one, and has no end without the date of the first installment", () => {
+        expect(rows(initialRate)).toEqual([
+            ["Durée", "25 ans"],
+            ["Mensualité de crédit", "910,00 €"],
+            ["Intérêts", "96 936 €"],
+            ["Assurance", "13 205 €"],
+        ]);
     });
 });
 

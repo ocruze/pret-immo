@@ -1,21 +1,13 @@
 import { Text, Title } from "@mantine/core";
 
 import type { DebtSummary } from "../../lib/debtSummary";
-import CostsAccordion from "./CostsAccordion";
 import DebtGauge from "./DebtGauge";
-import RepaymentChart from "./RepaymentChart";
 import SummaryList from "./SummaryList";
 
 import classes from "./LoanCapacity.module.css";
 
-type DebtResultProps = {
-    result: DebtSummary;
-    costsOpened: boolean;
-    onCostsOpenedChange: (opened: boolean) => void;
-};
-
-// The blocks of the panel of the debt ratio, under the card: the gauge, the way back, the origin, the chart and the costs.
-export default function DebtResult({ result, costsOpened, onCostsOpenedChange }: DebtResultProps) {
+// The blocks of the panel of the debt ratio that are its own, under the card: the gauge, the way back and the origin.
+export default function DebtResult({ result }: { result: DebtSummary }) {
     const { remedy } = result;
 
     return (
@@ -41,10 +33,6 @@ export default function DebtResult({ result, costsOpened, onCostsOpenedChange }:
                 </Title>
                 <SummaryList rows={result.originRows} />
             </div>
-
-            <RepaymentChart title={result.repayment.title} parts={result.repayment.parts} feeNote={result.feeNote} />
-
-            <CostsAccordion summary={result.costSummary} rows={result.costRows} opened={costsOpened} onOpenedChange={onCostsOpenedChange} />
         </>
     );
 }

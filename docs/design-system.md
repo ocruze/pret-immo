@@ -33,11 +33,15 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 
 - La page a trois zones pleines : formulaire blanc, panneau de résultat `#eef4f2`, zone basse blanche. Un trait vert de 2 px (Action) les sépare.
 - Sur le panneau de résultat, un bouton à contour a un fond blanc.
+- Sous un résultat, « Voir ce prêt en détail » est le seul bouton plein, avec une flèche. « Simuler des remboursements anticipés » et « Comparer avec un autre apport ou une autre durée » sont à contour. Ces boutons n’ont pas de texte d’aide. Sur un écran étroit, chaque bouton prend la largeur du panneau.
+- L’écran « Votre prêt en détail » a un en-tête sur toute la largeur, au-dessus des deux zones : retour, titre, rappel du prêt et vues. Un trait vert de 2 px ferme l’en-tête quand les deux zones sont côte à côte.
+- Les vues d’un prêt sont deux liens sur un fond `#dde8e5`. La vue courante a un fond blanc et un texte vert (Action) en gras.
 - Le jaune (cote) va seulement sur un fond vert. Sur fond clair, la cote du logo est ocre.
 - Un graphique est sur fond blanc ou sur le fond du panneau (`#eef4f2`). Il a un séparateur de la couleur du fond, de 2 px. Chaque part a une étiquette et un montant écrit à l'encre.
 - Les barres des graphiques gardent leurs couleurs en mode couleurs forcées (`forced-color-adjust: none`) : les montants écrits portent l'information.
-- Le graphique « Votre prêt, année par année » est sur fond blanc, dans la zone basse. Ses colonnes empilent de bas en haut le capital, les intérêts et l'assurance, avec les mêmes couleurs et le même séparateur de 2 px. Sa légende écrit les montants à l'encre, sans centimes.
-- Sur l’écran des remboursements anticipés, les colonnes empilent de bas en haut le capital des mensualités, les versements en une fois, les intérêts et l’assurance. La part des versements prend la couleur du Résultat (`--pi-chart-one-off-payment`). Elle existe seulement si un versement compte.
+- La barre « Vous rembourserez… » est dans la vue « Coûts du prêt », avec un titre de niveau 2.
+- Le graphique « Votre prêt, année par année » est dans le détail seulement, sur fond blanc, dans la zone basse, hors accordéon. Ses colonnes empilent de bas en haut le capital, les intérêts et l'assurance, avec les mêmes couleurs et le même séparateur de 2 px. Sa légende écrit les montants à l'encre, sans centimes.
+- Dans la vue « Remboursements anticipés », les colonnes empilent de bas en haut le capital des mensualités, les versements en une fois, les intérêts et l’assurance. La part des versements prend la couleur du Résultat (`--pi-chart-one-off-payment`). Elle existe seulement si un versement compte.
 - Une année que les remboursements anticipés font gagner est une colonne vide à bordure en pointillés (`gray-4`). Une note l’explique sous l’axe.
 - Exception : ce graphique écrit les montants de la première et de la dernière année seulement. Les autres montants sont dans le tableau d'amortissement. Les colonnes et l'axe sont masqués aux lecteurs d'écran : la phrase, la légende et le tableau portent l'information.
 - Dans la carte d’achat, plus une case est foncée, plus les intérêts sont élevés. Le fond remplit toute la cellule. La case écrit aussi les montants.

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { box, clippedElements, doubleTextSize, field, horizontalOverflow, openSection, results, section } from "./helpers";
+import { box, clippedElements, doubleTextSize, field, horizontalOverflow, openDetail, openSection, results, section } from "./helpers";
 
 const title = (page: Page) => page.getByRole("heading", { level: 1, name: "Combien pouvez-vous emprunter ?" });
 const formZone = (page: Page) => title(page).locator("xpath=..");
@@ -71,7 +71,13 @@ test.describe("three zones", () => {
         await expect(results(page)).toHaveCSS("border-left-width", "0px");
     });
 
-    test("the bottom zone has the amortization table, then the assumptions, both closed", async ({ page }) => {
+    test("the bottom zone of the screen of the loan has the assumptions only, closed", async ({ page }) => {
+        await expect(bottomZone(page).getByRole("button")).toHaveCount(1);
+        await expect(page.getByRole("button", { name: "Comment c’est calculé" })).toHaveAttribute("aria-expanded", "false");
+    });
+
+    test("the bottom zone of the detail has the amortization table, then the assumptions, both closed", async ({ page }) => {
+        await openDetail(page);
         const table = page.getByRole("button", { name: "Tableau d’amortissement" });
         const assumptions = page.getByRole("button", { name: "Comment c’est calculé" });
 
@@ -338,14 +344,13 @@ test.describe("page quality of the open form", () => {
             await openAllSections(page);
             await field(page, "Frais de garantie").fill("2000");
             await page.getByRole("radio", { name: "avec le prêt" }).check();
-            await results(page)
-                .getByRole("button", { name: /^Frais et coûts/ })
-                .click();
-            await page.getByRole("button", { name: "Tableau d’amortissement" }).click();
             await page.getByRole("button", { name: "Comment c’est calculé" }).click();
+            expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 
-            const overflow = await horizontalOverflow(page);
-            expect(overflow).toBeLessThanOrEqual(0);
+            await openDetail(page);
+            await page.getByRole("button", { name: "Tableau d’amortissement" }).click();
+
+            expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
         });
     }
 

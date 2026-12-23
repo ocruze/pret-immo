@@ -83,23 +83,11 @@
     font-size: var(--mantine-font-size-lg);
 }
 
-/* The way to the purchase, at the end of the result. At a large text size, the label goes on several lines and the button grows. */
-.compareButton {
-    align-self: flex-start;
-    height: auto;
-    min-height: 48px;
-    max-width: 100%;
-    padding-block: var(--mantine-spacing-sm);
-    background-color: var(--mantine-color-white);
-}
-
-.compareLabel {
-    white-space: normal;
-    overflow-wrap: anywhere;
-}
-
-.costsContent {
-    padding: 4px 0 var(--mantine-spacing-lg);
+/* What the loan costs, then where to go from it. */
+.loanBlock {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
 }
 
 .errorLinks {

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { box, chooseInsuranceRate, doubleTextSize, expectOpened, horizontalOverflow } from "./helpers";
+import { box, chooseInsuranceRate, doubleTextSize, expectOpened, horizontalOverflow, onLoan, openDetail } from "./helpers";
 
 const tableButton = (page: Page) => page.getByRole("button", { name: "Tableau d’amortissement" });
 const table = (page: Page) => page.getByRole("table", { name: "Tableau d’amortissement" });
@@ -17,7 +17,7 @@ const COLUMNS = ["Capital remboursé", "Intérêts", "Assurance", "Total rembour
 
 // A budget of 910 €, 25 years, 3,8 %, an insurance of 0,30 % of the initial capital.
 const openTable = async (page: Page, { insurance = true }: { insurance?: boolean } = {}) => {
-    if (insurance) await chooseInsuranceRate(page);
+    if (insurance) await onLoan(page, () => chooseInsuranceRate(page));
     await tableButton(page).click();
     await expectOpened(tableButton(page));
     await expect(table(page)).toBeVisible();
@@ -25,7 +25,7 @@ const openTable = async (page: Page, { insurance = true }: { insurance?: boolean
 
 test.beforeEach(async ({ page }) => {
     await page.goto("./");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await openDetail(page);
 });
 
 test.describe("by year", () => {
@@ -197,7 +197,7 @@ test.describe("the view is kept", () => {
         await openTable(page);
         await byMonth(page).check();
 
-        await page.getByRole("slider", { name: "Durée du prêt" }).fill("20");
+        await onLoan(page, () => page.getByRole("slider", { name: "Durée du prêt" }).fill("20"));
 
         await expect(byMonth(page)).toBeChecked();
         await expect(bodyRows(page)).toHaveCount(240);

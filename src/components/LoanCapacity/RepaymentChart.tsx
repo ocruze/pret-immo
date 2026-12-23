@@ -1,6 +1,6 @@
 import { Text, Title } from "@mantine/core";
 
-import type { RepaymentPart } from "../../lib/resultSummary";
+import type { RepaymentPart } from "../../lib/loanDetail";
 
 import classes from "./Charts.module.css";
 
@@ -16,7 +16,7 @@ type RepaymentChartProps = {
 export default function RepaymentChart({ title, parts, feeNote }: RepaymentChartProps) {
     return (
         <div className={classes.chart}>
-            <Title order={3} className={classes.title}>
+            <Title order={2} className={classes.title}>
                 {title}
             </Title>
             <div className={classes.stack} aria-hidden="true">

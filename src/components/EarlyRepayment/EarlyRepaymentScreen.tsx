@@ -1,12 +1,11 @@
-import { Anchor, Text, Title } from "@mantine/core";
-import { IconChevronLeft } from "@tabler/icons-react";
-import { Fragment, type MouseEvent, type Ref } from "react";
+import { Text, Title } from "@mantine/core";
 
-import { buildEarlyRepaymentSummary, buildLoanReminder, describeEarlyRepaymentStatus } from "../../lib/earlyRepaymentSummary";
+import { buildEarlyRepaymentSummary, buildRowsWithoutEarlyRepayment, describeEarlyRepaymentStatus } from "../../lib/earlyRepaymentSummary";
 import { describeErrorStatus, describeFieldsToCorrect } from "../../lib/errorFields";
-import { isPlainClick } from "../isPlainClick";
+import type { Loan } from "../../lib/loanDetail";
 import CapacityCard from "../LoanCapacity/CapacityCard";
 import ResultPanel, { ERROR_TITLE } from "../LoanCapacity/ResultPanel";
+import SummaryList from "../LoanCapacity/SummaryList";
 import { useFieldFocus } from "../LoanCapacity/useFieldFocus";
 import EarlyRepaymentResult from "./EarlyRepaymentResult";
 import FirstInstallmentFields from "./FirstInstallmentFields";
@@ -20,18 +19,13 @@ import formClasses from "../LoanCapacity/LoanForm.module.css";
 import classes from "./EarlyRepayment.module.css";
 
 type EarlyRepaymentScreenProps = {
-    titleRef: Ref<HTMLHeadingElement>;
     earlyRepayment: EarlyRepaymentState;
     reading: EarlyRepaymentReading;
-    // The loan of the screen of origin.
-    loan: Parameters<typeof buildLoanReminder>[0];
-    // The address of the screen of the loan.
-    loanHref: string;
-    onBackToLoan: () => void;
+    loan: Loan;
 };
 
-// The two zones of the screen, over the chart and the table: the loan and what the user enters, then what it changes.
-export default function EarlyRepaymentScreen({ titleRef, earlyRepayment, reading, loan, loanHref, onBackToLoan }: EarlyRepaymentScreenProps) {
+// The two zones of the view of the early repayment: what the user enters, then what it changes.
+export default function EarlyRepaymentScreen({ earlyRepayment, reading, loan }: EarlyRepaymentScreenProps) {
     const { principal, insurance } = loan;
     const { totalMonths, inputs, increaseStart, errors, errorFields, yearError, firstInstallment, simulation } = reading;
     const { focusField, revealWhileClosing, handleSectionTransitionEnd } = useFieldFocus(earlyRepayment.openSections, earlyRepayment.setOpenSections);
@@ -48,29 +42,9 @@ export default function EarlyRepaymentScreen({ titleRef, earlyRepayment, reading
     const errorStatus = [describeErrorStatus(ERROR_TITLE, errorFields), ...(yearError === undefined ? [] : [`${yearError}.`])].join(" ");
     const status = simulation === null ? errorStatus : describeEarlyRepaymentStatus({ result, simulation, yearError });
 
-    const handleBack = (event: MouseEvent<HTMLAnchorElement>) => {
-        if (!isPlainClick(event)) return;
-        event.preventDefault();
-        onBackToLoan();
-    };
-
     return (
         <>
             <div className={zones.formZone}>
-                <div className={classes.heading}>
-                    <Anchor href={loanHref} fw={600} className={classes.backLink} onClick={handleBack}>
-                        <IconChevronLeft size={18} aria-hidden="true" />
-                        Modifier ce prêt
-                    </Anchor>
-                    <Title order={1} className={`${zones.pageTitle} ${classes.title}`} ref={titleRef} tabIndex={-1}>
-                        Simuler des remboursements anticipés
-                    </Title>
-                    <Text size="lg">
-                        {buildLoanReminder(loan).map(({ text, isStrong }) =>
-                            isStrong ? <strong key={text}>{text}</strong> : <Fragment key={text}>{text}</Fragment>
-                        )}
-                    </Text>
-                </div>
                 <form className={formClasses.form} onSubmit={(event) => event.preventDefault()}>
                     <div className={classes.intro}>
                         <Text size="sm" c="dimmed">
@@ -110,9 +84,15 @@ export default function EarlyRepaymentScreen({ titleRef, earlyRepayment, reading
                 emptyContent={
                     <>
                         <Text size="lg">Saisissez une hausse ou un versement pour voir la nouvelle date de fin et l’argent économisé.</Text>
-                        <Text size="sm" c="dimmed">
-                            Le graphique et le tableau montrent votre prêt sans remboursement anticipé.
-                        </Text>
+                        {/* Without a simulation, the panel shows the errors, not this content. */}
+                        {simulation !== null && (
+                            <div className={zones.block}>
+                                <Title order={3} className={zones.blockTitle}>
+                                    Sans remboursement anticipé
+                                </Title>
+                                <SummaryList rows={buildRowsWithoutEarlyRepayment({ simulation, insurance, firstInstallment })} />
+                            </div>
+                        )}
                     </>
                 }
                 onFocusField={focusField}

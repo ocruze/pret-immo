@@ -1,10 +1,24 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { box, chooseInsuranceRate, clippedElements, doubleTextSize, expectOpened, field, header, horizontalOverflow, openSection, results } from "./helpers";
+import {
+    box,
+    chooseInsuranceRate,
+    clippedElements,
+    detailHeader,
+    detailZones,
+    doubleTextSize,
+    expectOpened,
+    field,
+    header,
+    horizontalOverflow,
+    openSection,
+    results,
+    viewLink,
+} from "./helpers";
 
 const BUTTON = "Simuler des remboursements anticipés";
-const TITLE = "Simuler des remboursements anticipés";
+const TITLE = "Votre prêt en détail";
 const TAB_TITLE = "Simuler des remboursements anticipés – Prêt immo";
 
 const title = (page: Page) => page.getByRole("heading", { level: 1, name: TITLE });
@@ -25,14 +39,14 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("button in the panel of the result", () => {
-    for (const [name, path, loan] of [
-        ["the capacity", "./", "Avec votre prêt de 176 064 € sur 25 ans à 3,8 %."],
-        ["the amount", "./?objectif=montant", "Avec votre prêt de 200 000 € sur 25 ans à 3,8 %."],
+    for (const [name, path] of [
+        ["the capacity", "./"],
+        ["the amount", "./?objectif=montant"],
     ] as const) {
-        test(`${name} has it under the card, with its loan`, async ({ page }) => {
+        test(`${name} has it under the card, without help`, async ({ page }) => {
             await page.goto(path);
 
-            await expect(openButton(page)).toHaveAccessibleDescription(loan);
+            await expect(openButton(page)).not.toHaveAttribute("aria-describedby", /.+/);
             const card = await box(resultCard(page));
             const button = await box(openButton(page));
             expect(button.y).toBeGreaterThanOrEqual(card.y + card.height);
@@ -136,7 +150,7 @@ test.describe("content of the screen", () => {
 
         await expect(results(page).getByRole("heading", { level: 2, name: "Ce que vous gagnez" })).toBeVisible();
         await expect(results(page).getByText("Saisissez une hausse ou un versement pour voir la nouvelle date de fin et l’argent économisé.")).toBeVisible();
-        await expect(results(page).getByText("Le graphique et le tableau montrent votre prêt sans remboursement anticipé.")).toBeVisible();
+        await expect(results(page).getByRole("heading", { level: 3, name: "Sans remboursement anticipé", exact: true })).toBeVisible();
     });
 });
 
@@ -253,7 +267,7 @@ test.describe("an address that asks for the screen without a loan", () => {
 });
 
 // The first of the two zones of the screen: the loan and the form.
-const formZone = (page: Page) => page.getByRole("main").locator("#loan-capacity > div > div").first();
+const formZone = (page: Page) => detailZones(page).locator("> div").first();
 const addButton = (page: Page) => page.getByRole("button", { name: "Ajouter un versement" });
 const paymentButton = (page: Page, rank: number) => page.getByRole("button", { name: new RegExp(`^Versement ${rank}(?!\\d)`) });
 const payment = (page: Page, rank: number) => page.getByRole("region", { name: new RegExp(`^Versement ${rank}(?!\\d)`) });
@@ -868,10 +882,10 @@ test.describe("chart and table with early repayment", () => {
         await expect(table(page)).toBeVisible();
     });
 
-    test("the screen of the loan keeps its chart and its table", async ({ page }) => {
+    test("the view of the costs has the chart and the table of the loan without early repayment", async ({ page }) => {
         await openFromButton(page);
         await addPayment(page, "20000", "60");
-        await backLink(page).click();
+        await viewLink(page, "Coûts du prêt").click();
 
         await expect(chartSentence(page)).toHaveText("À partir de la 8e année, vous remboursez plus de capital que d’intérêts.");
         await expect(legendRows(page)).toHaveText([
@@ -980,8 +994,9 @@ test.describe("page quality", () => {
 
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
             expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-            // The chart and the table have their own tests: here, the two zones of the screen.
-            expect(await clippedElements(page.getByRole("main").locator("#loan-capacity > div").first())).toEqual([]);
+            // The chart and the table have their own tests: here, the header and the two zones of the screen.
+            expect(await clippedElements(detailHeader(page))).toEqual([]);
+            expect(await clippedElements(detailZones(page))).toEqual([]);
             expect((await box(backLink(page))).height).toBeGreaterThanOrEqual(44);
         });
 

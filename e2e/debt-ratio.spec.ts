@@ -1,7 +1,19 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { box, chooseInsuranceRate, clippedElements, costsButton, expectOpened, field, header, horizontalOverflow, openCosts, results } from "./helpers";
+import {
+    backToLoan,
+    box,
+    chooseInsuranceRate,
+    clippedElements,
+    detailButton,
+    detailZones,
+    field,
+    header,
+    horizontalOverflow,
+    openDetail,
+    results,
+} from "./helpers";
 
 const WIDTHS = [320, 768, 1280];
 
@@ -300,14 +312,19 @@ test.describe("form of the amount", () => {
         await expect(page.getByRole("status")).toHaveText("Résultat non calculé. Champs à corriger : Capital à emprunter.");
     });
 
-    test("the result comes back when the capital is valid again, and the section of the costs stays open", async ({ page }) => {
-        await openCosts(page);
+    test("the result comes back when the capital is valid again, and the table of the detail stays open", async ({ page }) => {
+        const table = page.getByRole("button", { name: "Tableau d’amortissement" });
+        await openDetail(page);
+        await table.click();
+        await backToLoan(page);
         await principalField(page).fill("");
         await expect(gauge(page)).toHaveCount(0);
+        await expect(detailButton(page)).toHaveCount(0);
 
         await principalField(page).fill("150000");
         await expect(rate(page)).toHaveText("29,8 %");
-        await expectOpened(costsButton(page));
+        await openDetail(page);
+        await expect(table).toHaveAttribute("aria-expanded", "true");
     });
 
     test("an invalid income is an error for the amount too", async ({ page }) => {
@@ -378,10 +395,9 @@ test.describe("the six boards", () => {
                 await expect(line(page, /^Dépassement/)).toHaveCount(0);
             });
 
-            test("“complet”: insurance of 0,30 % and current loans of 200 € give 49,4 %, and the costs are open", async ({ page }) => {
+            test("“complet”: insurance of 0,30 % and current loans of 200 € give 49,4 %, and the costs are in the detail", async ({ page }) => {
                 await field(page, "Crédits en cours").fill("200");
                 await chooseInsuranceRate(page);
-                await openCosts(page);
 
                 await expect(rate(page)).toHaveText("49,4 %");
                 await expect(card(page)).toContainText("Assurance comprise, sur 25 ans");
@@ -393,6 +409,7 @@ test.describe("the six boards", () => {
                 await expect(amount(page, /^Total des crédits par mois/)).toHaveText("1 283,71 €");
                 await expect(amount(page, /^Dépassement/)).toHaveText("373,71 €");
 
+                await openDetail(page);
                 await expect(amount(page, /^Total remboursé/)).toHaveText("325 114 €");
                 await expect(amount(page, /^Coût total/)).toHaveText("125 114 €");
                 await expect(amount(page, /^TAEG partiel/)).toHaveText("4,34 %");
@@ -445,21 +462,20 @@ test.describe("the six boards", () => {
                 await expect(results(page).getByText("Capacité d’emprunt maximale", { exact: true }).locator("xpath=following-sibling::*[1]")).toHaveText(
                     "176 064 €"
                 );
-                await expect(results(page).getByRole("heading", { level: 3 })).toHaveText([
-                    "D’où vient ce montant",
-                    "Vous rembourserez 273 000 €",
-                    /^Frais et coûts/,
-                ]);
+                await expect(results(page).getByRole("heading", { level: 3 })).toHaveText(["D’où vient ce montant", "Ce que ce prêt coûte"]);
                 await expect(gauge(page)).toHaveCount(0);
-                // The rate is in the list of origin of the capacity page.
+                // The rate is in the block of the costs.
                 await expect(line(page, /^TAEG/)).toBeVisible();
             });
 
-            test("no horizontal scroll, and no clipped text, in the panel", async ({ page }) => {
-                await openCosts(page);
-
+            test("no horizontal scroll, and no clipped text, in the panel and in the detail", async ({ page }) => {
                 expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
                 expect(await clippedElements(results(page))).toEqual([]);
+
+                await openDetail(page);
+
+                expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+                expect(await clippedElements(detailZones(page))).toEqual([]);
             });
         });
     }
@@ -470,28 +486,20 @@ test.describe("panel of the amount", () => {
         await gotoAmount(page);
     });
 
-    test("the blocks come in this order: the way back, the origin, the repayment, the costs", async ({ page }) => {
-        await expect(results(page).getByRole("heading", { level: 3 })).toHaveText([
-            "Pour rester à 35 %",
-            "D’où vient ce taux",
-            "Vous rembourserez 310 114 €",
-            /^Frais et coûts/,
-        ]);
+    test("the blocks come in this order: the way back, the origin, the costs", async ({ page }) => {
+        await expect(results(page).getByRole("heading", { level: 3 })).toHaveText(["Pour rester à 35 %", "D’où vient ce taux", "Ce que ce prêt coûte"]);
     });
 
     test("under the limit, the way back is not in the panel", async ({ page }) => {
         await principalField(page).fill("150000");
 
-        await expect(results(page).getByRole("heading", { level: 3 })).toHaveText(["D’où vient ce taux", "Vous rembourserez 232 585 €", /^Frais et coûts/]);
+        await expect(results(page).getByRole("heading", { level: 3 })).toHaveText(["D’où vient ce taux", "Ce que ce prêt coûte"]);
     });
 
-    test("the TAEG is not in the list of origin: it is in the costs", async ({ page }) => {
-        // The costs are closed: their lines are in the page, but hidden.
-        await expect(line(page, /^TAEG/)).toBeHidden();
-        await expect(results(page).locator("dl").first().locator("dt", { hasText: /^TAEG/ })).toHaveCount(0);
-
-        await openCosts(page);
-        await expect(line(page, /^TAEG/)).toBeVisible();
+    test("the TAEG is not in the list of origin: it is in the block of the costs", async ({ page }) => {
+        const origin = blockTitle(page, "D’où vient ce taux").locator("xpath=..");
+        await expect(origin.locator("dt", { hasText: /^TAEG/ })).toHaveCount(0);
+        await expect(blockTitle(page, "Ce que ce prêt coûte").locator("xpath=..").locator("dt", { hasText: /^TAEG/ })).toBeVisible();
     });
 
     test("the sentence of the fees says “le capital à emprunter”, not the capacity", async ({ page }) => {
@@ -508,9 +516,8 @@ test.describe("panel of the amount", () => {
     });
 
     test("the repayment chart, the yearly chart and the amortization table show the capital that was entered", async ({ page }) => {
-        const legend = results(page)
-            .getByRole("heading", { level: 3, name: /^Vous rembourserez/ })
-            .locator("xpath=..");
+        await openDetail(page);
+        const legend = page.getByRole("heading", { level: 2, name: /^Vous rembourserez/ }).locator("xpath=..");
         await expect(legend.locator("dl > div").first()).toContainText("200 000 €");
         await expect(page.getByRole("heading", { name: "Votre prêt, année par année" })).toBeVisible();
         await expect(page.getByText("4 889 € la première année")).toBeVisible();

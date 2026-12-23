@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { hasScreenParameter, objectiveSearch, parseObjective, parseScreen, type Objective, type Screen } from "./lib/objective";
+import { hasScreenParameter, isViewChange, objectiveSearch, parseObjective, parseScreen, type Objective, type Screen } from "./lib/objective";
 
 const readAddress = () => ({ objective: parseObjective(window.location.search), screen: parseScreen(window.location.search) });
 
@@ -8,8 +8,9 @@ const readAddress = () => ({ objective: parseObjective(window.location.search), 
 // A change adds an entry to the history, so that the Back button returns to the previous one.
 export function useObjective() {
     // `isFromHistory`: the Back or the Forward button of the browser made the last change.
-    const [address, setAddress] = useState({ ...readAddress(), isFromHistory: false });
-    const { objective, screen, isFromHistory } = address;
+    // `isViewChange`: that change only went from one view of the detail to the other.
+    const [address, setAddress] = useState({ ...readAddress(), isFromHistory: false, isViewChange: false });
+    const { objective, screen } = address;
 
     useEffect(() => {
         const handlePopState = () =>
@@ -17,7 +18,7 @@ export function useObjective() {
                 const next = readAddress();
                 // Only the fragment changed.
                 if (next.objective === current.objective && next.screen === current.screen) return current;
-                return { ...next, isFromHistory: true };
+                return { ...next, isFromHistory: true, isViewChange: isViewChange(current, next) };
             });
         window.addEventListener("popstate", handlePopState);
         return () => window.removeEventListener("popstate", handlePopState);
@@ -33,11 +34,11 @@ export function useObjective() {
     const select = (nextObjective: Objective, nextScreen: Screen = "loan") => {
         if (nextObjective === objective && nextScreen === screen) return;
         window.history.pushState(null, "", `${window.location.pathname}${objectiveSearch(nextObjective, nextScreen)}`);
-        setAddress({ objective: nextObjective, screen: nextScreen, isFromHistory: false });
+        setAddress({ objective: nextObjective, screen: nextScreen, isFromHistory: false, isViewChange: false });
     };
 
     // For a screen that cannot show: the screen of the loan takes its place.
-    const leaveScreen = useCallback(() => setAddress((current) => ({ ...current, screen: "loan" })), []);
+    const leaveScreen = useCallback(() => setAddress((current) => ({ ...current, screen: "loan", isViewChange: false })), []);
 
-    return { objective, screen, isFromHistory, select, leaveScreen };
+    return { objective, screen, isFromHistory: address.isFromHistory, isViewChange: address.isViewChange, select, leaveScreen };
 }

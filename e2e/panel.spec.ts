@@ -2,14 +2,18 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import {
+    backToLoan,
     box,
     clippedElements,
-    costsButton,
+    detailButton,
+    detailTitle,
+    detailZones,
     doubleTextSize,
     field,
     fillFullExample,
     horizontalOverflow,
-    openCosts,
+    openDetail,
+    earlyRepaymentButton,
     openSection,
     results,
     section,
@@ -20,11 +24,12 @@ const tableButton = (page: Page) => page.getByRole("button", { name: "Tableau d�
 const capacity = (page: Page) => results(page).getByText("Capacité d’emprunt maximale", { exact: true }).locator("xpath=following-sibling::*[1]");
 // The box that sticks: the card is its only child.
 const stickyBox = (page: Page) => capacity(page).locator("xpath=../..");
-// A line of a list of the panel: the term (with its note), then its value.
-const line = (page: Page, term: RegExp) =>
-    results(page)
-        .locator("dl > div")
-        .filter({ has: page.locator("dt", { hasText: term }) });
+const assumptionsButton = (page: Page) => page.getByRole("button", { name: "Comment c’est calculé" });
+// A line of a list of a zone: the term (with its note), then its value.
+const lineIn = (page: Page, zone: Locator, term: RegExp) => zone.locator("dl > div").filter({ has: page.locator("dt", { hasText: term }) });
+const line = (page: Page, term: RegExp) => lineIn(page, results(page), term);
+// On the detail, the fees are in the zone on the left.
+const feeLine = (page: Page, term: RegExp) => lineIn(page, detailZones(page).locator("> div").first(), term);
 // The line of the insurance in the list of origin has a note. The line of the chart “Vous rembourserez” has none.
 const insuranceLine = /^Assurance .+/;
 const amount = (page: Page, term: RegExp) => line(page, term).locator("dd");
@@ -89,14 +94,13 @@ test.describe("where the amount comes from", () => {
 
         await expect(results(page).getByRole("heading", { level: 3, name: "D’où vient ce montant" })).toBeVisible();
         const rows = results(page).locator("dl").first().locator("> div");
-        await expect(rows).toHaveCount(6);
+        await expect(rows).toHaveCount(5);
         const expected: [RegExp, string, string | null][] = [
             [/^Revenu mensuel/, "2 600,00 €", null],
             [/^Crédits en cours/, "300,00 €", null],
             [/^Budget mensuel/, "610,00 €", "35 % du revenu, moins les crédits en cours"],
             [/^Assurance/, "26,09 €", "0,3 % par an du capital initial"],
             [/^Mensualité de crédit/, "583,91 €", "264 mensualités, au taux de 3,8 %"],
-            [/^TAEG estimé/, "4,62 %", null],
         ];
         for (const [index, [term, value, note]] of expected.entries()) {
             // oxlint-disable-next-line no-await-in-loop -- one assertion after the other keeps the failure readable
@@ -108,6 +112,7 @@ test.describe("where the amount comes from", () => {
                 await expect(rows.nth(index).locator("dt")).toContainText(note);
             }
         }
+        await expect(amount(page, /^TAEG estimé/)).toHaveText("4,62 %");
     });
 
     test("the current loans are absent without loans, and the budget is 35 % of the income", async ({ page }) => {
@@ -162,35 +167,36 @@ test.describe("where the amount comes from", () => {
 });
 
 test.describe("fees and costs", () => {
-    test("the section is closed, with the total cost, and has no list of tiles or old accordions", async ({ page }) => {
-        await expect(costsButton(page)).toHaveAttribute("aria-expanded", "false");
-        await expect(costsButton(page)).toHaveAccessibleName(/^Frais et coûts\scoût\stotal\s:\s96\s936\s€$/);
-        await expect(page.getByRole("button", { name: /Frais & montant net|Coûts sur la durée/ })).toHaveCount(0);
+    test("the answer screen gives the total cost, and has no list of tiles or old accordions", async ({ page }) => {
+        await expect(amount(page, /^Coût total/)).toHaveText("96 936 €");
+        await expect(page.getByRole("button", { name: /Frais et coûts|Frais & montant net|Coûts sur la durée/ })).toHaveCount(0);
         await expect(results(page).getByText("Budget mensuel (crédit + assurance)")).toHaveCount(0);
     });
 
     test("without fees, the list has no fee line, no total paid and no cost with fees", async ({ page }) => {
-        await openCosts(page);
+        await openDetail(page);
 
         await expect(amount(page, /^Total remboursé/)).toHaveText("273 000 €");
         await expect(amount(page, /^Coût total/)).toHaveText("96 936 €");
         await expect(amount(page, /^Taux effectif hors assurance/)).toBeVisible();
-        for (const term of [/^Frais de dossier et de courtage/, /^Frais de garantie/, /^Montant net disponible/, /^Total payé/, /^Coût total avec les frais/]) {
+        for (const term of [/^Frais de dossier et de courtage/, /^Frais de garantie/, /^Montant net disponible/]) {
             // oxlint-disable-next-line no-await-in-loop -- one assertion after the other keeps the failure readable
-            await expect(line(page, term)).toHaveCount(0);
+            await expect(feeLine(page, term)).toHaveCount(0);
         }
+        await expect(line(page, /^Total payé/)).toHaveCount(0);
+        await expect(line(page, /^Coût total avec les frais/)).toHaveCount(0);
     });
 
     test("the full example gives the net amount, the totals, the costs and the rate without insurance", async ({ page }) => {
         await fillFullExample(page);
 
-        await expect(costsButton(page)).toHaveAccessibleName(/^Frais et coûts\scoût\stotal\savec\sles\sfrais\s:\s59\s176\s€$/);
-        await openCosts(page);
-        await expect(amount(page, /^Frais de dossier et de courtage/)).toHaveText("500,00 €");
-        await expect(line(page, /^Frais de dossier et de courtage/).locator("dt")).toContainText("payés comptant");
-        await expect(amount(page, /^Frais de garantie/)).toHaveText("2 000,00 €");
-        await expect(line(page, /^Frais de garantie/).locator("dt")).toContainText("payés avec le prêt");
-        await expect(amount(page, /^Montant net disponible/)).toHaveText("102 363 €");
+        await expect(amount(page, /^Coût total avec les frais/)).toHaveText("59 176 €");
+        await openDetail(page);
+        await expect(feeLine(page, /^Frais de dossier et de courtage/).locator("dd")).toHaveText("500,00 €");
+        await expect(feeLine(page, /^Frais de dossier et de courtage/).locator("dt")).toContainText("payés comptant");
+        await expect(feeLine(page, /^Frais de garantie/).locator("dd")).toHaveText("2 000,00 €");
+        await expect(feeLine(page, /^Frais de garantie/).locator("dt")).toContainText("payés avec le prêt");
+        await expect(feeLine(page, /^Montant net disponible/).locator("dd")).toHaveText("102 363 €");
         await expect(amount(page, /^Total remboursé/)).toHaveText("161 040 €");
         await expect(amount(page, /^Total payé/)).toHaveText("161 540 €");
         await expect(amount(page, /^Coût total(?! avec)/)).toHaveText("56 676 €");
@@ -201,41 +207,36 @@ test.describe("fees and costs", () => {
     test("a hidden guarantee paid with the loan, without guarantee, shows no net amount", async ({ page }) => {
         await addFinancedGuarantee(page, "2000");
         await page.getByRole("radio", { name: "aucune" }).check();
-        await openCosts(page);
+        await openDetail(page);
 
-        await expect(line(page, /^Montant net disponible/)).toHaveCount(0);
-        await expect(line(page, /^Frais de garantie/)).toHaveCount(0);
+        await expect(feeLine(page, /^Montant net disponible/)).toHaveCount(0);
+        await expect(feeLine(page, /^Frais de garantie/)).toHaveCount(0);
     });
 
     test("fees that reach the capacity give “—” for both rates, and a sentence that says why", async ({ page }) => {
+        const reason = "Les frais atteignent ou dépassent la capacité d’emprunt : le TAEG et le taux effectif hors assurance ne sont pas calculables.";
         // 2 600 € of income, 900 € of loans, 25 years, 3.8 %, a guarantee of 2 000 € paid with the loan: a budget of 10,00 €.
         await field(page, "Crédits en cours").fill("900");
         await addFinancedGuarantee(page, "2000");
 
         await expect(amount(page, /^Budget mensuel/)).toHaveText("10,00 €");
         await expect(capacity(page)).toHaveText("1 934 €");
-        await expect(results(page).getByRole("heading", { level: 3, name: /^Vous rembourserez/ })).toBeVisible();
         await expect(page.getByRole("status")).toContainText("Les frais atteignent ou dépassent la capacité d’emprunt");
         await expect(amount(page, /^TAEG/)).toHaveText("—");
-        await openCosts(page);
-        await expect(amount(page, /^Montant net disponible/)).toHaveText("0 €");
+        await expect(results(page).getByText(reason, { exact: true })).toBeVisible();
+        await openDetail(page);
+        await expect(page.getByRole("heading", { level: 2, name: /^Vous rembourserez/ })).toBeVisible();
+        await expect(feeLine(page, /^Montant net disponible/).locator("dd")).toHaveText("0 €");
+        await expect(amount(page, /^TAEG/)).toHaveText("—");
         await expect(amount(page, /^Taux effectif hors assurance/)).toHaveText("—");
-        await expect(
-            results(page).getByText(
-                "Les frais atteignent ou dépassent la capacité d’emprunt : le TAEG et le taux effectif hors assurance ne sont pas calculables.",
-                {
-                    exact: true,
-                }
-            )
-        ).toBeVisible();
-        await expect(results(page).getByText(/^Sans les frais|payés avec le prêt, sont dans le capital/)).toHaveCount(0);
+        await expect(detailZones(page).getByText(reason, { exact: true })).toBeVisible();
+        await expect(detailZones(page).getByText(/^Sans les frais|payés avec le prêt, sont dans le capital/)).toHaveCount(0);
     });
 });
 
 test.describe("sticky card", () => {
     const longPage = async (page: Page) => {
         await fillFullExample(page);
-        await openCosts(page);
     };
 
     test("the card sticks to the top of the screen while the panel scrolls, and the rest of the panel scrolls", async ({ page }) => {
@@ -245,13 +246,13 @@ test.describe("sticky card", () => {
         await expect(stickyBox(page)).toHaveCSS("position", "sticky");
         const title = results(page).getByRole("heading", { level: 2, name: "Votre capacité d’emprunt" });
         const startTitle = (await box(title)).y;
-        const startFees = (await box(costsButton(page))).y;
+        const startButton = (await box(detailButton(page))).y;
 
         await page.evaluate(() => window.scrollTo(0, 300));
 
         await expect.poll(async () => (await box(stickyBox(page))).y).toBeCloseTo(0, 0);
         expect((await box(title)).y).toBeLessThan(startTitle - 250);
-        expect((await box(costsButton(page))).y).toBeCloseTo(startFees - 300, 0);
+        expect((await box(detailButton(page))).y).toBeCloseTo(startButton - 300, 0);
     });
 
     test("the card stays in the panel: it does not go over the zone below", async ({ page }) => {
@@ -312,12 +313,11 @@ test.describe("sticky card", () => {
             test("Tab never puts the focus under the card, even when the target is just under it", async ({ page }) => {
                 await focusWithoutScroll(field(page, "Frais de dossier et de courtage"));
                 // The three elements of the panel that take the focus, in their order.
-                const earlyRepaymentButton = results(page).getByRole("button", { name: "Simuler des remboursements anticipés" });
-
                 /* oxlint-disable no-await-in-loop -- the keys must go one after the other */
-                for (const target of [earlyRepaymentButton, costsButton(page), compareButton(page)]) {
+                for (const target of [detailButton(page), earlyRepaymentButton(page), compareButton(page)]) {
                     await scrollTargetTo(target, 20);
-                    expect(await isFocusUnderCard(page)).toBe(false);
+                    // The setup: the target is under the card before the key.
+                    expect((await box(target)).y).toBeLessThan((await box(stickyBox(page))).height);
 
                     await page.keyboard.press("Tab");
 
@@ -329,7 +329,8 @@ test.describe("sticky card", () => {
             });
 
             test("Shift+Tab never puts the focus under the card, even when the target is just under it", async ({ page }) => {
-                await focusWithoutScroll(tableButton(page));
+                // The first element after the panel.
+                await focusWithoutScroll(assumptionsButton(page));
                 // The last element of the panel.
                 await scrollTargetTo(compareButton(page), 20);
 
@@ -353,7 +354,7 @@ test.describe("sticky card", () => {
                     expect(await isFocusUnderCard(page)).toBe(false);
                 }
                 /* oxlint-enable no-await-in-loop */
-                expect(visited.some((text) => text.startsWith("Frais et coûts"))).toBe(true);
+                expect(visited.some((text) => text.startsWith("Voir ce prêt"))).toBe(true);
             });
         });
     }
@@ -370,11 +371,11 @@ test.describe("error", () => {
         await expect(alert.getByText("Corrigez ces champs pour voir votre capacité d’emprunt :")).toBeVisible();
         await expect(alert.getByRole("link")).toHaveText(["Revenu mensuel", "Taux d’intérêt", "Frais de dossier et de courtage"]);
         await expect(results(page).getByText("Capacité d’emprunt maximale")).toHaveCount(0);
-        // No details and no charts: the title of the panel is the only one.
+        // No details: the title of the panel is the only one.
         await expect(results(page).getByRole("heading")).toHaveText(["Votre capacité d’emprunt"]);
-        await expect(costsButton(page)).toHaveCount(0);
+        await expect(detailButton(page)).toHaveCount(0);
         await expect(tableButton(page)).toHaveCount(0);
-        await expect(page.getByRole("button", { name: "Comment c’est calculé" })).toBeVisible();
+        await expect(assumptionsButton(page)).toBeVisible();
     });
 
     test("a link puts the focus on its field and shows it", async ({ page }) => {
@@ -479,7 +480,7 @@ test.describe("error", () => {
 });
 
 test.describe("no capacity", () => {
-    test("keeps the message, and hides the details, the costs and the table", async ({ page }) => {
+    test("keeps the message, and hides the details, the costs and the way to the detail", async ({ page }) => {
         await field(page, "Crédits en cours").fill("1000");
 
         await expect(results(page).getByText("Aucune capacité d’emprunt calculable", { exact: true })).toBeVisible();
@@ -488,11 +489,11 @@ test.describe("no capacity", () => {
                 .getByRole("group", { name: "Aucune capacité d’emprunt calculable" })
                 .getByText("Vos crédits en cours (1 000,00 € par mois) atteignent ou dépassent 35 % de votre revenu (910,00 €).")
         ).toBeVisible();
-        // No details and no charts: the title of the panel is the only one.
+        // No details: the title of the panel is the only one.
         await expect(results(page).getByRole("heading")).toHaveText(["Votre capacité d’emprunt"]);
-        await expect(costsButton(page)).toHaveCount(0);
+        await expect(detailButton(page)).toHaveCount(0);
         await expect(tableButton(page)).toHaveCount(0);
-        await expect(page.getByRole("button", { name: "Comment c’est calculé" })).toBeVisible();
+        await expect(assumptionsButton(page)).toBeVisible();
         await expect(page.getByRole("status")).toContainText("Aucune capacité d’emprunt calculable.");
     });
 
@@ -509,35 +510,40 @@ test.describe("no capacity", () => {
 });
 
 test.describe("open sections are kept", () => {
-    test("the costs, the table with its view and the sections of the form stay open when the result comes back after an error", async ({ page }) => {
-        await openSection(page, "Frais de dossier et de courtage");
-        await openCosts(page);
+    const openTableByMonth = async (page: Page) => {
+        await openDetail(page);
         await tableButton(page).click();
         await page.getByRole("radio", { name: "mois par mois" }).check();
         await expect(tableButton(page)).toHaveAttribute("aria-expanded", "true");
+        await backToLoan(page);
+    };
 
-        await field(page, "Taux d’intérêt").fill("");
-        await expect(costsButton(page)).toHaveCount(0);
-        await field(page, "Taux d’intérêt").fill("3,8");
-
-        await expect(costsButton(page)).toHaveAttribute("aria-expanded", "true");
+    const expectTableByMonth = async (page: Page) => {
+        await openDetail(page);
         await expect(tableButton(page)).toHaveAttribute("aria-expanded", "true");
         await expect(page.getByRole("radio", { name: "mois par mois" })).toBeChecked();
+    };
+
+    test("the table with its view and the sections of the form stay open when the result comes back after an error", async ({ page }) => {
+        await openSection(page, "Frais de dossier et de courtage");
+        await openTableByMonth(page);
+
+        await field(page, "Taux d’intérêt").fill("");
+        await expect(detailButton(page)).toHaveCount(0);
+        await field(page, "Taux d’intérêt").fill("3,8");
+
         await expect(section(page, "Frais de dossier et de courtage")).toHaveAttribute("aria-expanded", "true");
+        await expectTableByMonth(page);
     });
 
     test("they stay open when there is no capacity, too", async ({ page }) => {
-        await openCosts(page);
-        await tableButton(page).click();
-        await page.getByRole("radio", { name: "mois par mois" }).check();
+        await openTableByMonth(page);
 
         await field(page, "Crédits en cours").fill("1000");
-        await expect(tableButton(page)).toHaveCount(0);
+        await expect(detailButton(page)).toHaveCount(0);
         await field(page, "Crédits en cours").fill("0");
 
-        await expect(costsButton(page)).toHaveAttribute("aria-expanded", "true");
-        await expect(tableButton(page)).toHaveAttribute("aria-expanded", "true");
-        await expect(page.getByRole("radio", { name: "mois par mois" })).toBeChecked();
+        await expectTableByMonth(page);
     });
 });
 
@@ -572,6 +578,7 @@ test.describe("style of the mockup", () => {
 
     test("the title of the table stays in its button at 320 px, with a text size of 200 %", async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 800 });
+        await openDetail(page);
         await doubleTextSize(page);
 
         const textLeft = await tableButton(page)
@@ -585,6 +592,7 @@ test.describe("style of the mockup", () => {
     });
 
     test("the table and the assumptions are separated by lines, without a frame", async ({ page }) => {
+        await openDetail(page);
         const item = tableButton(page).locator("xpath=ancestor::*[contains(concat(' ', normalize-space(@class), ' '), ' mantine-Accordion-item ')]");
 
         await expect(item).toHaveCSS("border-left-width", "0px");
@@ -602,20 +610,21 @@ test.describe("accordions", () => {
         test(`at ${width} px, the hover background and the lines go 8 px beyond the text on each side`, async ({ page }) => {
             await page.setViewportSize({ width, height: 800 });
             const title = await box(page.getByRole("heading", { level: 2, name: "Pour affiner" }));
-
-            for (const button of [section(page, "Garantie"), costsButton(page), tableButton(page)]) {
-                // oxlint-disable-next-line no-await-in-loop -- one button after the other
+            const expectHover = async (button: Locator) => {
                 await button.hover();
-                // oxlint-disable-next-line no-await-in-loop -- idem
                 await expect(button).toHaveCSS("background-color", HOVER_COLOR);
-                // oxlint-disable-next-line no-await-in-loop -- idem
                 await expect(button).toHaveCSS("padding-left", "8px");
-            }
+            };
+
+            await expectHover(section(page, "Garantie"));
             const button = await box(section(page, "Garantie"));
             const item = await box(page.locator(".mantine-Accordion-item").filter({ has: section(page, "Garantie") }));
             expect(button.x).toBeCloseTo(title.x - 8, 0);
             expect(button.x + button.width).toBeCloseTo(title.x + title.width + 8, 0);
             expect([item.x, item.width]).toEqual([button.x, button.width]);
+            await expectHover(assumptionsButton(page));
+            await openDetail(page);
+            await expectHover(tableButton(page));
         });
 
         test(`at ${width} px, the four states of an accordion have four distinct backgrounds`, async ({ page }) => {
@@ -647,13 +656,17 @@ test.describe("accordions", () => {
         await page.setViewportSize({ width: 320, height: 800 });
         await doubleTextSize(page);
 
-        for (const button of [section(page, "Garantie"), costsButton(page), tableButton(page)]) {
-            // oxlint-disable-next-line no-await-in-loop -- one button after the other
+        const expectOutlineOnScreen = async (button: Locator) => {
             const area = await box(button);
             // The outline is 3 px wide, 2 px away from the button.
             expect(area.x - 5).toBeGreaterThanOrEqual(0);
             expect(area.x + area.width + 5).toBeLessThanOrEqual(320);
-        }
+        };
+
+        await expectOutlineOnScreen(section(page, "Garantie"));
+        await expectOutlineOnScreen(assumptionsButton(page));
+        await openDetail(page);
+        await expectOutlineOnScreen(tableButton(page));
     });
 
     test("the content of an open section stays aligned with the rest of the form", async ({ page }) => {
@@ -665,24 +678,33 @@ test.describe("accordions", () => {
 
     test("the chevrons are hidden from screen readers", async ({ page }) => {
         const chevrons = page.locator(".mantine-Accordion-chevron svg");
-        await expect(chevrons).toHaveCount(6);
-        expect(await chevrons.evaluateAll((icons) => icons.map((icon) => icon.getAttribute("aria-hidden")))).toEqual(Array(6).fill("true"));
+        const expectHidden = async (count: number) => {
+            await expect(chevrons).toHaveCount(count);
+            expect(await chevrons.evaluateAll((icons) => icons.map((icon) => icon.getAttribute("aria-hidden")))).toEqual(Array(count).fill("true"));
+        };
+
+        await expectHidden(4);
+        await openDetail(page);
+        await expectHidden(2);
     });
 });
 
 test.describe("page quality of the panel", () => {
     const states: Record<string, (page: Page) => Promise<void>> = {
-        "the full example, with the costs open": async (page) => {
+        "the full example": async (page) => {
             await fillFullExample(page);
-            await openCosts(page);
         },
         "the mode “mon budget”": async (page) => {
             await page.getByRole("radio", { name: "mon budget" }).check();
         },
-        "fees above the capacity, with the costs open": async (page) => {
+        "fees above the capacity, on the screen of the answer": async (page) => {
             await field(page, "Crédits en cours").fill("900");
             await addFinancedGuarantee(page, "2000");
-            await openCosts(page);
+        },
+        "fees above the capacity, in the detail": async (page) => {
+            await field(page, "Crédits en cours").fill("900");
+            await addFinancedGuarantee(page, "2000");
+            await openDetail(page);
         },
         "two fields in error, with a closed section": async (page) => {
             await openSection(page, "Frais de dossier et de courtage");
@@ -691,6 +713,7 @@ test.describe("page quality of the panel", () => {
             await field(page, "Taux d’intérêt").fill("");
         },
         "the table open": async (page) => {
+            await openDetail(page);
             await tableButton(page).click();
         },
     };
@@ -711,7 +734,8 @@ test.describe("page quality of the panel", () => {
                 await doubleTextSize(page);
                 await prepare(page);
 
-                expect(await clippedElements(results(page))).toEqual([]);
+                const isDetail = (await detailTitle(page).count()) > 0;
+                expect(await clippedElements(isDetail ? detailZones(page) : results(page))).toEqual([]);
                 expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
             });
         }

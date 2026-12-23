@@ -1,8 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { box, clippedElements, doubleTextSize, field, fillFullExample, results, chooseInsuranceRate } from "./helpers";
+import { box, clippedElements, detailZones, doubleTextSize, field, fillFullExample, onLoan, openDetail, chooseInsuranceRate } from "./helpers";
 
-const repaymentTitle = (page: Page) => results(page).getByRole("heading", { level: 3, name: /^Vous rembourserez/ });
+const repaymentTitle = (page: Page) => detailZones(page).getByRole("heading", { level: 2, name: /^Vous rembourserez/ });
 // The block of a chart: its title and what follows.
 const repayment = (page: Page) => repaymentTitle(page).locator("xpath=..");
 const bar = (page: Page) => repayment(page).locator("[aria-hidden='true']").first();
@@ -12,9 +12,11 @@ const legendRows = (page: Page) => repayment(page).locator("dl > div");
 // A line of a list: its parts, in order. The amounts have no-break spaces, and a term has no space before its amount in the text of the page.
 const row = (...parts: string[]) => new RegExp(`^${parts.map((part) => part.replace(/[()]/g, "\\$&").replace(/ /g, "\\s")).join("\\s*")}$`);
 
+const chooseInitialCapital = (page: Page) => onLoan(page, () => chooseInsuranceRate(page));
+
 test.beforeEach(async ({ page }) => {
     await page.goto("./");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await openDetail(page);
 });
 
 test.describe("what you will repay", () => {
@@ -27,7 +29,7 @@ test.describe("what you will repay", () => {
     });
 
     test("with an insurance of 0,30 %, the list has the capital, the interest and the insurance", async ({ page }) => {
-        await chooseInsuranceRate(page);
+        await chooseInitialCapital(page);
 
         await expect(repaymentTitle(page)).toHaveText("Vous rembourserez 273 000 €");
         await expect(legendRows(page)).toHaveCount(3);
@@ -37,9 +39,8 @@ test.describe("what you will repay", () => {
         await expect(segments(page)).toHaveCount(3);
     });
 
-    test("the title of the chart is a level 3 heading, under the level 2 title of the panel", async ({ page }) => {
-        await expect(results(page).getByRole("heading", { level: 2 })).toHaveText("Votre capacité d’emprunt");
-        await expect(results(page).getByRole("heading", { level: 3 })).toHaveText(["D’où vient ce montant", "Vous rembourserez 273 000 €", /^Frais et coûts/]);
+    test("the title of the chart is a level 2 heading, like the title of the costs", async ({ page }) => {
+        await expect(detailZones(page).getByRole("heading", { level: 2 })).toHaveText(["Vous rembourserez 273 000 €", "Coûts et taux"]);
     });
 
     test("the bar is hidden from screen readers, and the list says everything", async ({ page }) => {
@@ -49,7 +50,7 @@ test.describe("what you will repay", () => {
     });
 
     test("the parts are as wide as the amounts, 2 px apart", async ({ page }) => {
-        await chooseInsuranceRate(page);
+        await chooseInitialCapital(page);
 
         const [first, second, third] = await Promise.all([box(segments(page).nth(0)), box(segments(page).nth(1)), box(segments(page).nth(2))]);
         const barBox = await box(bar(page));
@@ -64,7 +65,7 @@ test.describe("what you will repay", () => {
     });
 
     test("the parts use the colors of the charts, and each swatch of the list matches its part", async ({ page }) => {
-        await chooseInsuranceRate(page);
+        await chooseInitialCapital(page);
 
         const background = (target: Locator) => target.evaluate((element) => getComputedStyle(element).backgroundColor);
         const swatch = (row: Locator) => row.locator("dt").evaluate((element) => getComputedStyle(element, "::before").backgroundColor);
@@ -76,7 +77,7 @@ test.describe("what you will repay", () => {
     });
 
     test("at a rate of 0 %, the bar shows the capital alone and the list still says “Intérêts 0 €”", async ({ page }) => {
-        await field(page, "Taux d’intérêt").fill("0");
+        await onLoan(page, () => field(page, "Taux d’intérêt").fill("0"));
 
         await expect(repaymentTitle(page)).toHaveText("Vous rembourserez 273 000 €");
         await expect(segments(page)).toHaveCount(1);
@@ -85,8 +86,10 @@ test.describe("what you will repay", () => {
     });
 
     test("an insurance rate of 0 % or a premium of 0 € gives no part and no line", async ({ page }) => {
-        await chooseInsuranceRate(page);
-        await field(page, "Taux d’assurance").fill("0");
+        await onLoan(page, async () => {
+            await chooseInsuranceRate(page);
+            await field(page, "Taux d’assurance").fill("0");
+        });
 
         await expect(legendRows(page)).toHaveCount(2);
         await expect(repayment(page).getByText("Assurance", { exact: true })).toHaveCount(0);
@@ -96,11 +99,14 @@ test.describe("what you will repay", () => {
 
 test.describe("the sentence about the fees", () => {
     test("comes under the chart, with the example of the full case", async ({ page }) => {
-        await fillFullExample(page);
+        await onLoan(page, () => fillFullExample(page));
 
-        const sentence = results(page).getByText("Sans les frais de dossier et de courtage. Les frais de garantie, payés avec le prêt, sont dans le capital.", {
-            exact: true,
-        });
+        const sentence = detailZones(page).getByText(
+            "Sans les frais de dossier et de courtage. Les frais de garantie, payés avec le prêt, sont dans le capital.",
+            {
+                exact: true,
+            }
+        );
         await expect(sentence).toBeVisible();
         const [sentenceBox, legendBox, titleBox] = await Promise.all([box(sentence), box(legendRows(page).last()), box(repaymentTitle(page))]);
         expect(sentenceBox.y).toBeGreaterThanOrEqual(legendBox.y + legendBox.height);
@@ -127,8 +133,10 @@ test.describe("layout of the chart", () => {
         test(`at ${width} px, a text size of 200 % does not overflow the chart`, async ({ page }) => {
             await page.setViewportSize({ width, height: 800 });
             await doubleTextSize(page);
-            await chooseInsuranceRate(page);
-            await page.getByRole("slider", { name: "Durée du prêt" }).fill("22");
+            await onLoan(page, async () => {
+                await chooseInsuranceRate(page);
+                await page.getByRole("slider", { name: "Durée du prêt" }).fill("22");
+            });
 
             expect(await clippedElements(repayment(page))).toEqual([]);
         });
@@ -137,8 +145,10 @@ test.describe("layout of the chart", () => {
 
 test.describe("without a result", () => {
     test("the chart comes back with the result", async ({ page }) => {
-        await field(page, "Taux d’intérêt").fill("");
-        await field(page, "Taux d’intérêt").fill("3,8");
+        await onLoan(page, async () => {
+            await field(page, "Taux d’intérêt").fill("");
+            await field(page, "Taux d’intérêt").fill("3,8");
+        });
 
         await expect(repaymentTitle(page)).toHaveText("Vous rembourserez 273 000 €");
     });

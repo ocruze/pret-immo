@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { objectiveSearch, parseObjective, parseScreen } from "./objective";
+import { isViewChange, objectiveSearch, parseObjective, parseScreen } from "./objective";
 
 describe("parseObjective", () => {
     it("opens the exact amount for ?objectif=montant", () => {
@@ -49,6 +49,20 @@ describe("parseScreen", () => {
     });
 });
 
+describe("the view of the costs", () => {
+    it("opens for ?ecran=detail, for the capacity and the amount, and gives the same query back", () => {
+        expect(parseScreen("?ecran=detail")).toBe("costs");
+        expect(parseScreen("?objectif=montant&ecran=detail")).toBe("costs");
+        expect(objectiveSearch("capacity", "costs")).toBe("?ecran=detail");
+        expect(objectiveSearch("amount", "costs")).toBe("?objectif=montant&ecran=detail");
+    });
+
+    it("is not open for the purchase", () => {
+        expect(parseScreen("?objectif=achat&ecran=detail")).toBe("loan");
+        expect(objectiveSearch("purchase", "costs")).toBe("?objectif=achat");
+    });
+});
+
 describe("screen of the loan", () => {
     it("is the default: without ecran, or with an unknown value", () => {
         expect(parseScreen("")).toBe("loan");
@@ -67,5 +81,18 @@ describe("objectiveSearch of the early repayment", () => {
         expect(objectiveSearch("capacity", "earlyRepayment")).toBe("?ecran=remboursements");
         expect(objectiveSearch("amount", "earlyRepayment")).toBe("?objectif=montant&ecran=remboursements");
         expect(objectiveSearch("amount", "loan")).toBe("?objectif=montant");
+    });
+});
+
+describe("isViewChange", () => {
+    it("is a move between the two views of the loan of one objective", () => {
+        expect(isViewChange({ objective: "amount", screen: "costs" }, { objective: "amount", screen: "earlyRepayment" })).toBe(true);
+        expect(isViewChange({ objective: "capacity", screen: "earlyRepayment" }, { objective: "capacity", screen: "costs" })).toBe(true);
+    });
+
+    it("is not a move to or from the screen of the loan, or to another objective", () => {
+        expect(isViewChange({ objective: "capacity", screen: "loan" }, { objective: "capacity", screen: "costs" })).toBe(false);
+        expect(isViewChange({ objective: "capacity", screen: "earlyRepayment" }, { objective: "capacity", screen: "loan" })).toBe(false);
+        expect(isViewChange({ objective: "capacity", screen: "costs" }, { objective: "amount", screen: "costs" })).toBe(false);
     });
 });
