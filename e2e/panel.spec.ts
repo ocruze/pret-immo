@@ -309,14 +309,21 @@ test.describe("sticky card", () => {
 
             test("Tab never puts the focus under the card, even when the target is just under it", async ({ page }) => {
                 await focusWithoutScroll(field(page, "Frais de dossier et de courtage"));
-                await scrollTargetTo(costsButton(page), 20);
-                expect(await isFocusUnderCard(page)).toBe(false);
+                // The two elements of the panel that take the focus, in their order.
+                const earlyRepaymentButton = results(page).getByRole("button", { name: "Simuler des remboursements anticipés" });
 
-                await page.keyboard.press("Tab");
+                /* oxlint-disable no-await-in-loop -- the keys must go one after the other */
+                for (const target of [earlyRepaymentButton, costsButton(page)]) {
+                    await scrollTargetTo(target, 20);
+                    expect(await isFocusUnderCard(page)).toBe(false);
 
-                await expect(costsButton(page)).toBeFocused();
-                expect(await isFocusUnderCard(page)).toBe(false);
-                await expect(costsButton(page)).toBeInViewport({ ratio: 1 });
+                    await page.keyboard.press("Tab");
+
+                    await expect(target).toBeFocused();
+                    expect(await isFocusUnderCard(page)).toBe(false);
+                    await expect(target).toBeInViewport({ ratio: 1 });
+                }
+                /* oxlint-enable no-await-in-loop */
             });
 
             test("Shift+Tab never puts the focus under the card, even when the target is just under it", async ({ page }) => {

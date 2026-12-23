@@ -180,6 +180,12 @@ export const buildMonthlyRatesArray = (singleAnnualRatePercent: number, totalMon
     return Array.from({ length: Math.max(0, totalMonths) }, () => monthlyRate);
 };
 
+// What an installment repays of a capital in one month: the interest first, then the capital.
+export const repayMonth = (capital: number, installment: number, monthlyRate: number): { interest: number; amortization: number } => {
+    const interest = capital * monthlyRate;
+    return { interest, amortization: Math.min(Math.max(installment - interest, 0), capital) };
+};
+
 export const buildAmortizationTable = (principal: number, monthlyInstallment: number, monthlyRates: number[], totalMonths: number): AmortizationRow[] => {
     if (principal <= 0 || totalMonths <= 0) return [];
 
@@ -189,8 +195,7 @@ export const buildAmortizationTable = (principal: number, monthlyInstallment: nu
     for (let month = 1; month <= totalMonths; month++) {
         const capitalBefore = remainingCapital;
         const rate = monthlyRates[month - 1] || 0;
-        const interest = capitalBefore * rate;
-        const amortization = Math.min(Math.max(monthlyInstallment - interest, 0), capitalBefore);
+        const { interest, amortization } = repayMonth(capitalBefore, monthlyInstallment, rate);
         const installment = interest + amortization;
         const capitalAfter = capitalBefore - amortization;
 
@@ -427,33 +432,50 @@ export const simulateLoan = (params: {
     return { installment, insurancePerMonth, amortizationTable, totals, netProjectAmount, annualEffectiveRate, annualEffectiveRateWithoutInsurance };
 };
 
-// A month or a year of the loan, as shown in the table. The period starts at 1. The total is the credit plus the insurance.
-export type PeriodRow = { period: number; capital: number; interest: number; insurance: number; totalRepaid: number; capitalAfter: number };
+// A month or a year of the loan, as shown in the table. The period starts at 1. The capital is the one of the installments.
+// The total is the credit, the insurance and the one-off payments.
+export type PeriodRow = {
+    period: number;
+    capital: number;
+    oneOffPayment: number;
+    interest: number;
+    insurance: number;
+    totalRepaid: number;
+    capitalAfter: number;
+};
 
-const MONTHS_PER_YEAR = 12;
+export const MONTHS_PER_YEAR = 12;
 
-export const listMonths = (amortizationTable: AmortizationRow[], insurancePerMonth: number[]): PeriodRow[] =>
-    amortizationTable.map((row, index) => ({
-        period: row.month,
-        capital: row.amortization,
-        interest: row.interest,
-        insurance: insurancePerMonth[index],
-        totalRepaid: row.installment + insurancePerMonth[index],
-        capitalAfter: row.capitalAfter,
-    }));
+// A month of a loan with early repayment also has its one-off payment, which is not in the amortization.
+type RepaymentRow = AmortizationRow & { oneOffPayment?: number };
+
+export const listMonths = (amortizationTable: RepaymentRow[], insurancePerMonth: number[]): PeriodRow[] =>
+    amortizationTable.map((row, index) => {
+        const { oneOffPayment = 0 } = row;
+        return {
+            period: row.month,
+            capital: row.amortization,
+            oneOffPayment,
+            interest: row.interest,
+            insurance: insurancePerMonth[index],
+            totalRepaid: row.installment + insurancePerMonth[index] + oneOffPayment,
+            capitalAfter: row.capitalAfter,
+        };
+    });
 
 // A year is 12 installments from the start of the loan. The last year is shorter if the loan ends within it.
-export const groupByYear = (amortizationTable: AmortizationRow[], insurancePerMonth: number[]): PeriodRow[] => {
+export const groupByYear = (amortizationTable: RepaymentRow[], insurancePerMonth: number[]): PeriodRow[] => {
     const months = listMonths(amortizationTable, insurancePerMonth);
     const years: PeriodRow[] = [];
 
     for (let start = 0; start < months.length; start += MONTHS_PER_YEAR) {
         const yearMonths = months.slice(start, start + MONTHS_PER_YEAR);
-        const sum = (key: "capital" | "interest" | "insurance" | "totalRepaid") => yearMonths.reduce((acc, month) => acc + month[key], 0);
+        const sum = (key: "capital" | "oneOffPayment" | "interest" | "insurance" | "totalRepaid") => yearMonths.reduce((acc, month) => acc + month[key], 0);
 
         years.push({
             period: start / MONTHS_PER_YEAR + 1,
             capital: sum("capital"),
+            oneOffPayment: sum("oneOffPayment"),
             interest: sum("interest"),
             insurance: sum("insurance"),
             totalRepaid: sum("totalRepaid"),

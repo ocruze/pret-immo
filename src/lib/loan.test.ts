@@ -33,6 +33,7 @@ import {
     groupByYear,
     type AmortizationRow,
 } from "./loan";
+import { simulateEarlyRepayment, type OneOffPaymentInput } from "./earlyRepayment";
 
 describe("loan math", () => {
     const maxMonthlyOutflow = (params: {
@@ -890,5 +891,69 @@ describe("validatePrincipal", () => {
 
     it.each([undefined, 0, -1, -200000, Number.NaN])("rejects an empty, zero or negative capital: %s", (principal) => {
         expect(validatePrincipal(principal)).toBe("Le capital à emprunter doit être supérieur à 0");
+    });
+});
+
+describe("groupByYear and listMonths with one-off payments", () => {
+    // The loan of the board “deux” of the mockup: the capacity of 910 € a month, then an insurance of 0.30 % of the initial capital.
+    const principal = calculateMaxLoanPrincipal({
+        monthlyBudget: 910,
+        interestRate: 3.8,
+        totalMonths: 300,
+        insurance: { mode: "flat", monthlyPremium: 0 },
+    });
+    const payment = (amount: number, installmentNumber: number, effect: OneOffPaymentInput["effect"]): OneOffPaymentInput => ({
+        amount,
+        installmentNumber,
+        effect,
+        earlyRepaymentFee: undefined,
+    });
+    const simulation = simulateEarlyRepayment({
+        principal,
+        interestRate: 3.8,
+        totalMonths: 300,
+        insurance: { mode: "rate", annualRate: 0.3, basis: "initial" },
+        installmentIncrease: { amount: 100, installmentNumber: 13 },
+        oneOffPayments: [payment(20000, 60, "shorten"), payment(15000, 120, "reduceInstallment")],
+    });
+    const years = groupByYear(simulation.amortizationTable, simulation.insurancePerMonth);
+    const cents = (value: number) => Math.round(value * 100) / 100;
+
+    // Year, capital of the installments, one-off payments, interest, insurance, total repaid, capital remaining.
+    it.each([
+        [1, 4304, 0, 6616, 528.19, 11448.19, 171760.32],
+        [2, 5691.56, 0, 6428.44, 528.19, 12648.19, 166068.76],
+        [5, 6377.68, 20000, 5742.32, 528.19, 32648.19, 127639.2],
+        [10, 8610.01, 15000, 3509.99, 528.19, 27648.19, 72677.48],
+        [19, 4695.79, 0, 49.99, 264.1, 5009.88, 0],
+    ])("gives year %i as in the table of the mockup", (year, capital, oneOffPayment, interest, insurance, totalRepaid, capitalAfter) => {
+        const row = years[year - 1];
+
+        expect({
+            period: row.period,
+            capital: cents(row.capital),
+            oneOffPayment: cents(row.oneOffPayment),
+            interest: cents(row.interest),
+            insurance: cents(row.insurance),
+            totalRepaid: cents(row.totalRepaid),
+            capitalAfter: cents(row.capitalAfter),
+        }).toEqual({ period: year, capital, oneOffPayment, interest, insurance, totalRepaid, capitalAfter });
+    });
+
+    it("stops with the year in which the loan is repaid", () => {
+        expect(years).toHaveLength(19);
+    });
+
+    it("repays the borrowed capital with the capital of the installments and the one-off payments, month by month and year by year", () => {
+        for (const rows of [years, listMonths(simulation.amortizationTable, simulation.insurancePerMonth)]) {
+            expect(rows.reduce((sum, row) => sum + row.capital + row.oneOffPayment, 0)).toBeCloseTo(principal, 6);
+        }
+    });
+
+    it("puts the one-off payment in its month", () => {
+        const months = listMonths(simulation.amortizationTable, simulation.insurancePerMonth);
+
+        expect(months[59].oneOffPayment).toBe(20000);
+        expect(months[60].oneOffPayment).toBe(0);
     });
 });

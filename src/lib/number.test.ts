@@ -12,6 +12,7 @@ import {
     formatYears,
     parseFrenchNumber,
     formatPlainAmount,
+    formatDuration,
 } from "./number";
 
 describe("parseFrenchNumber", () => {
@@ -213,5 +214,18 @@ describe("amounts without unit", () => {
     it("gives the number of a narrow cell, with or without cents", () => {
         expect(formatPlainAmount(1000.0499, 2).replace(/\s/g, " ")).toBe("1 000,05");
         expect(formatPlainAmount(64012.4, 0).replace(/\s/g, " ")).toBe("64 012");
+    });
+});
+
+describe("formatDuration", () => {
+    it.each([
+        [222, "18 ans et 6 mois"],
+        [120, "10 ans"],
+        [13, "1 an et 1 mois"],
+        [12, "1 an"],
+        [6, "6 mois"],
+        [1, "1 mois"],
+    ])("says %i months in years and months: %s", (months, duration) => {
+        expect(formatDuration(months)).toBe(duration);
     });
 });

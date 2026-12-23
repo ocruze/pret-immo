@@ -108,7 +108,7 @@ test.describe("objectives in the header", () => {
 
         await page.goBack();
         await expect(page).toHaveURL(/\/pret-immo\/$/);
-        await expect(title(page, CAPACITY_TITLE)).toBeVisible();
+        await expect(title(page, CAPACITY_TITLE)).toBeFocused();
         await expect(capacityLink(page)).toHaveAttribute("aria-current", "page");
 
         await page.goForward();

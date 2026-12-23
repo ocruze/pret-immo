@@ -18,6 +18,8 @@ const TERMS = [
     "Épargne conservée",
     "Carte de l’achat",
     "Taux moyens",
+    "Remboursement anticipé",
+    "Indemnités de remboursement anticipé",
     "Arrondis",
 ];
 
@@ -44,7 +46,7 @@ test.describe("how it is calculated", () => {
         await expect(page.locator("#hypotheses")).toHaveCount(1);
     });
 
-    test("the list has the fifteen terms, in order", async ({ page }) => {
+    test("the list has the seventeen terms, in order", async ({ page }) => {
         await openByHeaderLink(page);
 
         await expect(page.locator("#hypotheses dl")).toHaveCount(1);
@@ -79,7 +81,7 @@ test.describe("how it is calculated", () => {
             "Le simulateur n’applique pas la dérogation du HCSF : il la signale seulement.",
             "Une banque peut accepter un dossier au-dessus de la limite pour une part réduite de ses prêts.",
         ],
-        Mensualité: ["Elle est constante.", "Le taux mensuel est le taux nominal annuel divisé par 12."],
+        Mensualité: ["Sans remboursement anticipé, la mensualité de crédit est constante.", "Le taux mensuel est le taux nominal annuel divisé par 12."],
         "Mois le plus élevé": [
             "Le simulateur retient le mois le plus cher, le HCSF l’année la plus chère.",
             "Si l’assurance porte sur le capital restant dû, le résultat est un peu plus prudent.",
@@ -109,6 +111,27 @@ test.describe("how it is calculated", () => {
             "des taux moyens de novembre 2026 de l’Observatoire Crédit Logement/CSA : 3,44 % sur 15 ans, 3,69 % sur 20 ans et 3,72 % sur 25 ans",
             "Ces taux ne comptent ni l’assurance, ni la garantie.",
         ],
+        "Remboursement anticipé": [
+            "La hausse de la mensualité s’ajoute à la mensualité de crédit à partir du numéro saisi.",
+            "La hausse dépend de votre contrat.",
+            "Un versement en une fois réduit le capital restant dû juste après la mensualité du numéro saisi.",
+            "Avec « Finir plus tôt », la mensualité de crédit ne change pas.",
+            "Avec « Payer moins chaque mois », la mensualité de crédit baisse dans la même proportion que le capital restant dû.",
+            "La date de fin prévue juste avant ce versement ne change pas.",
+            "Votre contrat peut refuser un versement de 10 % ou moins du capital emprunté, sauf si ce versement solde le prêt.",
+            "L’assurance s’arrête à la nouvelle fin du prêt.",
+            "Un taux d’assurance sur le capital restant dû suit le nouveau capital.",
+            "une année en pointillés a la hauteur de 12 mensualités de crédit d’origine, sans l’assurance",
+        ],
+        "Indemnités de remboursement anticipé": [
+            "La banque peut demander des indemnités pour un versement en une fois, seulement si votre contrat les prévoit.",
+            "six mois d’intérêts sur le capital remboursé, sans dépasser 3 % du capital restant dû avant le versement",
+            "Le simulateur propose ce maximum, que vous pouvez modifier.",
+            "Le simulateur ne compte pas d’indemnités pour une hausse de la mensualité.",
+            "vente après un changement de lieu de travail, décès, fin forcée de l’activité professionnelle",
+            "Dans ces cas, saisissez 0 €.",
+            "L’économie finale est égale aux intérêts en moins, plus l’assurance en moins, moins les indemnités.",
+        ],
         Arrondis: [
             "La capacité et le montant net disponible sont affichés à l’euro inférieur, pour ne jamais dépasser le budget.",
             "Le taux d’endettement est arrondi au dixième le plus proche, sans contredire le verdict",
@@ -116,6 +139,8 @@ test.describe("how it is calculated", () => {
             "Le revenu nécessaire est affiché à l’euro supérieur.",
             "Les totaux sont arrondis à l’euro : un écart de 1 € entre deux totaux est possible.",
             "Les montants du tableau d’amortissement sont arrondis au centime : leur somme peut différer de quelques centimes du total affiché.",
+            "Le montant qui suffit pour solder le prêt est affiché à l’euro supérieur.",
+            "Les indemnités maximales sont arrondies à l’affichage seulement.",
         ],
     })) {
         test(`the point “${term}” keeps its key phrases`, async ({ page }) => {

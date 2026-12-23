@@ -31,6 +31,8 @@ const PERIOD_HEADERS: Record<TableView, string> = { years: "Année", months: "Mo
 // The two views have the same columns: only the rows change.
 export default function AmortizationTable({ years, months, hasInsurance, opened, onOpenedChange, view, onViewChange }: AmortizationTableProps) {
     const rows = view === "years" ? years : months;
+    // Only the early repayment has one-off payments.
+    const hasOneOffPayment = years.some((year) => year.oneOffPayment > 0);
 
     return (
         <Accordion order={2} value={opened ? OPEN_VALUE : null} onChange={(value) => onOpenedChange(value === OPEN_VALUE)}>
@@ -45,6 +47,8 @@ export default function AmortizationTable({ years, months, hasInsurance, opened,
                         </div>
                         <section
                             className={classes.scroller}
+                            // Seven columns need more room than six.
+                            data-wide={(hasOneOffPayment && hasInsurance) || undefined}
                             aria-label="Zone de défilement du tableau d’amortissement"
                             // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a zone that scrolls must take the focus, so that the keyboard can scroll it
                             tabIndex={0}
@@ -56,6 +60,7 @@ export default function AmortizationTable({ years, months, hasInsurance, opened,
                                     <Table.Tr>
                                         <Table.Th scope="col">{PERIOD_HEADERS[view]}</Table.Th>
                                         <Table.Th scope="col">Capital remboursé</Table.Th>
+                                        {hasOneOffPayment && <Table.Th scope="col">Versements en une fois</Table.Th>}
                                         <Table.Th scope="col">Intérêts</Table.Th>
                                         {hasInsurance && <Table.Th scope="col">Assurance</Table.Th>}
                                         <Table.Th scope="col">Total remboursé</Table.Th>
@@ -67,6 +72,7 @@ export default function AmortizationTable({ years, months, hasInsurance, opened,
                                         <Table.Tr key={row.period}>
                                             <Table.Th scope="row">{row.period}</Table.Th>
                                             <Table.Td>{formatCurrency(row.capital)}</Table.Td>
+                                            {hasOneOffPayment && <Table.Td>{formatCurrency(row.oneOffPayment)}</Table.Td>}
                                             <Table.Td>{formatCurrency(row.interest)}</Table.Td>
                                             {hasInsurance && <Table.Td>{formatCurrency(row.insurance)}</Table.Td>}
                                             <Table.Td>{formatCurrency(row.totalRepaid)}</Table.Td>

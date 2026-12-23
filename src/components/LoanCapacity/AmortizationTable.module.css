@@ -79,13 +79,23 @@
 }
 
 /* The table fits: without a zone that scrolls, the headers stick in every browser. Nothing goes under the first column: no shadow, even after a scroll on a narrower screen.
-   The `em` follow the text size, and the `px` are the minimum width of the table. */
+   The `em` follow the text size, and the `px` are the minimum width of the table. A wide table, with the one-off payments and the insurance, needs more. */
 @container (min-width: 43em) and (min-width: 680px) {
-    .scroller {
+    .scroller:not([data-wide]) {
         overflow: visible;
     }
 
-    .scroller[data-scrolled] th:first-child::after {
+    .scroller:not([data-wide])[data-scrolled] th:first-child::after {
+        content: none;
+    }
+}
+
+@container (min-width: 52em) and (min-width: 830px) {
+    .scroller[data-wide] {
+        overflow: visible;
+    }
+
+    .scroller[data-wide][data-scrolled] th:first-child::after {
         content: none;
     }
 }

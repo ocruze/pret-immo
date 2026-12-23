@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatCardRate } from "../../lib/number";
 import { describeRatesMonth, PURCHASE_DURATIONS, PURCHASE_RATES } from "../../lib/purchaseRates";
 import AccordionTitle from "../Accordion/AccordionTitle";
+import { isPlainClick } from "../isPlainClick";
 
 import classes from "./Assumptions.module.css";
 
@@ -15,7 +16,7 @@ const averageRates = new Intl.ListFormat("fr-FR", { type: "conjunction" }).forma
     PURCHASE_DURATIONS.map((years) => `${formatCardRate(PURCHASE_RATES.rates[years])} sur ${years} ans`)
 );
 
-// The fifteen points of the calculation, one term and one definition each. Together they hold every hypothesis of the simulator.
+// The seventeen points of the calculation, one term and one definition each. Together they hold every hypothesis of the simulator.
 const POINTS = [
     {
         term: "Revenu mensuel",
@@ -47,7 +48,7 @@ const POINTS = [
     },
     {
         term: "Mensualité",
-        definition: "Elle est constante. Le taux mensuel est le taux nominal annuel divisé par 12.",
+        definition: "Sans remboursement anticipé, la mensualité de crédit est constante. Le taux mensuel est le taux nominal annuel divisé par 12.",
     },
     {
         term: "Mois le plus élevé",
@@ -83,9 +84,19 @@ const POINTS = [
         definition: `La carte de l’achat part des taux moyens ${describeRatesMonth(PURCHASE_RATES.month)} de l’${PURCHASE_RATES.source} : ${averageRates}. Ces taux ne comptent ni l’assurance, ni la garantie. Remplacez-les par les taux de votre offre. Après plus de 6 mois, l’écran vous demande de les vérifier.`,
     },
     {
+        term: "Remboursement anticipé",
+        definition:
+            "La hausse de la mensualité s’ajoute à la mensualité de crédit à partir du numéro saisi. La hausse dépend de votre contrat. Un versement en une fois réduit le capital restant dû juste après la mensualité du numéro saisi. Avec « Finir plus tôt », la mensualité de crédit ne change pas. Avec « Payer moins chaque mois », la mensualité de crédit baisse dans la même proportion que le capital restant dû. La date de fin prévue juste avant ce versement ne change pas. Votre contrat peut refuser un versement de 10\u00A0% ou moins du capital emprunté, sauf si ce versement solde le prêt. L’assurance s’arrête à la nouvelle fin du prêt. Un taux d’assurance sur le capital restant dû suit le nouveau capital. Sur le graphique, une année en pointillés a la hauteur de 12 mensualités de crédit d’origine, sans l’assurance.",
+    },
+    {
+        term: "Indemnités de remboursement anticipé",
+        definition:
+            "La banque peut demander des indemnités pour un versement en une fois, seulement si votre contrat les prévoit. Le maximum légal est de six mois d’intérêts sur le capital remboursé, sans dépasser 3\u00A0% du capital restant dû avant le versement. Le simulateur propose ce maximum, que vous pouvez modifier. Le simulateur ne compte pas d’indemnités pour une hausse de la mensualité. La loi supprime les indemnités dans certains cas : vente après un changement de lieu de travail, décès, fin forcée de l’activité professionnelle. Dans ces cas, saisissez 0\u00A0€. L’économie finale est égale aux intérêts en moins, plus l’assurance en moins, moins les indemnités.",
+    },
+    {
         term: "Arrondis",
         definition:
-            "La capacité et le montant net disponible sont affichés à l’euro inférieur, pour ne jamais dépasser le budget. Le taux d’endettement est arrondi au dixième le plus proche, sans contredire le verdict : au-dessus de la limite il vaut au moins 35,1\u00A0%, sous la limite au plus 35,0\u00A0%. Le revenu nécessaire est affiché à l’euro supérieur. Les totaux sont arrondis à l’euro : un écart de 1 € entre deux totaux est possible. Les montants du tableau d’amortissement sont arrondis au centime : leur somme peut différer de quelques centimes du total affiché.",
+            "La capacité et le montant net disponible sont affichés à l’euro inférieur, pour ne jamais dépasser le budget. Le taux d’endettement est arrondi au dixième le plus proche, sans contredire le verdict : au-dessus de la limite il vaut au moins 35,1\u00A0%, sous la limite au plus 35,0\u00A0%. Le revenu nécessaire est affiché à l’euro supérieur. Les totaux sont arrondis à l’euro : un écart de 1 € entre deux totaux est possible. Les montants du tableau d’amortissement sont arrondis au centime : leur somme peut différer de quelques centimes du total affiché. Le montant qui suffit pour solder le prêt est affiché à l’euro supérieur. Les indemnités maximales sont arrondies à l’affichage seulement.",
     },
 ];
 
@@ -119,7 +130,7 @@ export function Assumptions() {
         const revealFromLink = (event: MouseEvent) => {
             const link = event.target instanceof Element ? event.target.closest("a") : null;
             if (link === null || link.getAttribute("href") !== ASSUMPTIONS_HASH) return;
-            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            if (event.defaultPrevented || !isPlainClick(event)) return;
             // The browser would move the focus to the target, which is not the button.
             event.preventDefault();
             if (window.location.hash !== ASSUMPTIONS_HASH) window.history.pushState(null, "", ASSUMPTIONS_HASH);

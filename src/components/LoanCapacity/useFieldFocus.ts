@@ -1,39 +1,63 @@
 import { useRef } from "react";
 
 import type { ErrorFieldName } from "../../lib/errorFields";
-import { FIELD_IDS, FIELD_SECTIONS } from "./loanFormFields";
+import { fieldId, fieldSection } from "./loanFormFields";
+
+// The field that takes the focus when its section has finished opening.
+type Pending = { name: ErrorFieldName; section: string };
+
+const scrollToField = (element: HTMLElement) => element.scrollIntoView({ block: "center" });
+
+const isOnScreen = (element: HTMLElement): boolean => {
+    const { top, bottom } = element.getBoundingClientRect();
+    return top >= 0 && bottom <= window.innerHeight;
+};
 
 // Puts the focus on a field of the form, and shows it. A field in a closed section waits until the section has finished opening:
 // before, the content is hidden and cannot take the focus.
 export function useFieldFocus(openSections: string[], onOpenSectionsChange: (sections: string[]) => void) {
-    const pending = useRef<{ id: string; section: string } | null>(null);
+    const pending = useRef<Pending | null>(null);
 
-    const reveal = (id: string) => {
-        const element = document.getElementById(id);
+    const reveal = (name: ErrorFieldName) => {
+        const element = document.getElementById(fieldId(name));
         if (element === null) return;
         // The browser moves the focus and scrolls to the field. The scroll is made once, with the field in the middle of the screen.
         element.focus({ preventScroll: true });
-        element.scrollIntoView({ block: "center" });
+        scrollToField(element);
     };
 
     const focusField = (name: ErrorFieldName) => {
-        const id = FIELD_IDS[name];
-        const section = FIELD_SECTIONS[name];
+        const section = fieldSection(name);
         if (section === undefined || openSections.includes(section)) {
-            reveal(id);
+            reveal(name);
             return;
         }
-        pending.current = { id, section };
+        pending.current = { name, section };
         onOpenSectionsChange([...openSections, section]);
     };
 
-    // To call when a section has finished opening.
-    const handleSectionOpened = (section: string) => {
-        if (pending.current?.section !== section) return;
-        const { id } = pending.current;
-        pending.current = null;
-        reveal(id);
+    // For a field that is already visible while other sections close: it takes the focus at once. The page gets shorter under it,
+    // so it comes back on the screen whenever the form changes its height, until it loses the focus.
+    // The end of each closing is no signal: a closing that starts during an opening may never tell its end.
+    const revealWhileClosing = (name: ErrorFieldName) => {
+        reveal(name);
+        const element = document.getElementById(fieldId(name));
+        const form = element?.closest("form");
+        if (!element || !form) return;
+        const observer = new ResizeObserver(() => {
+            if (!isOnScreen(element)) scrollToField(element);
+        });
+        observer.observe(form);
+        element.addEventListener("blur", () => observer.disconnect(), { once: true });
     };
 
-    return { focusField, handleSectionOpened };
+    // To call when a section has finished opening or closing.
+    const handleSectionTransitionEnd = (section: string) => {
+        if (pending.current === null || pending.current.section !== section) return;
+        const { name } = pending.current;
+        pending.current = null;
+        reveal(name);
+    };
+
+    return { focusField, revealWhileClosing, handleSectionTransitionEnd };
 }

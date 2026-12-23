@@ -16,8 +16,8 @@ const insertNumber = (text: string) => {
 };
 
 type FrenchNumberInputProps = NumberInputProps & {
-    // Shown at the right, inside the frame: "€", "€ par mois", "% par an".
-    unit: string;
+    // Shown at the right, inside the frame: "€", "€ par mois", "% par an". A number without unit, as a rank, has none.
+    unit?: string;
 };
 
 // Number field for French users. NumberInput handles the typed keys, but it removes the dot of an inserted "3.8".
@@ -59,15 +59,19 @@ export default function FrenchNumberInput({ unit, description, error, ...props }
             hideControls
             // The error comes right under the field, then the help.
             inputWrapperOrder={["label", "input", "error", "description"]}
-            rightSection={<span aria-hidden="true">{unit}</span>}
+            rightSection={unit === undefined ? undefined : <span aria-hidden="true">{unit}</span>}
             rightSectionPointerEvents="none"
-            rightSectionWidth={`${unit.length * 0.55 + 1.25}rem`}
+            rightSectionWidth={unit === undefined ? undefined : `${unit.length * 0.55 + 1.25}rem`}
             classNames={{ label: classes.label, input: classes.input, section: classes.unit, error: classes.error }}
             description={
-                <>
-                    <VisuallyHidden component="span">{unit}. </VisuallyHidden>
-                    {description}
-                </>
+                unit === undefined ? (
+                    description
+                ) : (
+                    <>
+                        <VisuallyHidden component="span">{unit}. </VisuallyHidden>
+                        {description}
+                    </>
+                )
             }
             // “true” marks the field in error without a message under it: the message is elsewhere.
             error={

@@ -23,6 +23,10 @@
     --part-color: var(--pi-chart-capital);
 }
 
+.oneOffPayment {
+    --part-color: var(--pi-chart-one-off-payment);
+}
+
 .interest {
     --part-color: var(--pi-chart-interest);
 }

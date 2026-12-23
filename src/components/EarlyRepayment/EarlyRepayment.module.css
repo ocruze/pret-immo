@@ -1,0 +1,297 @@
+.paymentButtonLabel {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.heading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mantine-spacing-sm);
+}
+
+/* At a large text size on a narrow screen, a long word of the title is wider than the screen: it breaks. */
+.title {
+    overflow-wrap: anywhere;
+}
+
+/* A target of 44 px. */
+.backLink {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 6px;
+    min-height: 44px;
+}
+
+.intro {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mantine-spacing-md);
+}
+
+.increase > h2 {
+    margin-bottom: var(--mantine-spacing-md);
+}
+
+.increaseAmount {
+    container-type: inline-size;
+
+    /* At a large text size on a narrow screen, “€ par mois” on one line leaves no room for the amount. The width is in em. */
+    @container (max-width: 12em) {
+        input {
+            padding-inline-end: 4rem;
+        }
+
+        [data-position="right"] {
+            width: 4rem;
+            line-height: 1.2;
+            text-align: end;
+            white-space: normal;
+        }
+    }
+}
+
+/* The month and the year stay side by side on a phone. The width is in rem: a larger text gives one column. */
+.dateFields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    align-items: start;
+    gap: var(--mantine-spacing-lg);
+
+    /* The legend names the group: the two labels are lighter. */
+    label {
+        font-weight: 400;
+    }
+}
+
+.payments {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--mantine-spacing-md);
+}
+
+.payments > h2 {
+    margin-bottom: 0;
+}
+
+.paymentList {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    gap: var(--mantine-spacing-md);
+}
+
+/* A payment is a frame, not a line of a list: the lines and the margins of the accordions of the page give way. */
+.paymentList > .payment.payment {
+    margin-inline: 0;
+    border: 1px solid var(--mantine-color-gray-4);
+}
+
+.payment .paymentControl.paymentControl {
+    min-height: 3.75rem;
+    padding-inline: var(--mantine-spacing-md);
+}
+
+.payment .paymentPanel.paymentPanel {
+    padding: var(--mantine-spacing-md);
+}
+
+.paymentName,
+.paymentSummary,
+.paymentProblem,
+.increaseProblem {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.paymentName {
+    font-weight: 700;
+}
+
+.paymentSummary {
+    color: var(--mantine-color-dimmed);
+
+    &[data-error] {
+        color: var(--mantine-color-error);
+    }
+}
+
+.paymentProblem,
+.increaseProblem {
+    color: var(--mantine-color-attention-6);
+    font-size: var(--mantine-font-size-sm);
+    font-weight: 600;
+}
+
+.paymentContent {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--mantine-spacing-md);
+}
+
+.warning {
+    padding: var(--mantine-spacing-md);
+    background-color: var(--mantine-color-attention-1);
+}
+
+/* At a large text size, the label goes on several lines and the button grows. */
+.paymentButton {
+    align-self: flex-start;
+    height: auto;
+    min-height: 48px;
+    max-width: 100%;
+    padding-block: var(--mantine-spacing-sm);
+}
+
+.effects,
+.firstInstallment {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.legend {
+    padding: 0 0 var(--mantine-spacing-sm);
+    font-weight: 600;
+}
+
+.effectOptions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: var(--mantine-spacing-md);
+}
+
+.effect {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--mantine-spacing-md);
+    padding: var(--mantine-spacing-md);
+    border: 1px solid var(--mantine-color-gray-4);
+    cursor: pointer;
+
+    /* The chosen option has a thicker green frame, and its radio button is filled. */
+    &[data-checked] {
+        border-color: var(--mantine-primary-color-filled);
+        box-shadow: inset 0 0 0 1px var(--mantine-primary-color-filled);
+    }
+
+    input {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        margin: 2px 0 0;
+        accent-color: var(--mantine-primary-color-filled);
+    }
+}
+
+.effectText {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.effectTitle {
+    display: block;
+    font-weight: 600;
+}
+
+.effectHelp {
+    display: block;
+    color: var(--mantine-color-dimmed);
+    font-size: var(--mantine-font-size-sm);
+}
+
+.fee {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--mantine-spacing-xs);
+}
+
+/* A target of 44 px. */
+.restore {
+    align-self: flex-start;
+    min-height: 44px;
+    text-align: start;
+}
+
+.comparisonBlock {
+    container-type: inline-size;
+}
+
+.comparison {
+    width: 100%;
+    border-collapse: collapse;
+
+    th,
+    td {
+        padding: 10px 0;
+        text-align: end;
+        vertical-align: baseline;
+    }
+
+    thead th,
+    thead td {
+        border-bottom: 2px solid var(--mantine-color-text);
+        font-weight: 600;
+    }
+
+    tbody th,
+    tbody td {
+        border-bottom: 1px solid var(--mantine-color-gray-3);
+    }
+
+    tbody th {
+        font-weight: 400;
+        text-align: start;
+    }
+
+    td + td,
+    th + th,
+    th + td {
+        padding-inline-start: var(--mantine-spacing-sm);
+    }
+
+    tbody td:last-child {
+        font-weight: 700;
+    }
+
+    /* Too narrow for three columns, as at a large text size on a phone: the label goes over its two values. The width is in em. */
+    @container (max-width: 17em) {
+        &,
+        thead,
+        tbody {
+            display: block;
+        }
+
+        tr {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            column-gap: 8px;
+        }
+
+        /* Two amounts over 1 000 € fit side by side, and do not touch. */
+        td {
+            font-size: 0.85em;
+        }
+
+        thead td {
+            display: none;
+        }
+
+        /* The two values take the whole width. */
+        td + td,
+        th + th,
+        th + td {
+            padding-inline-start: 0;
+        }
+
+        tbody th {
+            grid-column: 1 / -1;
+            padding-bottom: 0;
+            border-bottom: 0;
+        }
+    }
+}

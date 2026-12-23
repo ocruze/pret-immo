@@ -1,4 +1,15 @@
-import { Accordion, AccordionChevron, Alert, Anchor, createTheme, rem, type CSSVariablesResolver, type MantineColorsTuple } from "@mantine/core";
+import {
+    Accordion,
+    AccordionChevron,
+    Alert,
+    Anchor,
+    ComboboxChevron,
+    createTheme,
+    NativeSelect,
+    rem,
+    type CSSVariablesResolver,
+    type MantineColorsTuple,
+} from "@mantine/core";
 
 import accordion from "./components/Accordion/Accordion.module.css";
 
@@ -75,6 +86,8 @@ export const theme = createTheme({
             defaultProps: { chevron: <AccordionChevron aria-hidden="true" /> },
             classNames: { item: accordion.item, control: accordion.control, label: accordion.label, content: accordion.content },
         }),
+        // The arrow of the list is a decoration.
+        NativeSelect: NativeSelect.extend({ defaultProps: { rightSection: <ComboboxChevron size="sm" aria-hidden="true" /> } }),
         // A link inside a text is underlined, so that its color is not the only cue.
         Anchor: Anchor.extend({ defaultProps: { underline: "always" } }),
         Alert: Alert.extend({ styles: { root: { borderColor: "currentColor" } } }),
@@ -86,6 +99,8 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
     variables: {
         // Charts: on a white background or on the background of the panel, with a separator of the background color and a label in ink for each part.
         "--pi-chart-capital": "#00897b",
+        // The capital that the early repayment repays in one go: the color of the result, darker than the capital of the installments.
+        "--pi-chart-one-off-payment": palette.result,
         "--pi-chart-interest": "#b77900",
         "--pi-chart-insurance": "#5a6ad6",
         // The parts of the debt gauge, shared by the gauge and the swatches of the list.

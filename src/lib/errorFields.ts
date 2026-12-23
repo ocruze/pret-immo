@@ -1,7 +1,9 @@
+import type { InstallmentIncreaseErrors, OneOffPaymentErrors } from "./earlyRepayment";
 import type { InsuranceMode } from "./loan";
 import { PURCHASE_DURATIONS, type PurchaseDuration } from "./purchaseRates";
 
-export type ErrorFieldName =
+// A field that the page has once.
+export type ScreenFieldName =
     | "principal"
     | "price"
     | "purchaseFees"
@@ -19,11 +21,28 @@ export type ErrorFieldName =
     | "otherRate"
     | "otherContribution";
 
+export type OneOffPaymentField = keyof OneOffPaymentErrors;
+
+// A field that each one-off payment has. The number identifies the payment: it does not change when another payment is removed.
+export type OneOffPaymentFieldName = `one-off-payment-${number}-${OneOffPaymentField}`;
+
+export const oneOffPaymentSection = (id: number): `one-off-payment-${number}` => `one-off-payment-${id}`;
+export const oneOffPaymentFieldName = (id: number, field: OneOffPaymentField): OneOffPaymentFieldName => `${oneOffPaymentSection(id)}-${field}`;
+
+export type InstallmentIncreaseField = keyof InstallmentIncreaseErrors;
+
+// A field of the increase of the installment. Its name is also its id.
+export type InstallmentIncreaseFieldName = `installment-increase-${InstallmentIncreaseField}`;
+
+export const installmentIncreaseFieldName = (field: InstallmentIncreaseField): InstallmentIncreaseFieldName => `installment-increase-${field}`;
+
+export type ErrorFieldName = ScreenFieldName | OneOffPaymentFieldName | InstallmentIncreaseFieldName;
+
 // The reason is given for the fields of the purchase card only: the other fields show their message under them.
 export type ErrorField = { name: ErrorFieldName; label: string; reason?: string };
 
 // The labels of the fields, for the form and for the list of errors.
-export const FIELD_LABELS: Record<ErrorFieldName, string> = {
+export const FIELD_LABELS: Record<ScreenFieldName, string> = {
     principal: "Capital à emprunter",
     price: "Prix du bien",
     purchaseFees: "Frais d’achat",
@@ -67,7 +86,7 @@ export type FieldErrors = {
 
 // The fields in error, in screen order, with the label that the form shows.
 export const listErrorFields = (errors: FieldErrors, insuranceMode: InsuranceMode): ErrorField[] => {
-    const inForm: [string | undefined, ErrorFieldName][] = [
+    const inForm: [string | undefined, ScreenFieldName][] = [
         [errors.principal, "principal"],
         [errors.price, "price"],
         [errors.purchaseFees, "purchaseFees"],
@@ -80,7 +99,7 @@ export const listErrorFields = (errors: FieldErrors, insuranceMode: InsuranceMod
         [errors.guaranteeFee, "guaranteeFee"],
         [errors.applicationFee, "applicationFee"],
     ];
-    const inCard: [string | undefined, ErrorFieldName][] = [
+    const inCard: [string | undefined, ScreenFieldName][] = [
         [errors.rate15, "rate15"],
         [errors.rate20, "rate20"],
         [errors.rate25, "rate25"],
@@ -94,12 +113,19 @@ export const listErrorFields = (errors: FieldErrors, insuranceMode: InsuranceMod
     ];
 };
 
+// The errors in one short sentence, for screen readers.
+export const describeErrorStatus = (title: string, errorFields: ErrorField[]): string =>
+    `${title}. Champs à corriger : ${errorFields.map((field) => field.label).join(", ")}.`;
+
+// The start of the sentence over the links to the fields in error.
+export const describeFieldsToCorrect = (count: number): string => (count === 1 ? "Corrigez ce champ" : "Corrigez ces champs");
+
 const frenchList = new Intl.ListFormat("fr-FR", { type: "conjunction" });
 
 // The title and the sentence of the error message of the purchase. A field of the form removes the whole card, a field of the card removes its cells.
 export const describePurchaseErrors = (errorFields: ErrorField[]): { title: string; intro: string } => {
     const isSingle = errorFields.length === 1;
-    const fieldsToCorrect = isSingle ? "Corrigez ce champ" : "Corrigez ces champs";
+    const fieldsToCorrect = describeFieldsToCorrect(errorFields.length);
 
     if (errorFields.some((field) => field.reason === undefined)) return { title: "Résultat non calculé", intro: `${fieldsToCorrect} pour voir la carte :` };
 
@@ -115,3 +141,41 @@ export const describePurchaseErrors = (errorFields: ErrorField[]): { title: stri
 
     return { title: `Résultat non calculé ${frenchList.format(missing)}`, intro: `${onlyRates ? rates : fieldsToCorrect} :` };
 };
+
+export const ONE_OFF_PAYMENT_LABELS: Record<OneOffPaymentField, string> = {
+    amount: "Montant",
+    installmentNumber: "Avec la mensualité n°",
+    earlyRepaymentFee: "Indemnités de remboursement anticipé",
+};
+
+// In the list of errors, the name of the payment comes first: “Versement 1 : mensualité n°”.
+const ONE_OFF_PAYMENT_ERROR_LABELS: Record<OneOffPaymentField, string> = {
+    amount: "montant",
+    installmentNumber: "mensualité n°",
+    earlyRepaymentFee: "indemnités de remboursement anticipé",
+};
+
+export const INSTALLMENT_INCREASE_LABELS: Record<InstallmentIncreaseField, string> = {
+    amount: "Augmenter ma mensualité de",
+    installmentNumber: "À partir de la mensualité n°",
+};
+
+// The labels of the form do not say, out of it, which field they name.
+const INSTALLMENT_INCREASE_ERROR_LABELS: Record<InstallmentIncreaseField, string> = {
+    amount: "montant",
+    installmentNumber: "mensualité n°",
+};
+
+// The fields in error of the increase, in the order of the screen.
+export const listInstallmentIncreaseErrorFields = (errors: InstallmentIncreaseErrors): ErrorField[] =>
+    (["amount", "installmentNumber"] as const)
+        .filter((field) => errors[field] !== undefined)
+        .map((field) => ({ name: installmentIncreaseFieldName(field), label: `Hausse de la mensualité : ${INSTALLMENT_INCREASE_ERROR_LABELS[field]}` }));
+
+// The fields in error of the one-off payments, in the order of the screen. The payments are given in the order of the list.
+export const listOneOffPaymentErrorFields = (payments: { id: number; errors: OneOffPaymentErrors }[]): ErrorField[] =>
+    payments.flatMap(({ id, errors }, index) =>
+        (["amount", "installmentNumber", "earlyRepaymentFee"] as const)
+            .filter((field) => errors[field] !== undefined)
+            .map((field) => ({ name: oneOffPaymentFieldName(id, field), label: `Versement ${index + 1} : ${ONE_OFF_PAYMENT_ERROR_LABELS[field]}` }))
+    );

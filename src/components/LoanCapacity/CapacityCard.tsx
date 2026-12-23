@@ -10,6 +10,10 @@ type CapacityCardProps = {
     amount: string;
     // What the amount includes and its duration: “Assurance comprise, sur 22 ans”.
     note: string;
+    // A second line of the note.
+    detail?: string;
+    // The amount is a sentence, as “6 ans et 6 mois plus tôt”: it goes on several lines.
+    isAmountWrapping?: boolean;
     // The verdict on the amount, between the dimension line and the note. Only the debt ratio has one.
     verdict?: { text: string; isOverLimit: boolean };
     // The note says the unit of the amount: it comes before the verdict.
@@ -17,11 +21,11 @@ type CapacityCardProps = {
 };
 
 // The result card: the amount, then a dimension line of the same width, then the verdict if there is one, and the note.
-export default function CapacityCard({ context, label, amount, note, verdict, isNoteFirst = false }: CapacityCardProps) {
+export default function CapacityCard({ context, label, amount, note, detail, isAmountWrapping = false, verdict, isNoteFirst = false }: CapacityCardProps) {
     const noteText = <Text className={classes.note}>{note}</Text>;
 
     return (
-        <div className={classes.card} data-surface="result">
+        <div className={classes.card} data-surface="result" data-wrapping={isAmountWrapping || undefined}>
             {context !== undefined && <Text className={classes.label}>{context}</Text>}
             <Text className={classes.label}>{label}</Text>
             <Text className={classes.amount} style={{ "--amount-length": amount.length }}>
@@ -39,6 +43,7 @@ export default function CapacityCard({ context, label, amount, note, verdict, is
                 </Text>
             )}
             {!isNoteFirst && noteText}
+            {detail !== undefined && <Text className={classes.note}>{detail}</Text>}
         </div>
     );
 }
