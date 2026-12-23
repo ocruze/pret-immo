@@ -6,7 +6,10 @@ import {
     box,
     chooseInsuranceRate,
     clippedElements,
+    compareButton,
+    detailButton,
     doubleTextSize,
+    earlyRepaymentButton,
     field,
     header,
     horizontalOverflow,
@@ -623,8 +626,6 @@ test.describe("summary of the selected setting", () => {
 });
 
 // The buttons of the selected setting, then the detail that they open.
-const detailButton = (page: Page) => summary(page).getByRole("button", { name: "Voir ce prêt en détail" });
-const earlyRepaymentButton = (page: Page) => summary(page).getByRole("button", { name: "Simuler des remboursements anticipés" });
 const backLink = (page: Page) => page.getByRole("link", { name: "Revenir à votre achat" });
 const reminder = (page: Page) => page.getByText(/^Votre prêt\s:/);
 const DETAIL_ADDRESS = /\/pret-immo\/\?objectif=achat&ecran=detail$/;
@@ -632,8 +633,6 @@ const EARLY_REPAYMENT_ADDRESS = /\/pret-immo\/\?objectif=achat&ecran=rembourseme
 const PURCHASE_ADDRESS = /\/pret-immo\/\?objectif=achat$/;
 
 test.describe("compare a loan with another contribution or another duration", () => {
-    const COMPARE = "Comparer avec un autre apport ou une autre durée";
-    const compareButton = (page: Page) => results(page).getByRole("button", { name: COMPARE, exact: true });
     const gotoLoan = async (page: Page, path: string) => {
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto(path);

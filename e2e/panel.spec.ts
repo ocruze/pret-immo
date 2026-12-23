@@ -227,7 +227,8 @@ test.describe("fees and costs", () => {
         await expect(amount(page, /^TAEG/)).toHaveText("—");
         await expect(amount(page, /^Taux effectif hors assurance/)).toHaveText("—");
         await expect(detailZones(page).getByText(reason, { exact: true })).toBeVisible();
-        await expect(detailZones(page).getByText(/^Sans les frais|payés avec le prêt, sont dans le capital/)).toHaveCount(0);
+        // The sentence of the fees stays under the chart: it is still true.
+        await expect(detailZones(page).getByText(/^Sans les frais|payés avec le prêt, sont dans le capital/)).toHaveCount(1);
     });
 });
 

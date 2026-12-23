@@ -1,8 +1,8 @@
 import { calculateDebtRatio, debtGaugeScale } from "./debtRatio";
 import { describeFieldsToCorrect } from "./errorFields";
-import { DEBT_TO_INCOME_LIMIT, hasInsurance, type BudgetBlocker, type GuaranteeType, type Insurance, type simulateLoan } from "./loan";
+import { DEBT_TO_INCOME_LIMIT, hasInsurance, type BudgetBlocker, type Insurance } from "./loan";
 import { formatCeiledCurrency, formatCurrency, formatDebtRatio, formatFlooredCurrency, formatRate, formatYears } from "./number";
-import { buildLoanCost, describeInsurance, type DebtPartKey, type SummaryRow } from "./resultSummary";
+import { describeInsurance, type DebtPartKey, type SummaryRow } from "./resultSummary";
 
 // A part of the gauge. The share is a fraction of the scale of the gauge, which is a fraction of the income.
 export type GaugePart = { key: DebtPartKey; share: number };
@@ -19,21 +19,16 @@ const BLOCKER_MESSAGES: Record<BudgetBlocker, string> = {
 // The sentence over the links to the fields in error.
 export const debtRatioErrorIntro = (fieldCount: number): string => `${describeFieldsToCorrect(fieldCount)} pour voir votre taux d’endettement :`;
 
-// Everything that the panel says in words and amounts for a given capital, from the inputs and the simulation of that capital.
+// Everything that the panel says in words and amounts for a given capital, from the inputs.
 export const buildDebtSummary = (params: {
     monthlyIncome: number;
     currentLoanInstallments: number;
     durationYears: number;
     interestRate: number;
     insurance: Insurance;
-    applicationFee: number;
-    guaranteeType: GuaranteeType;
-    guaranteeFee: number;
     principal: number;
-    simulation: ReturnType<typeof simulateLoan>;
 }) => {
-    const { monthlyIncome, currentLoanInstallments, durationYears, interestRate, insurance } = params;
-    const { applicationFee, guaranteeType, guaranteeFee, principal, simulation } = params;
+    const { monthlyIncome, currentLoanInstallments, durationYears, interestRate, insurance, principal } = params;
 
     const debt = calculateDebtRatio({ principal, interestRate, totalMonths: durationYears * 12, insurance, monthlyIncome, currentLoanInstallments });
     const { isOverLimit } = debt;
@@ -81,23 +76,13 @@ export const buildDebtSummary = (params: {
             : { label: "Marge", value: formatCurrency(debt.margin), note: "par mois, avant la limite" },
     ];
 
-    const loanCost = buildLoanCost({
-        principal,
-        principalName: "le capital à emprunter",
-        insurance,
-        applicationFee,
-        guaranteeType,
-        guaranteeFee,
-        simulation,
-    });
-
     return {
         debtRatio,
         isOverLimit,
         verdict,
         note: `${hasInsurance(insurance) ? "Assurance comprise" : "Sans assurance"}, sur ${formatYears(durationYears)}`,
-        // The message for screen readers: the same texts as the card, then why the TAEG is missing.
-        status: [`Taux d’endettement : ${debtRatio}. ${verdict}.`, loanCost.warning].filter((text) => text !== null).join(" "),
+        // The message for screen readers: the same texts as the card.
+        status: `Taux d’endettement : ${debtRatio}. ${verdict}.`,
         gauge: {
             parts,
             limitShare: DEBT_TO_INCOME_LIMIT / scale,
@@ -116,7 +101,6 @@ export const buildDebtSummary = (params: {
               }
             : null,
         originRows,
-        loanCost,
     };
 };
 

@@ -1,6 +1,5 @@
-import { describeMissingRates } from "./feeNote";
 import { DEBT_TO_INCOME_LIMIT, getAnnualEffectiveRateLabel, hasInsurance, type GuaranteeType, type InputMode, type Insurance, type simulateLoan } from "./loan";
-import { formatCurrency, formatEffectiveRate, formatFlooredCurrency, formatRate, formatWholeCurrency, formatYears } from "./number";
+import { formatCurrency, formatEffectiveRate, formatFlooredCurrency, formatRate, formatYears } from "./number";
 
 // The parts of the debt ratio, as the gauge and the lines of its list show them.
 export type DebtPartKey = "currentLoans" | "installment" | "insurance";
@@ -43,30 +42,6 @@ export const buildRateRow = (params: {
     return { ...rateLabel, value: formatOptionalRate(annualEffectiveRate) };
 };
 
-// “Ce que ce prêt coûte”, the same on both screens of the answer: the total cost, then the TAEG, and why the TAEG is missing.
-export const buildLoanCost = (params: {
-    principal: number;
-    // The words of the screen for the principal.
-    principalName: string;
-    insurance: Insurance;
-    applicationFee: number;
-    guaranteeType: GuaranteeType;
-    guaranteeFee: number;
-    simulation: ReturnType<typeof simulateLoan>;
-}): { rows: SummaryRow[]; warning: string | null } => {
-    const { principal, principalName, insurance, applicationFee, guaranteeType, guaranteeFee, simulation } = params;
-    const { totals, annualEffectiveRate } = simulation;
-    const totalRow =
-        applicationFee + guaranteeFee > 0
-            ? { label: "Coût total avec les frais", value: formatWholeCurrency(totals.totalCostIncludingFees), note: "intérêts, assurance et frais" }
-            : { label: "Coût total", value: formatWholeCurrency(totals.totalCost), note: "intérêts et assurance" };
-
-    return {
-        rows: [totalRow, buildRateRow({ insurance, applicationFee, guaranteeType, guaranteeFee, annualEffectiveRate })],
-        warning: describeMissingRates({ applicationFee, guaranteeFee, principal }, principalName),
-    };
-};
-
 // Everything that the panel says in words and amounts, from the inputs and the simulation of the capacity.
 export const buildResultSummary = (params: {
     inputMode: InputMode;
@@ -76,14 +51,10 @@ export const buildResultSummary = (params: {
     durationYears: number;
     interestRate: number;
     insurance: Insurance;
-    applicationFee: number;
-    guaranteeType: GuaranteeType;
-    guaranteeFee: number;
     principal: number;
     simulation: ReturnType<typeof simulateLoan>;
 }) => {
-    const { inputMode, monthlyIncome, currentLoanInstallments, monthlyBudget, durationYears, interestRate, insurance } = params;
-    const { applicationFee, guaranteeType, guaranteeFee, principal, simulation } = params;
+    const { inputMode, monthlyIncome, currentLoanInstallments, monthlyBudget, durationYears, interestRate, insurance, principal, simulation } = params;
     const { installment, insurancePerMonth } = simulation;
     const incomeShare = formatRate(DEBT_TO_INCOME_LIMIT * 100);
 
@@ -114,15 +85,6 @@ export const buildResultSummary = (params: {
         capacity: formatFlooredCurrency(principal),
         capacityNote: `${hasInsurance(insurance) ? "Assurance comprise" : "Sans assurance"}, sur ${formatYears(durationYears)}`,
         originRows,
-        loanCost: buildLoanCost({
-            principal,
-            principalName: "la capacité d’emprunt",
-            insurance,
-            applicationFee,
-            guaranteeType,
-            guaranteeFee,
-            simulation,
-        }),
     };
 };
 

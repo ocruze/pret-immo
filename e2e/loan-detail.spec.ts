@@ -7,6 +7,7 @@ import {
     box,
     chooseInsuranceRate,
     clippedElements,
+    compareButton,
     detailButton,
     detailHeader,
     detailTitle,
@@ -25,7 +26,6 @@ import {
 
 const DETAIL_TAB_TITLE = "Votre prêt en détail – Prêt immo";
 const EARLY_REPAYMENT_TAB_TITLE = "Simuler des remboursements anticipés – Prêt immo";
-const COMPARE = "Comparer avec un autre apport ou une autre durée";
 
 const costsLink = (page: Page) => viewLink(page, "Coûts du prêt");
 const earlyRepaymentLink = (page: Page) => viewLink(page, "Remboursements anticipés");
@@ -117,7 +117,7 @@ test.describe("screens of the answer", () => {
     });
 
     test("two buttons without help, then the comparison, follow “Ce que ce prêt coûte”", async ({ page }) => {
-        const compare = results(page).getByRole("button", { name: COMPARE, exact: true });
+        const compare = compareButton(page);
         const cost = await box(block(page, "Ce que ce prêt coûte"));
         const [detail, early, comparison] = await Promise.all([box(detailButton(page)), box(earlyRepaymentButton(page)), box(compare)]);
 
@@ -139,7 +139,7 @@ test.describe("screens of the answer", () => {
     ] as const) {
         test(`at ${width} px, the buttons are ${expected}`, async ({ page }) => {
             await page.setViewportSize({ width, height: 900 });
-            const compare = results(page).getByRole("button", { name: COMPARE, exact: true });
+            const compare = compareButton(page);
             const [detail, early, comparison] = await Promise.all([box(detailButton(page)), box(earlyRepaymentButton(page)), box(compare)]);
 
             if (width === 320) {
@@ -190,22 +190,51 @@ test.describe("opening of the detail", () => {
         });
     }
 
-    test("an address of the detail without a loan shows the screen of the objective, and loses “ecran”", async ({ page }) => {
+    const withoutLoan: [string, string, string, RegExp][] = [
+        ["an error", "Taux d’intérêt", "", /^Résultat non calculé/],
+        ["no budget left", "Crédits en cours", "1000", /^Aucune capacité d’emprunt calculable/],
+    ];
+    for (const [cause, name, value, message] of withoutLoan) {
+        test(`with ${cause}, an address of the detail shows the screen of the objective, and loses “ecran”`, async ({ page }) => {
+            await openDetail(page);
+            await page.goBack();
+            await field(page, name).fill(value);
+            const length = await page.evaluate(() => window.history.length);
+
+            await page.goForward();
+
+            await expect(page).toHaveURL(/\/pret-immo\/$/);
+            await expect(page.getByRole("heading", { level: 1, name: "Combien pouvez-vous emprunter ?" })).toBeVisible();
+            await expect(results(page).getByRole("group", { name: message })).toBeVisible();
+            expect(await page.evaluate(() => window.history.length)).toBe(length);
+        });
+    }
+
+    test("the focus outline of a view goes over the link at its side", async ({ page }) => {
         await openDetail(page);
-        await page.goBack();
-        await field(page, "Taux d’intérêt").fill("");
-        const length = await page.evaluate(() => window.history.length);
+        await costsLink(page).focus();
+        await page.keyboard.press("Tab");
+        await page.keyboard.press("Shift+Tab");
 
-        await page.goForward();
-
-        await expect(page).toHaveURL(/\/pret-immo\/$/);
-        await expect(page.getByRole("heading", { level: 1, name: "Combien pouvez-vous emprunter ?" })).toBeVisible();
-        await expect(results(page).getByRole("group", { name: /^Résultat non calculé/ })).toBeVisible();
-        expect(await page.evaluate(() => window.history.length)).toBe(length);
+        await expect(costsLink(page)).toBeFocused();
+        await expect(costsLink(page)).toHaveCSS("z-index", "1");
+        await expect(earlyRepaymentLink(page)).toHaveCSS("z-index", "auto");
     });
 });
 
 test.describe("view of the costs", () => {
+    test("fees that reach the capital: the reason is under the missing rates, not under the chart", async ({ page }) => {
+        await page.goto("./?objectif=montant");
+        await field(page, "Capital à emprunter").fill("1000");
+        await openSection(page, "Frais de dossier et de courtage");
+        await field(page, "Frais de dossier et de courtage").fill("1000");
+        await openDetail(page);
+
+        await expect(results(page).getByText(/^Les frais atteignent ou dépassent le capital à emprunter/)).toBeVisible();
+        await expect(page.getByText(/^Les frais atteignent/)).toHaveCount(1);
+        await expect(page.getByText("Sans les frais de dossier et de courtage.", { exact: true })).toBeVisible();
+    });
+
     test("shows what is repaid, the fees, then the costs and rates, and the chart and the table", async ({ page }) => {
         await fillMockup(page);
         await openDetail(page);
@@ -281,7 +310,7 @@ test.describe("view of the early repayment, before any entry", () => {
             line("Intérêts", "123 962 €"),
             line("Assurance", "9 786 €"),
         ]);
-        await expect(results(page).getByRole("status")).toHaveText("Aucun remboursement anticipé compté.");
+        await expect(results(page).getByRole("status")).toHaveText(/^Aucun remboursement anticipé compté\. Fin du prêt : \S+ \d{4}\.$/);
     });
 
     test("has no insurance line without insurance, and the block leaves with the first entry", async ({ page }) => {

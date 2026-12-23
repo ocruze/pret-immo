@@ -35,16 +35,6 @@ type LoanDetailProps = {
 // One loan in detail: what it is and the views, over the full width, then the two zones of the view.
 // The header stays in the page when the view changes: the link that was chosen keeps the focus.
 export default function LoanDetail({ titleRef, loan, back, view, viewHref, onViewSelect, earlyRepayment, reading }: LoanDetailProps) {
-    const { principal, interestRate, durationYears, insurance, simulation } = loan;
-    const reminder = buildLoanReminder({
-        principal,
-        interestRate,
-        durationYears,
-        installment: simulation.installment,
-        firstPremium: simulation.insurancePerMonth[0] ?? 0,
-        insurance,
-    });
-
     // A real link, which the page follows without a new load.
     const follow = (event: MouseEvent<HTMLAnchorElement>, move: () => void) => {
         if (!isPlainClick(event)) return;
@@ -64,7 +54,9 @@ export default function LoanDetail({ titleRef, loan, back, view, viewHref, onVie
                         Votre prêt en détail
                     </Title>
                     <Text size="lg">
-                        {reminder.map(({ text, isStrong }) => (isStrong ? <strong key={text}>{text}</strong> : <Fragment key={text}>{text}</Fragment>))}
+                        {buildLoanReminder(loan).map(({ text, isStrong }) =>
+                            isStrong ? <strong key={text}>{text}</strong> : <Fragment key={text}>{text}</Fragment>
+                        )}
                     </Text>
                 </div>
                 <nav aria-label="Vues du prêt" className={classes.views}>

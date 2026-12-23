@@ -401,7 +401,7 @@ describe("buildPurchaseLoan", () => {
     it("names the capital as the screen does, when the fees reach it", () => {
         const loan = loanOf({ inputs: { price: 1000, purchaseFees: 0, availableContribution: 0 }, selection: { row: "first", column: 20 } })!;
 
-        expect(buildLoanDetail(loan).feeNote).toBe(
+        expect(buildLoanDetail(loan).costWarning).toBe(
             "Les frais atteignent ou dépassent le capital emprunté : le TAEG et le taux effectif hors assurance ne sont pas calculables."
         );
     });

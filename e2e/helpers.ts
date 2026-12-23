@@ -14,6 +14,7 @@ export const viewLink = (page: Page, name: "Coûts du prêt" | "Remboursements a
     page.getByRole("navigation", { name: "Vues du prêt" }).getByRole("link", { name });
 export const detailButton = (page: Page) => results(page).getByRole("button", { name: "Voir ce prêt en détail" });
 export const earlyRepaymentButton = (page: Page) => results(page).getByRole("button", { name: "Simuler des remboursements anticipés" });
+export const compareButton = (page: Page) => results(page).getByRole("button", { name: "Comparer avec un autre apport ou une autre durée", exact: true });
 // The form is on the screen of the loan, and the chart and the table are in the detail: goes back, changes the loan, opens the detail again.
 export const onLoan = async (page: Page, change: () => Promise<unknown>) => {
     await backToLoan(page);

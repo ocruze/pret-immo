@@ -1,4 +1,4 @@
-import { Title } from "@mantine/core";
+import { Text, Title } from "@mantine/core";
 
 import { buildLoanDetail, type Loan } from "../../lib/loanDetail";
 import RepaymentChart from "../LoanCapacity/RepaymentChart";
@@ -8,7 +8,7 @@ import zones from "../LoanCapacity/LoanCapacity.module.css";
 
 // The two zones of the view of the costs: what is repaid and the fees, then the costs and the rates.
 export default function LoanCosts({ loan }: { loan: Loan }) {
-    const { repayment, feeNote, feeRows, costRows } = buildLoanDetail(loan);
+    const { repayment, feeNote, feeRows, costRows, costWarning } = buildLoanDetail(loan);
 
     return (
         <>
@@ -28,6 +28,11 @@ export default function LoanCosts({ loan }: { loan: Loan }) {
                     Coûts et taux
                 </Title>
                 <SummaryList rows={costRows} />
+                {costWarning !== null && (
+                    <Text size="sm" c="dimmed">
+                        {costWarning}
+                    </Text>
+                )}
             </section>
         </>
     );

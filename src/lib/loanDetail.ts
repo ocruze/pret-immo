@@ -1,14 +1,28 @@
-import { describeFees } from "./feeNote";
+import { describeFees, describeMissingRates } from "./feeNote";
 import { hasInsurance, type GuaranteeType, type Insurance, type simulateLoan } from "./loan";
 import { formatCurrency, formatFlooredCurrency, formatWholeCurrency } from "./number";
 import { buildRateRow, formatOptionalRate, type SummaryRow } from "./resultSummary";
+
+// A loan of the simulator, as the detail shows it: whatever the objective that it comes from.
+export type Loan = {
+    principal: number;
+    // The words of the screen for the principal.
+    principalName: string;
+    interestRate: number;
+    durationYears: number;
+    insurance: Insurance;
+    applicationFee: number;
+    guaranteeType: GuaranteeType;
+    guaranteeFee: number;
+    isGuaranteeFinanced: boolean;
+    simulation: ReturnType<typeof simulateLoan>;
+};
 
 // A part of the repaid amount. The share comes from the amounts before rounding.
 export type RepaymentPart = { key: "capital" | "interest" | "insurance"; label: string; value: string; share: number };
 
 // The title and the parts of the chart “Vous rembourserez”. The capital is floored like the capacity. The other amounts are rounded.
-const buildRepayment = (params: { principal: number; insurance: Insurance; simulation: ReturnType<typeof simulateLoan> }) => {
-    const { principal, insurance, simulation } = params;
+const buildRepayment = ({ principal, insurance, simulation }: Loan) => {
     const { totals } = simulation;
     const repaidAmount = totals.totalRepaid;
 
@@ -30,14 +44,7 @@ const buildRepayment = (params: { principal: number; insurance: Insurance; simul
 };
 
 // The lines of “Frais”. Empty without fees.
-const buildFeeRows = (params: {
-    applicationFee: number;
-    guaranteeFee: number;
-    isGuaranteeFinanced: boolean;
-    simulation: ReturnType<typeof simulateLoan>;
-}): SummaryRow[] => {
-    const { applicationFee, guaranteeFee, isGuaranteeFinanced, simulation } = params;
-
+const buildFeeRows = ({ applicationFee, guaranteeFee, isGuaranteeFinanced, simulation }: Loan): SummaryRow[] => {
     return [
         ...(applicationFee > 0 ? [{ label: "Frais de dossier et de courtage", value: formatCurrency(applicationFee), note: "payés comptant" }] : []),
         ...(guaranteeFee > 0
@@ -55,49 +62,48 @@ const buildFeeRows = (params: {
     ];
 };
 
+const hasFees = ({ applicationFee, guaranteeFee }: Loan) => applicationFee + guaranteeFee > 0;
+
+const totalCostRow = ({ simulation }: Loan): SummaryRow => ({
+    label: "Coût total",
+    value: formatWholeCurrency(simulation.totals.totalCost),
+    note: "intérêts et assurance",
+});
+
+const totalCostWithFeesRow = ({ simulation }: Loan): SummaryRow => ({
+    label: "Coût total avec les frais",
+    value: formatWholeCurrency(simulation.totals.totalCostIncludingFees),
+    note: "intérêts, assurance et frais",
+});
+
+const rateRow = (loan: Loan): SummaryRow => buildRateRow({ ...loan, annualEffectiveRate: loan.simulation.annualEffectiveRate });
+
+// “Ce que ce prêt coûte”, the same on both screens of the answer: the total cost, then the TAEG, and why the TAEG is missing.
+export const buildLoanCost = (loan: Loan): { rows: SummaryRow[]; warning: string | null } => ({
+    rows: [hasFees(loan) ? totalCostWithFeesRow(loan) : totalCostRow(loan), rateRow(loan)],
+    warning: describeMissingRates(loan),
+});
+
 // The lines of “Coûts et taux”.
-const buildCostRows = (params: {
-    insurance: Insurance;
-    applicationFee: number;
-    guaranteeType: GuaranteeType;
-    guaranteeFee: number;
-    simulation: ReturnType<typeof simulateLoan>;
-}): SummaryRow[] => {
-    const { insurance, applicationFee, guaranteeType, guaranteeFee, simulation } = params;
-    const { totals, annualEffectiveRate, annualEffectiveRateWithoutInsurance } = simulation;
-    const hasFees = applicationFee + guaranteeFee > 0;
+const buildCostRows = (loan: Loan): SummaryRow[] => {
+    const { totals, annualEffectiveRateWithoutInsurance } = loan.simulation;
 
     return [
         { label: "Total remboursé", value: formatWholeCurrency(totals.totalRepaid), note: "crédit et assurance" },
-        ...(hasFees ? [{ label: "Total payé", value: formatWholeCurrency(totals.totalPaidIncludingFees), note: "crédit, assurance et frais" }] : []),
-        { label: "Coût total", value: formatWholeCurrency(totals.totalCost), note: "intérêts et assurance" },
-        ...(hasFees
-            ? [{ label: "Coût total avec les frais", value: formatWholeCurrency(totals.totalCostIncludingFees), note: "intérêts, assurance et frais" }]
-            : []),
-        buildRateRow({ insurance, applicationFee, guaranteeType, guaranteeFee, annualEffectiveRate }),
+        ...(hasFees(loan) ? [{ label: "Total payé", value: formatWholeCurrency(totals.totalPaidIncludingFees), note: "crédit, assurance et frais" }] : []),
+        totalCostRow(loan),
+        ...(hasFees(loan) ? [totalCostWithFeesRow(loan)] : []),
+        rateRow(loan),
         { label: "Taux effectif hors assurance", value: formatOptionalRate(annualEffectiveRateWithoutInsurance), note: "intérêts et frais" },
     ];
-};
-
-// A loan of the simulator, as the detail shows it: whatever the objective that it comes from.
-export type Loan = {
-    principal: number;
-    // The words of the screen for the principal.
-    principalName: string;
-    interestRate: number;
-    durationYears: number;
-    insurance: Insurance;
-    applicationFee: number;
-    guaranteeType: GuaranteeType;
-    guaranteeFee: number;
-    isGuaranteeFinanced: boolean;
-    simulation: ReturnType<typeof simulateLoan>;
 };
 
 // Everything that the view of the costs says in words and amounts.
 export const buildLoanDetail = (loan: Loan) => ({
     repayment: buildRepayment(loan),
-    feeNote: describeFees(loan, loan.principalName),
+    feeNote: describeFees(loan),
     feeRows: buildFeeRows(loan),
     costRows: buildCostRows(loan),
+    // Under the rates: why they are missing.
+    costWarning: describeMissingRates(loan),
 });

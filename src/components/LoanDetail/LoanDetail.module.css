@@ -64,6 +64,11 @@
     text-decoration: none;
     overflow-wrap: break-word;
 
+    /* The outline goes over the link at its side. */
+    &:focus-visible {
+        z-index: 1;
+    }
+
     &[aria-current] {
         background-color: var(--mantine-color-white);
         color: var(--mantine-primary-color-filled);

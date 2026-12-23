@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buildDebtSummary, debtRatioErrorIntro } from "./debtSummary";
-import { simulateLoan, type GuaranteeType, type Insurance } from "./loan";
+import { type Insurance } from "./loan";
 
 // The texts hold no-break spaces. The tests read them as plain text.
 const plain = (text: string | null | undefined) => text?.replace(/[\u00A0\u202F]/g, " ");
@@ -13,13 +13,9 @@ type Scenario = {
     durationYears?: number;
     interestRate?: number;
     insurance?: Insurance;
-    applicationFee?: number;
-    guaranteeType?: GuaranteeType;
-    guaranteeFee?: number;
-    isGuaranteeFinanced?: boolean;
 };
 
-// The same calls as the page: the simulation of the entered capital, then the summary.
+// The same calls as the page: the summary of the entered capital.
 const summarize = (scenario: Scenario = {}) => {
     const {
         principal = 200000,
@@ -28,31 +24,14 @@ const summarize = (scenario: Scenario = {}) => {
         durationYears = 25,
         interestRate = 3.8,
         insurance = { mode: "flat", monthlyPremium: 0 },
-        applicationFee = 0,
-        guaranteeType = "none",
-        guaranteeFee = 0,
-        isGuaranteeFinanced = false,
     } = scenario;
-    const simulation = simulateLoan({
-        principal,
-        interestRate,
-        totalMonths: durationYears * 12,
-        insurance,
-        applicationFee,
-        guaranteeFee,
-        isGuaranteeFinanced,
-    });
     return buildDebtSummary({
         monthlyIncome,
         currentLoanInstallments,
         durationYears,
         interestRate,
         insurance,
-        applicationFee,
-        guaranteeType,
-        guaranteeFee,
         principal,
-        simulation,
     });
 };
 
@@ -232,46 +211,5 @@ describe("debtRatioErrorIntro", () => {
     it("says “ce champ” for one field and “ces champs” for several", () => {
         expect(debtRatioErrorIntro(1)).toBe("Corrigez ce champ pour voir votre taux d’endettement :");
         expect(debtRatioErrorIntro(2)).toBe("Corrigez ces champs pour voir votre taux d’endettement :");
-    });
-});
-
-// resultSummary.test.ts covers every guarantee. These cases check that the amount passes the guarantee type.
-describe("the TAEG label and the guarantee type (amount objective)", () => {
-    it.each<{ guaranteeType: GuaranteeType; label: string; note?: string }>([
-        { guaranteeType: "none", label: "TAEG estimé" },
-        { guaranteeType: "caution", label: "TAEG partiel", note: "frais de garantie non saisis" },
-    ])("says “$label” for the guarantee “$guaranteeType” without guarantee fees", ({ guaranteeType, label, note }) => {
-        const { loanCost } = summarize({ guaranteeType, insurance: { mode: "flat", monthlyPremium: 30 }, applicationFee: 1000 });
-
-        const rateRow = loanCost.rows.find((row) => row.label.startsWith("TAEG"));
-        expect([rateRow?.label, rateRow?.note]).toEqual([label, note]);
-    });
-});
-
-describe("what this loan costs, for a given capital", () => {
-    it("gives the same two lines as the capacity: 200 000 € of the board “dessus”", () => {
-        const { loanCost } = summarize();
-
-        expect(loanCost.rows.map((row) => [row.label, plain(row.value), row.note])).toEqual([
-            ["Coût total", "110 114 €", "intérêts et assurance"],
-            ["TAEG partiel", "3,87 %", "assurance et frais de dossier et de courtage non saisis"],
-        ]);
-        expect(loanCost.warning).toBeNull();
-    });
-
-    it("names the capital to borrow when the fees reach it: 1 000 € with 1 000 € of application fee", () => {
-        const { loanCost } = summarize({ principal: 1000, applicationFee: 1000 });
-
-        expect(loanCost.warning).toBe(
-            "Les frais atteignent ou dépassent le capital à emprunter : le TAEG et le taux effectif hors assurance ne sont pas calculables."
-        );
-    });
-
-    it("says to screen readers why there is no TAEG, after the debt ratio", () => {
-        const { status } = summarize({ principal: 1000, applicationFee: 1000 });
-
-        expect(plain(status)).toBe(
-            "Taux d’endettement : 0,2 %. Sous la limite de 35 %. Les frais atteignent ou dépassent le capital à emprunter : le TAEG et le taux effectif hors assurance ne sont pas calculables."
-        );
     });
 });

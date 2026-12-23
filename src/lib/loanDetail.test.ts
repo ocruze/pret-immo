@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { calculateMaxLoanPrincipal, simulateLoan, type GuaranteeType, type Insurance } from "./loan";
-import { buildLoanDetail } from "./loanDetail";
+import { buildLoanCost, buildLoanDetail, type Loan } from "./loanDetail";
 
 const NBSP = "\u00A0";
 const NNBSP = "\u202F";
@@ -9,6 +9,7 @@ const EURO = `${NBSP}€`;
 
 type Scenario = {
     principal: number;
+    principalName?: string;
     durationYears?: number;
     interestRate?: number;
     insurance?: Insurance;
@@ -18,10 +19,11 @@ type Scenario = {
     isGuaranteeFinanced?: boolean;
 };
 
-// The same calls as the page: the simulation of the capital, then its detail.
-const detail = (scenario: Scenario) => {
+// The same calls as the page: the simulation of the capital gives the loan.
+const loanOf = (scenario: Scenario): Loan => {
     const {
         principal,
+        principalName = "le capital à emprunter",
         durationYears = 25,
         interestRate = 3.8,
         insurance = { mode: "flat", monthlyPremium: 0 },
@@ -32,9 +34,9 @@ const detail = (scenario: Scenario) => {
     } = scenario;
     const totalMonths = durationYears * 12;
     const simulation = simulateLoan({ principal, interestRate, totalMonths, insurance, applicationFee, guaranteeFee, isGuaranteeFinanced });
-    return buildLoanDetail({
+    return {
         principal,
-        principalName: "le capital à emprunter",
+        principalName,
         interestRate,
         durationYears,
         insurance,
@@ -43,8 +45,9 @@ const detail = (scenario: Scenario) => {
         guaranteeFee,
         isGuaranteeFinanced,
         simulation,
-    });
+    };
 };
+const detail = (scenario: Scenario) => buildLoanDetail(loanOf(scenario));
 
 const remaining: Insurance = { mode: "rate", annualRate: 0.3, basis: "remaining" };
 
@@ -110,12 +113,16 @@ describe("the costs and rates of the detail", () => {
         ]);
     });
 
-    it("shows “—” for both rates and explains it under the chart when the fees reach the capital", () => {
-        const { costRows, feeNote } = detail({ principal: 1000, applicationFee: 1000 });
+    it("shows “—” for both rates and explains it under them when the fees reach the capital", () => {
+        const { costRows, costWarning, feeNote } = detail({ principal: 1000, applicationFee: 1000 });
 
         expect(costRows.find((row) => row.label.startsWith("TAEG"))?.value).toBe("—");
         expect(costRows.find((row) => row.label === "Taux effectif hors assurance")?.value).toBe("—");
-        expect(feeNote).toBe("Les frais atteignent ou dépassent le capital à emprunter : le TAEG et le taux effectif hors assurance ne sont pas calculables.");
+        expect(costWarning).toBe(
+            "Les frais atteignent ou dépassent le capital à emprunter : le TAEG et le taux effectif hors assurance ne sont pas calculables."
+        );
+        expect(feeNote).toBe("Sans les frais de dossier et de courtage.");
+        expect(detail(mockup).costWarning).toBeNull();
     });
 });
 
@@ -174,5 +181,54 @@ describe("what the user will repay", () => {
         ]);
         expect(parts[0].share).toBeCloseTo(1, 12);
         expect(parts[1].share).toBe(0);
+    });
+});
+
+describe("the TAEG label and the guarantee type", () => {
+    // The first case is the example of the issue #29: no guarantee, insurance of 30 € per month, 1 000 € of application fees.
+    it.each<{ guaranteeType: GuaranteeType; guaranteeFee: number; label: string; note?: string }>([
+        { guaranteeType: "none", guaranteeFee: 0, label: "TAEG estimé" },
+        { guaranteeType: "caution", guaranteeFee: 0, label: "TAEG partiel", note: "frais de garantie non saisis" },
+        { guaranteeType: "mortgage", guaranteeFee: 0, label: "TAEG partiel", note: "frais de garantie non saisis" },
+        { guaranteeType: "caution", guaranteeFee: 2000, label: "TAEG estimé" },
+        { guaranteeType: "mortgage", guaranteeFee: 2000, label: "TAEG estimé" },
+    ])("says “$label” for the guarantee “$guaranteeType” with $guaranteeFee € of fees", ({ guaranteeType, guaranteeFee, label, note }) => {
+        const loanCost = buildLoanCost(
+            loanOf({ principal: 200000, guaranteeType, guaranteeFee, insurance: { mode: "flat", monthlyPremium: 30 }, applicationFee: 1000 })
+        );
+
+        const rateRow = loanCost.rows.find((row) => row.label.startsWith("TAEG"));
+        expect([rateRow?.label, rateRow?.note]).toEqual([label, note]);
+    });
+});
+
+describe("what this loan costs", () => {
+    it("gives the total cost with the fees, then the TAEG, without a warning: the example of the mockup", () => {
+        expect(buildLoanCost(loanOf(mockup))).toEqual({
+            rows: [
+                { label: "Coût total avec les frais", value: `136${NNBSP}748${EURO}`, note: "intérêts, assurance et frais" },
+                { label: "TAEG estimé", value: `4,31${NBSP}%` },
+            ],
+            warning: null,
+        });
+    });
+
+    it("gives the total cost without the fees when there are none, and the rate says what is missing", () => {
+        expect(buildLoanCost(loanOf({ principal: 176064.06 }))).toEqual({
+            rows: [
+                { label: "Coût total", value: `96${NNBSP}936${EURO}`, note: "intérêts et assurance" },
+                { label: "TAEG partiel", value: `3,87${NBSP}%`, note: "assurance et frais de dossier et de courtage non saisis" },
+            ],
+            warning: null,
+        });
+    });
+
+    it("says why there is no TAEG when the fees reach the principal, with the name that the screen gives it", () => {
+        const loanCost = buildLoanCost(loanOf({ principal: 1934, principalName: "la capacité d’emprunt", guaranteeFee: 2000, isGuaranteeFinanced: true }));
+
+        expect(loanCost.rows[1].value).toBe("—");
+        expect(loanCost.warning).toBe(
+            "Les frais atteignent ou dépassent la capacité d’emprunt : le TAEG et le taux effectif hors assurance ne sont pas calculables."
+        );
     });
 });

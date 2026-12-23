@@ -25,7 +25,7 @@ import {
     type InputMode,
     type Insurance,
 } from "../../lib/loan";
-import type { Loan } from "../../lib/loanDetail";
+import { buildLoanCost, type Loan } from "../../lib/loanDetail";
 import { formatCurrency, formatExactCurrency, numberFromInput } from "../../lib/number";
 import { objectiveSearch, type LoanView, type Objective, type Screen } from "../../lib/objective";
 import { validatePurchaseInputs, type PurchaseInputs } from "../../lib/purchase";
@@ -296,9 +296,6 @@ export default function LoanCapacity(props: LoanCapacityProps) {
                   durationYears,
                   interestRate,
                   insurance,
-                  applicationFee,
-                  guaranteeType,
-                  guaranteeFee,
                   principal: maxLoanPrincipal,
                   simulation,
               })
@@ -311,11 +308,7 @@ export default function LoanCapacity(props: LoanCapacityProps) {
                   durationYears,
                   interestRate,
                   insurance,
-                  applicationFee,
-                  guaranteeType,
-                  guaranteeFee,
                   principal: loanPrincipal,
-                  simulation,
               })
             : null;
 
@@ -334,6 +327,7 @@ export default function LoanCapacity(props: LoanCapacityProps) {
               simulation,
           }
         : null;
+    const loanCost = resultLoan === null ? null : buildLoanCost(resultLoan);
     const loan = isPurchase ? buildPurchaseLoan({ ...purchaseCardParams, card: purchaseCard, selection: keptSelection, guaranteeType }) : resultLoan;
 
     // The detail needs a loan: without one, the screen of the objective shows.
@@ -357,10 +351,10 @@ export default function LoanCapacity(props: LoanCapacityProps) {
         if (hasInputErrors) return describeErrorStatus(ERROR_TITLE, errorFields);
         const warning = interestRateWarning === undefined ? "" : ` ${interestRateWarning}`;
         if (blockerMessage !== null) return `${BLOCKED_TITLE}. ${blockerMessage}${warning}`;
-        if (debtSummary !== null) return `${debtSummary.status}${warning}`;
+        // The fees can remove the rates without changing the capacity or the debt ratio.
+        const missingRates = loanCost === null || loanCost.warning === null ? "" : ` ${loanCost.warning}`;
+        if (debtSummary !== null) return `${debtSummary.status}${missingRates}${warning}`;
         if (summary === null) return "";
-        // The fees can remove the rates without changing the capacity.
-        const missingRates = summary.loanCost.warning === null ? "" : ` ${summary.loanCost.warning}`;
         return `Capacité d’emprunt : ${summary.capacity}. ${summary.capacityNote}.${missingRates}${warning}`;
     };
     const resultStatus = getResultStatus();
@@ -380,7 +374,6 @@ export default function LoanCapacity(props: LoanCapacityProps) {
         return null;
     };
     const resultCard = getResultCard();
-    const loanCost = summary?.loanCost ?? debtSummary?.loanCost ?? null;
     const openView = (nextView: LoanView) => openScreen(() => onObjectiveSelect(objective, nextView));
 
     const summaries = {
@@ -423,8 +416,7 @@ export default function LoanCapacity(props: LoanCapacityProps) {
                             view={purchaseView}
                             onViewChange={setPurchaseView}
                             onFocusField={focusField}
-                            onOpenDetail={() => openView("costs")}
-                            onOpenEarlyRepayment={() => openView("earlyRepayment")}
+                            onOpenView={openView}
                         />
                     ) : (
                         <ResultPanel
@@ -441,11 +433,7 @@ export default function LoanCapacity(props: LoanCapacityProps) {
                             {loanCost !== null && (
                                 <div className={classes.loanBlock}>
                                     <LoanCostBlock cost={loanCost} />
-                                    <LoanActions
-                                        onOpenDetail={() => openView("costs")}
-                                        onOpenEarlyRepayment={() => openView("earlyRepayment")}
-                                        onCompare={comparison === null ? null : () => openInPurchase(comparison)}
-                                    />
+                                    <LoanActions onOpenView={openView} onCompare={comparison === null ? null : () => openInPurchase(comparison)} />
                                 </div>
                             )}
                         </ResultPanel>

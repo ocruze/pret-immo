@@ -40,7 +40,7 @@ export default function EarlyRepaymentScreen({ earlyRepayment, reading, loan }: 
 
     // The year does not stop the calculation: it is not in the list of the errors.
     const errorStatus = [describeErrorStatus(ERROR_TITLE, errorFields), ...(yearError === undefined ? [] : [`${yearError}.`])].join(" ");
-    const status = simulation === null ? errorStatus : describeEarlyRepaymentStatus({ result, simulation, yearError });
+    const status = simulation === null ? errorStatus : describeEarlyRepaymentStatus({ result, simulation, yearError, firstInstallment });
 
     return (
         <>

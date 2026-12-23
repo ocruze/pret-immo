@@ -1007,13 +1007,13 @@ test.describe("page quality", () => {
 test.describe("what screen readers get", () => {
     test("the message says that the result is gone, and which payment needs attention", async ({ page }) => {
         await openFromButton(page);
-        await expect(status(page)).toHaveText("Aucun remboursement anticipé compté.");
+        await expect(status(page)).toHaveText(/^Aucun remboursement anticipé compté\. Fin du prêt : \S+ \d{4}\.$/);
         await addPayment(page, "10000", "60");
         await expect(status(page)).toContainText("Versement 1 : votre contrat peut le refuser.");
 
         await removeButton(page, 1).click();
 
-        await expect(status(page)).toHaveText("Aucun remboursement anticipé compté.");
+        await expect(status(page)).toHaveText(/^Aucun remboursement anticipé compté\. Fin du prêt : \S+ \d{4}\.$/);
     });
 
     test("the table of the comparison has its visible title as name", async ({ page }) => {

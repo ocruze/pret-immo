@@ -1,6 +1,7 @@
 import { Alert, Text } from "@mantine/core";
 import { IconAlertCircle } from "@tabler/icons-react";
 
+import type { LoanView } from "../../lib/objective";
 import type { PurchaseSummary as Summary } from "../../lib/purchaseSummary";
 import CapacityCard from "./CapacityCard";
 import LoanActions from "./LoanActions";
@@ -12,12 +13,11 @@ import panelClasses from "./PurchasePanel.module.css";
 
 type PurchaseSummaryProps = {
     summary: Summary;
-    onOpenDetail: () => void;
-    onOpenEarlyRepayment: () => void;
+    onOpenView: (view: LoanView) => void;
 };
 
 // The selected setting, under the card: the installment and its verdict, the amounts that explain them, then the way to the whole loan.
-export default function PurchaseSummary({ summary, onOpenDetail, onOpenEarlyRepayment }: PurchaseSummaryProps) {
+export default function PurchaseSummary({ summary, onOpenView }: PurchaseSummaryProps) {
     if (summary.kind === "unavailable") return <Text fw={600}>{summary.message}</Text>;
 
     const { context, loan, rows, shortfall } = summary;
@@ -56,7 +56,7 @@ export default function PurchaseSummary({ summary, onOpenDetail, onOpenEarlyRepa
                 </Alert>
             )}
 
-            {loan !== null && <LoanActions onOpenDetail={onOpenDetail} onOpenEarlyRepayment={onOpenEarlyRepayment} onCompare={null} />}
+            {loan !== null && <LoanActions onOpenView={onOpenView} onCompare={null} />}
         </section>
     );
 }

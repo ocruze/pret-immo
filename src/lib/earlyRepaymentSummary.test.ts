@@ -14,7 +14,8 @@ import {
     describeRefusableAmount,
 } from "./earlyRepaymentSummary";
 import type { FirstInstallment } from "./installmentDate";
-import type { Insurance } from "./loan";
+import { simulateLoan, type Insurance } from "./loan";
+import type { Loan } from "./loanDetail";
 
 // The texts hold no-break spaces: the tests read them as normal spaces.
 const asRead = (text: string) => text.replace(/\s/g, " ");
@@ -23,30 +24,39 @@ const sentence = (parts: { text: string }[]) => asRead(parts.map((part) => part.
 // The loan of the issue: 176 064 € at 3.8 % over 25 years, an installment of 910,00 €.
 const noInsurance: Insurance = { mode: "flat", monthlyPremium: 0 };
 const initialRate: Insurance = { mode: "rate", annualRate: 0.3, basis: "initial" };
-const loan = { principal: 176064.06, interestRate: 3.8, durationYears: 25, installment: 910, firstPremium: 0, insurance: noInsurance };
+const loanWith = (insurance: Insurance, durationYears = 25): Loan => {
+    const terms = { principal: 176064.06, interestRate: 3.8, insurance, applicationFee: 0, guaranteeFee: 0, isGuaranteeFinanced: false };
+    const simulation = simulateLoan({ ...terms, totalMonths: durationYears * 12 });
+    return { ...terms, principalName: "le capital à emprunter", durationYears, guaranteeType: "none", simulation };
+};
 
 describe("buildLoanReminder", () => {
     it("gives the capital, the rate, the duration, the installment and no insurance", () => {
-        expect(sentence(buildLoanReminder(loan))).toBe("Votre prêt : 176 064 € à 3,8 % sur 25 ans, 910,00 € par mois, sans assurance.");
+        expect(sentence(buildLoanReminder(loanWith(noInsurance)))).toBe("Votre prêt : 176 064 € à 3,8 % sur 25 ans, 910,00 € par mois, sans assurance.");
     });
 
     it("adds the premium of an insurance", () => {
-        expect(sentence(buildLoanReminder({ ...loan, firstPremium: 44.016, insurance: initialRate }))).toBe(
+        expect(sentence(buildLoanReminder(loanWith(initialRate)))).toBe(
             "Votre prêt : 176 064 € à 3,8 % sur 25 ans, 910,00 € par mois, plus 44,02 € d’assurance."
         );
     });
 
     it("says that the premium of an insurance on the remaining capital is the one of the first month", () => {
-        expect(sentence(buildLoanReminder({ ...loan, firstPremium: 44.016, insurance: { ...initialRate, basis: "remaining" } }))).toBe(
+        expect(sentence(buildLoanReminder(loanWith({ ...initialRate, basis: "remaining" })))).toBe(
             "Votre prêt : 176 064 € à 3,8 % sur 25 ans, 910,00 € par mois, plus 44,02 € d’assurance le premier mois."
         );
     });
 
-    it("says “sur 1 an” for a loan of one year, and stands out the capital and the installment", () => {
-        const parts = buildLoanReminder({ ...loan, durationYears: 1 });
+    it("says “sur 1 an” for a loan of one year", () => {
+        expect(sentence(buildLoanReminder(loanWith(noInsurance, 1)))).toContain("sur 1 an,");
+    });
 
-        expect(sentence(parts)).toContain("sur 1 an,");
-        expect(parts.filter((part) => part.isStrong).map((part) => asRead(part.text))).toEqual(["176 064 €", "910,00 €"]);
+    it("stands out the capital and the installment", () => {
+        expect(
+            buildLoanReminder(loanWith(noInsurance))
+                .filter((part) => part.isStrong)
+                .map((part) => asRead(part.text))
+        ).toEqual(["176 064 €", "910,00 €"]);
     });
 });
 
@@ -290,7 +300,7 @@ describe("buildRowsWithoutEarlyRepayment", () => {
 });
 
 describe("describeEarlyRepaymentStatus", () => {
-    const read = (oneOffPayments: OneOffPaymentInput[], installmentIncrease?: InstallmentIncreaseInput, yearError?: string) => {
+    const read = (oneOffPayments: OneOffPaymentInput[], installmentIncrease?: InstallmentIncreaseInput, yearError?: string, first?: FirstInstallment) => {
         const simulation = simulateEarlyRepayment({
             principal: 176064,
             interestRate: 3.8,
@@ -299,8 +309,8 @@ describe("describeEarlyRepaymentStatus", () => {
             oneOffPayments,
             installmentIncrease,
         });
-        const result = buildEarlyRepaymentSummary({ simulation, insurance: noInsurance });
-        return asRead(describeEarlyRepaymentStatus({ result, simulation, yearError }));
+        const result = buildEarlyRepaymentSummary({ simulation, insurance: noInsurance, firstInstallment: first });
+        return asRead(describeEarlyRepaymentStatus({ result, simulation, yearError, firstInstallment: first }));
     };
     const RESULT = "Votre prêt finit 3 ans et 7 mois plus tôt, économie finale : 19 506 €.";
 
@@ -311,6 +321,10 @@ describe("describeEarlyRepaymentStatus", () => {
     it("says that nothing counts, so that the loss of the result is read", () => {
         expect(read([])).toBe("Aucun remboursement anticipé compté.");
         expect(read([{ ...shorten(20000, 60), amount: undefined }])).toBe("Aucun remboursement anticipé compté.");
+    });
+
+    it("says the end of the loan when nothing counts and the dates are known: the screen shows it", () => {
+        expect(read([], undefined, undefined, firstInstallment)).toBe("Aucun remboursement anticipé compté. Fin du prêt : janvier 2052.");
     });
 
     it("names the payments that repay the loan, that do not count, and that the contract may refuse", () => {
