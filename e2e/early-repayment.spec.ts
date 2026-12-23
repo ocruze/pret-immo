@@ -215,11 +215,11 @@ test.describe("way back to the loan", () => {
 
         await page.goBack();
 
-        await expect(originTitle(page, "Combien pouvez-vous emprunter ?")).toBeVisible();
+        await expect(originTitle(page, "Combien pouvez-vous emprunter ?")).toBeFocused();
         await expect(page).toHaveURL(/\/pret-immo\/$/);
         await expectOriginKept(page);
         await page.goForward();
-        await expect(title(page)).toBeVisible();
+        await expect(title(page)).toBeFocused();
         await expect(page).toHaveURL(/\?ecran=remboursements$/);
         await expect(page).toHaveTitle(TAB_TITLE);
     });
@@ -289,7 +289,7 @@ test.describe("one-off payments", () => {
 
     test("there is none at first, and the form says that its fields are optional", async ({ page }) => {
         await expect(page.getByRole("heading", { level: 2, name: "Versements en une fois" })).toBeVisible();
-        await expect(page.getByText("Tous les champs sont facultatifs. Vous pouvez cumuler une hausse de mensualité et des versements.")).toBeVisible();
+        await expect(page.getByText("Saisissez une hausse de mensualité, des versements, ou les deux.")).toBeVisible();
         await expect(page.getByText("Aucun versement.", { exact: true })).toBeVisible();
         await expect(invitation(page)).toBeVisible();
     });
@@ -535,7 +535,9 @@ test.describe("first installment", () => {
         await expect(page.getByRole("group", { name: "Première mensualité" })).toHaveAccessibleDescription("Pour afficher les dates, comme la fin du prêt.");
         await expect(monthField(page).locator("option:checked")).toHaveText("décembre");
         await expect(yearField(page)).toHaveValue("2026");
-        await expect(startField(page)).toHaveAccessibleDescription("Après 1 an, en décembre 2027. Souvent possible après un ou deux ans.");
+        await expect(startField(page)).toHaveAccessibleDescription(
+            "De 1 à 299, obligatoire avec une hausse. Après 1 an, en décembre 2027. Souvent possible après un ou deux ans."
+        );
     });
 
     test("a change of year moves the dates to the next year", async ({ page }) => {
@@ -545,12 +547,14 @@ test.describe("first installment", () => {
         await addPayment(page, "20000", "60");
 
         await expect(numberField(page, 1)).toHaveAccessibleDescription("Après 5 ans, en janvier 2032.");
-        await expect(startField(page)).toHaveAccessibleDescription("Après 1 an, en février 2028. Souvent possible après un ou deux ans.");
+        await expect(startField(page)).toHaveAccessibleDescription(
+            "De 1 à 299, obligatoire avec une hausse. Après 1 an, en février 2028. Souvent possible après un ou deux ans."
+        );
         await expect(comparisonCells(page, /^Fin du prêt/)).toHaveText(["janvier 2052", "juin 2048"]);
     });
 
     for (const [name, empty] of [
-        ["month", (page: Page) => monthField(page).selectOption("—")],
+        ["month", (page: Page) => monthField(page).selectOption("Non précisé")],
         ["year", (page: Page) => yearField(page).fill("")],
     ] as const) {
         test(`without its ${name}, the screen gives durations and no date`, async ({ page }) => {
@@ -560,7 +564,9 @@ test.describe("first installment", () => {
             await empty(page);
 
             await expect(numberField(page, 1)).toHaveAccessibleDescription("Après 5 ans.");
-            await expect(startField(page)).toHaveAccessibleDescription("Après 1 an. Souvent possible après un ou deux ans.");
+            await expect(startField(page)).toHaveAccessibleDescription(
+                "De 1 à 299, obligatoire avec une hausse. Après 1 an. Souvent possible après un ou deux ans."
+            );
             await expect(resultCard(page)).toContainText("après 21 ans et 5 mois au lieu de 25 ans");
             await expect(comparison(page).getByRole("row", { name: /^Fin du prêt/ })).toHaveCount(0);
         });
@@ -573,7 +579,7 @@ test.describe("first installment", () => {
         await yearField(page).fill("1999");
 
         await expect(yearField(page)).toHaveAttribute("aria-invalid", "true");
-        await expect(yearField(page)).toHaveAccessibleDescription("L’année doit être comprise entre 2000 et 2100");
+        await expect(yearField(page)).toHaveAccessibleDescription("L’année doit être comprise entre 2000 et 2100 De 2000 à 2100.");
         await expect(errorGroup(page)).toHaveCount(0);
         await expect(resultCard(page)).toContainText("après 21 ans et 5 mois au lieu de 25 ans");
         await expect(comparison(page).getByRole("row", { name: /^Fin du prêt/ })).toHaveCount(0);
@@ -636,7 +642,7 @@ test.describe("increase of the installment", () => {
         await startField(page).fill("250");
 
         await expect(startField(page)).toHaveAccessibleDescription(
-            "Après 20 ans et 9 mois, en novembre 2047. Souvent possible après un ou deux ans. Le prêt est déjà remboursé : cette hausse ne compte pas"
+            "De 1 à 299, obligatoire avec une hausse. Après 20 ans et 9 mois, en novembre 2047. Souvent possible après un ou deux ans. Le prêt est déjà remboursé : cette hausse ne compte pas"
         );
         await expect(comparisonCells(page, /^Durée/)).toHaveText(["25 ans", "15 ans et 4 mois"]);
         await expect(comparisonCells(page, /^Mensualité de crédit/)).toHaveText([asRead("910,00 €"), asRead("910,00 €")]);
@@ -646,7 +652,7 @@ test.describe("increase of the installment", () => {
         await startField(page).fill("400");
 
         await expect(startField(page)).not.toHaveAttribute("aria-invalid", "true");
-        await expect(startField(page)).toHaveAccessibleDescription("De 1 à 299. Souvent possible après un ou deux ans.");
+        await expect(startField(page)).toHaveAccessibleDescription("De 1 à 299, obligatoire avec une hausse. Souvent possible après un ou deux ans.");
         await increaseField(page).fill("0");
         await expect(errorGroup(page)).toHaveCount(0);
     });
@@ -656,7 +662,9 @@ test.describe("increase of the installment", () => {
         await startField(page).fill("");
 
         await expect(startField(page)).toHaveAttribute("aria-invalid", "true");
-        await expect(startField(page)).toHaveAccessibleDescription("Veuillez saisir le numéro de la mensualité");
+        await expect(startField(page)).toHaveAccessibleDescription(
+            "Veuillez saisir le numéro de la mensualité De 1 à 299, obligatoire avec une hausse. Souvent possible après un ou deux ans."
+        );
         await expect(errorGroup(page)).toContainText("Corrigez ce champ pour voir ce que vous gagnez :");
         await expect(resultCard(page)).toHaveCount(0);
         await expect(status(page)).toHaveText("Résultat non calculé. Champs à corriger : Hausse de la mensualité : mensualité n°.");
@@ -1036,6 +1044,22 @@ test.describe("what screen readers get", () => {
         expect(withRepayment.top).toBe(without.top);
         expect(withRepayment.left).toBeGreaterThan(without.right);
         expect(withRepayment.right).toBeLessThanOrEqual(320);
+    });
+
+    test("the message names the year in error with the other fields in error", async ({ page }) => {
+        await openFromButton(page);
+        await addPayment(page, "20000", "400");
+        await yearField(page).fill("1999");
+
+        await expect(status(page)).toHaveText(
+            "Résultat non calculé. Champs à corriger : Versement 1 : mensualité n°. L’année doit être comprise entre 2000 et 2100."
+        );
+    });
+
+    test("the arrow of the list of months is hidden", async ({ page }) => {
+        await openFromButton(page);
+
+        await expect(page.locator(".mantine-NativeSelect-section svg")).toHaveAttribute("aria-hidden", "true");
     });
 
     test("the button that removes a payment names it", async ({ page }) => {

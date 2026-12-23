@@ -69,13 +69,15 @@ const PAGE_TITLES: Record<Objective, string> = {
 type LoanCapacityProps = {
     objective: Objective;
     screen: Screen;
+    // The Back or the Forward button of the browser brought this objective and this screen.
+    isFromHistory: boolean;
     onObjectiveSelect: (objective: Objective, screen?: Screen) => void;
     // The address asks for a screen that the inputs cannot show.
     onScreenUnavailable: () => void;
 };
 
 // The form and the result. The objective changes what the form asks and what the panel shows: the inputs are the same for all of them.
-export default function LoanCapacity({ objective, screen, onObjectiveSelect, onScreenUnavailable }: LoanCapacityProps) {
+export default function LoanCapacity({ objective, screen, isFromHistory, onObjectiveSelect, onScreenUnavailable }: LoanCapacityProps) {
     const isAmount = objective === "amount";
     const isPurchase = objective === "purchase";
     // The selected cell and the shown value are kept here, with the form: the Back button finds them again.
@@ -206,6 +208,11 @@ export default function LoanCapacity({ objective, screen, onObjectiveSelect, onS
         window.scrollTo(0, 0);
         pageTitle.current?.focus({ preventScroll: true });
     };
+
+    // The field or the button that had the focus is gone. The browser restores the scroll: the focus does not change it.
+    useEffect(() => {
+        if (isFromHistory) pageTitle.current?.focus({ preventScroll: true });
+    }, [isFromHistory, objective, screen]);
 
     // The setting of a purchase goes to “Un montant précis”.
     const openInAmount = (loan: SettingLoan) =>

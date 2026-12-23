@@ -1,15 +1,15 @@
 import { NativeSelect, Text } from "@mantine/core";
 import { useId } from "react";
 
-import { MONTH_NAMES } from "../../lib/installmentDate";
+import { FIRST_YEAR_HELP, MONTH_NAMES } from "../../lib/installmentDate";
 import FrenchNumberInput from "../LoanCapacity/FrenchNumberInput";
 import type { EarlyRepaymentState } from "./useEarlyRepayment";
 
 import inputClasses from "../LoanCapacity/FrenchNumberInput.module.css";
 import classes from "./EarlyRepayment.module.css";
 
-// The dash empties the month: the screen then shows no date.
-const MONTHS = [{ value: "", label: "—" }, ...MONTH_NAMES.map((label, index) => ({ value: String(index + 1), label }))];
+// Without the month, the screen shows no date.
+const MONTHS = [{ value: "", label: "Non précisé" }, ...MONTH_NAMES.map((label, index) => ({ value: String(index + 1), label }))];
 
 type FirstInstallmentFieldsProps = {
     state: EarlyRepaymentState;
@@ -31,7 +31,7 @@ export default function FirstInstallmentFields({ state, yearError }: FirstInstal
                     onChange={(event) => state.setFirstMonth(event.currentTarget.value)}
                     classNames={{ label: inputClasses.label, input: inputClasses.input }}
                 />
-                <FrenchNumberInput label="Année" value={state.firstYear} onChange={state.setFirstYear} error={yearError} />
+                <FrenchNumberInput label="Année" description={FIRST_YEAR_HELP} value={state.firstYear} onChange={state.setFirstYear} error={yearError} />
             </div>
             <Text id={helpId} size="sm" c="dimmed">
                 Pour afficher les dates, comme la fin du prêt.

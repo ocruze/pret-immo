@@ -225,8 +225,6 @@ export const describeOneOffPayment = (params: {
 export const describeRefusableAmount = (principal: number): string =>
     `Votre contrat peut refuser ce versement : il ne dépasse pas ${formatFlooredCurrency(principal * REFUSABLE_SHARE)}, soit ${formatRate(REFUSABLE_SHARE * 100)} du capital emprunté.`;
 
-const describeRange = (totalMonths: number): string => `De 1 à ${totalMonths - 1}.`;
-
 // The end of a sentence that names the month of an installment, when the dates are known.
 const describeMonth = (firstInstallment: FirstInstallment | undefined, installmentNumber: number): string =>
     firstInstallment === undefined ? "" : `, en ${formatInstallmentDate(firstInstallment, installmentNumber)}`;
@@ -234,18 +232,19 @@ const describeMonth = (firstInstallment: FirstInstallment | undefined, installme
 // Under the number: the time from the start of the loan to the payment, which comes right after this installment.
 export const describeInstallmentNumber = (installmentNumber: number | undefined, totalMonths: number, firstInstallment?: FirstInstallment): string =>
     installmentNumber === undefined
-        ? describeRange(totalMonths)
+        ? `De 1 à ${totalMonths - 1}.`
         : `Après ${formatDuration(installmentNumber)}${describeMonth(firstInstallment, installmentNumber)}.`;
 
-// Under the number of the increase: the installments already paid when it starts, and its month.
-// Without an amount, the number is not checked: a wrong one shows the range.
+// Under the number of the increase: its range, always, then the installments already paid when it starts, and its month.
+// Without an amount, the number is not checked: a wrong one has no delay.
 export const describeIncreaseStart = (installmentNumber: number | undefined, totalMonths: number, firstInstallment?: FirstInstallment): string => {
+    const range = `De 1 à ${totalMonths - 1}, obligatoire avec une hausse.`;
     const advice = "Souvent possible après un ou deux ans.";
     if (installmentNumber === undefined || !Number.isInteger(installmentNumber) || installmentNumber < 1 || installmentNumber >= totalMonths) {
-        return `${describeRange(totalMonths)} ${advice}`;
+        return `${range} ${advice}`;
     }
     const delay = installmentNumber === 1 ? "Dès la première mensualité" : `Après ${formatDuration(installmentNumber - 1)}`;
-    return `${delay}${describeMonth(firstInstallment, installmentNumber)}. ${advice}`;
+    return `${range} ${delay}${describeMonth(firstInstallment, installmentNumber)}. ${advice}`;
 };
 
 // Under the number of the increase. Without a result, during an error, there is no status.

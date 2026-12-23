@@ -43,17 +43,15 @@ export default function InstallmentIncreaseFields(props: InstallmentIncreaseFiel
                     id={installmentIncreaseFieldName("installmentNumber")}
                     label={INSTALLMENT_INCREASE_LABELS.installmentNumber}
                     description={
-                        errors.installmentNumber === undefined ? (
-                            <>
-                                {describeIncreaseStart(numberFromInput(start), totalMonths, firstInstallment)}
-                                {problem !== undefined && (
-                                    <>
-                                        {" "}
-                                        <span className={classes.increaseProblem}>{problem}</span>
-                                    </>
-                                )}
-                            </>
-                        ) : undefined
+                        <>
+                            {describeIncreaseStart(numberFromInput(start), totalMonths, firstInstallment)}
+                            {problem !== undefined && (
+                                <>
+                                    {" "}
+                                    <span className={classes.increaseProblem}>{problem}</span>
+                                </>
+                            )}
+                        </>
                     }
                     value={start}
                     onChange={onStartChange}

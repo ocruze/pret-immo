@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatInstallmentDate, MONTH_NAMES, readFirstInstallment, validateFirstYear } from "./installmentDate";
+import { FIRST_YEAR_HELP, formatInstallmentDate, MONTH_NAMES, readFirstInstallment, validateFirstYear } from "./installmentDate";
 
 const february2027 = { month: 2, year: 2027 };
 
@@ -31,6 +31,10 @@ describe("readFirstInstallment", () => {
 });
 
 describe("validateFirstYear", () => {
+    it("accepts the range that the help gives", () => {
+        expect(FIRST_YEAR_HELP).toBe("De 2000 à 2100.");
+    });
+
     it.each([undefined, 2000, 2027, 2100])("accepts %s", (year) => {
         expect(validateFirstYear(year)).toBeUndefined();
     });

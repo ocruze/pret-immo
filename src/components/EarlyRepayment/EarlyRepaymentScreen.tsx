@@ -44,7 +44,9 @@ export default function EarlyRepaymentScreen({ titleRef, earlyRepayment, reading
         outcome: simulation?.oneOffPayments[index],
     }));
 
-    const status = simulation === null ? describeErrorStatus(ERROR_TITLE, errorFields) : describeEarlyRepaymentStatus({ result, simulation, yearError });
+    // The year does not stop the calculation: it is not in the list of the errors.
+    const errorStatus = [describeErrorStatus(ERROR_TITLE, errorFields), ...(yearError === undefined ? [] : [`${yearError}.`])].join(" ");
+    const status = simulation === null ? errorStatus : describeEarlyRepaymentStatus({ result, simulation, yearError });
 
     const handleBack = (event: MouseEvent<HTMLAnchorElement>) => {
         if (!isPlainClick(event)) return;
@@ -72,7 +74,7 @@ export default function EarlyRepaymentScreen({ titleRef, earlyRepayment, reading
                 <form className={formClasses.form} onSubmit={(event) => event.preventDefault()}>
                     <div className={classes.intro}>
                         <Text size="sm" c="dimmed">
-                            Tous les champs sont facultatifs. Vous pouvez cumuler une hausse de mensualité et des versements.
+                            Saisissez une hausse de mensualité, des versements, ou les deux.
                         </Text>
                         <FirstInstallmentFields state={earlyRepayment} yearError={yearError} />
                     </div>

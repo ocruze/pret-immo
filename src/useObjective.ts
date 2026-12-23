@@ -7,11 +7,18 @@ const readAddress = () => ({ objective: parseObjective(window.location.search), 
 // The objective of the page and its screen follow the address.
 // A change adds an entry to the history, so that the Back button returns to the previous one.
 export function useObjective() {
-    const [address, setAddress] = useState(readAddress);
-    const { objective, screen } = address;
+    // `isFromHistory`: the Back or the Forward button of the browser made the last change.
+    const [address, setAddress] = useState({ ...readAddress(), isFromHistory: false });
+    const { objective, screen, isFromHistory } = address;
 
     useEffect(() => {
-        const handlePopState = () => setAddress(readAddress());
+        const handlePopState = () =>
+            setAddress((current) => {
+                const next = readAddress();
+                // Only the fragment changed.
+                if (next.objective === current.objective && next.screen === current.screen) return current;
+                return { ...next, isFromHistory: true };
+            });
         window.addEventListener("popstate", handlePopState);
         return () => window.removeEventListener("popstate", handlePopState);
     }, []);
@@ -26,11 +33,11 @@ export function useObjective() {
     const select = (nextObjective: Objective, nextScreen: Screen = "loan") => {
         if (nextObjective === objective && nextScreen === screen) return;
         window.history.pushState(null, "", `${window.location.pathname}${objectiveSearch(nextObjective, nextScreen)}`);
-        setAddress({ objective: nextObjective, screen: nextScreen });
+        setAddress({ objective: nextObjective, screen: nextScreen, isFromHistory: false });
     };
 
     // For a screen that cannot show: the screen of the loan takes its place.
     const leaveScreen = useCallback(() => setAddress((current) => ({ ...current, screen: "loan" })), []);
 
-    return { objective, screen, select, leaveScreen };
+    return { objective, screen, isFromHistory, select, leaveScreen };
 }

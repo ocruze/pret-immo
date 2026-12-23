@@ -18,7 +18,7 @@ const EARLY_REPAYMENT_TAB_TITLE = "Simuler des remboursements anticipés – Pr�
 
 // The objective and its screen are here, above the shell: the header shows the objective and the simulator follows both.
 export default function Simulator() {
-    const { objective, screen, select, leaveScreen } = useObjective();
+    const { objective, screen, isFromHistory, select, leaveScreen } = useObjective();
 
     useEffect(() => {
         document.title = screen === "earlyRepayment" ? EARLY_REPAYMENT_TAB_TITLE : TAB_TITLES[objective];
@@ -26,7 +26,7 @@ export default function Simulator() {
 
     return (
         <Shell objective={objective} screen={screen} onObjectiveSelect={select}>
-            <LoanCapacity objective={objective} screen={screen} onObjectiveSelect={select} onScreenUnavailable={leaveScreen} />
+            <LoanCapacity objective={objective} screen={screen} isFromHistory={isFromHistory} onObjectiveSelect={select} onScreenUnavailable={leaveScreen} />
         </Shell>
     );
 }

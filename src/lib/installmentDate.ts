@@ -10,6 +10,9 @@ export const MONTH_NAMES: string[] = Array.from({ length: 12 }, (_, month) => mo
 const MIN_FIRST_YEAR = 2000;
 const MAX_FIRST_YEAR = 2100;
 
+// Under the year, so that the range is known before an error.
+export const FIRST_YEAR_HELP = `De ${MIN_FIRST_YEAR} à ${MAX_FIRST_YEAR}.`;
+
 // The year serves the dates only: its error hides the dates, not the result. An empty field is not an error.
 export const validateFirstYear = (year: number | undefined): string | undefined =>
     year === undefined || (Number.isInteger(year) && year >= MIN_FIRST_YEAR && year <= MAX_FIRST_YEAR)
