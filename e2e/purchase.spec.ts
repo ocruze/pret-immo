@@ -1,7 +1,22 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { box, chooseInsuranceRate, clippedElements, doubleTextSize, field, header, horizontalOverflow, openSection, results, section } from "./helpers";
+import {
+    addFinancedGuarantee,
+    box,
+    chooseInsuranceRate,
+    clippedElements,
+    compareButton,
+    detailButton,
+    doubleTextSize,
+    earlyRepaymentButton,
+    field,
+    header,
+    horizontalOverflow,
+    openSection,
+    results,
+    section,
+} from "./helpers";
 
 const WIDTHS = [320, 768, 1280];
 const TITLE = "Comment financer votre achat ?";
@@ -272,7 +287,7 @@ test.describe("card", () => {
             ...["60 000 €", "50 000 €", "40 000 €", "30 000 €", "20 000 €", "10 000 €", "0 €"].map((amount) => spaced(amount)),
             /Autre apport/,
         ]);
-        await expect(results(page).getByText(/Ce sont les taux moyens de novembre 2026/)).toBeVisible();
+        await expect(results(page).getByText(/Par défaut, ce sont les taux moyens de novembre 2026/)).toBeVisible();
         await expect(results(page).getByRole("link", { name: /^Observatoire Crédit Logement\/CSA/ })).toHaveAttribute("href", /novembre2026\.pdf$/);
         await expect(page.getByRole("contentinfo").getByRole("link", { name: /^Taux moyens \(Observatoire Crédit Logement\/CSA\)/ })).toBeVisible();
     });
@@ -610,112 +625,283 @@ test.describe("summary of the selected setting", () => {
     });
 });
 
-const detailButton = (page: Page) => summary(page).getByRole("button", { name: "Voir ce prêt en détail" });
-const AMOUNT_TITLE = "Pouvez-vous emprunter ce montant ?";
-const duration = (page: Page) => page.getByRole("slider", { name: "Durée du prêt" });
+// The buttons of the selected setting, then the detail that they open.
+const backLink = (page: Page) => page.getByRole("link", { name: "Revenir à votre achat" });
+const reminder = (page: Page) => page.getByText(/^Votre prêt\s:/);
+const DETAIL_ADDRESS = /\/pret-immo\/\?objectif=achat&ecran=detail$/;
+const EARLY_REPAYMENT_ADDRESS = /\/pret-immo\/\?objectif=achat&ecran=remboursements$/;
+const PURCHASE_ADDRESS = /\/pret-immo\/\?objectif=achat$/;
 
-// The fields that the button writes in “Un montant précis”.
-const expectLoan = async (page: Page, principal: string, years: string, interestRate: string) => {
-    await expect(page.getByRole("heading", { level: 1, name: AMOUNT_TITLE })).toBeVisible();
-    await expect(page).toHaveURL(/\?objectif=montant$/);
-    await expect(field(page, "Capital à emprunter")).toHaveValue(principal);
-    await expect(duration(page)).toHaveValue(years);
-    await expect(field(page, "Taux d’intérêt")).toHaveValue(interestRate);
-};
+test.describe("compare a loan with another contribution or another duration", () => {
+    const gotoLoan = async (page: Page, path: string) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto(path);
+    };
 
-test.describe("link to “Un montant précis”", () => {
-    test.beforeEach(async ({ page }) => {
-        await gotoPurchase(page);
-        await fillExample(page);
-    });
+    test("from 200 000 €, the card opens at the top, and the selected cell gives the same loan", async ({ page }) => {
+        await gotoLoan(page, "./?objectif=montant");
 
-    test("says what it opens, under the button", async ({ page }) => {
-        await rate(page, 20).fill("3,27");
-        await cell(page, "40 000 € d’apport, 20 ans").click();
-
-        await expect(detailButton(page)).toHaveAccessibleDescription(
-            spaced("Ouvre « Un montant précis » avec 176 000 €, sur 20 ans à 3,27 % : coûts, TAEG et tableau d’amortissement.")
-        );
-        await expect(summary(page).getByText("Ouvre « Un montant précis »", { exact: false })).toBeVisible();
-    });
-
-    test("opens the loan of the example: 176 000 €, 20 years, 3,27 %, and shows 1 000,05 € and 27,8 %", async ({ page }) => {
-        await rate(page, 20).fill("3,27");
-        await cell(page, "40 000 € d’apport, 20 ans").click();
-        await detailButton(page).click();
-
-        await expectLoan(page, "176000", "20", "3,27");
-        await expect(amountLink(page)).toHaveAttribute("aria-current", "page");
-        await expect(
-            results(page)
-                .locator("dl > div", { hasText: /^Mensualité de crédit/ })
-                .locator("dd")
-        ).toHaveText(spaced("1 000,05 €"));
-        await expect(results(page).getByText(spaced("27,8 %")).first()).toBeVisible();
-    });
-
-    test("opens a free setting: 22 years at 3,30 %", async ({ page }) => {
-        await fillFreeSetting(page);
-        await detailButton(page).click();
-
-        await expectLoan(page, "173500", "22", "3,3");
-        await expect(
-            results(page)
-                .locator("dl > div", { hasText: /^Mensualité de crédit/ })
-                .locator("dd")
-        ).toHaveText(spaced("925,24 €"));
-    });
-
-    test("replaces the capital, the duration and the rate already entered, and keeps the other common fields", async ({ page }) => {
-        await amountLink(page).click();
-        await field(page, "Capital à emprunter").fill("150000");
-        await duration(page).fill("15");
-        await field(page, "Taux d’intérêt").fill("4,5");
-        await field(page, "Crédits en cours").fill("100");
-        await purchaseLink(page).click();
-
-        await rate(page, 25).fill("3,35");
-        await cell(page, "40 000 € d’apport, 25 ans").click();
-        await detailButton(page).click();
-
-        await expectLoan(page, "176000", "25", "3,35");
-        await expect(field(page, "Revenu mensuel")).toHaveValue("3600");
-        await expect(field(page, "Crédits en cours")).toHaveValue("100");
-        await expect(section(page, "Frais de dossier et de courtage")).toHaveAccessibleName(spaced("Frais de dossier et de courtage 1 000 €"));
-        await capacityLink(page).click();
-        await expect(duration(page)).toHaveValue("25");
-        await expect(field(page, "Taux d’intérêt")).toHaveValue("3,35");
-    });
-
-    test("the Back button returns to the purchase, with all its inputs and the selected cell", async ({ page }) => {
-        await field(page, "Prix du bien").fill("210000");
-        await rate(page, 15).fill("3,2");
-        await fillFreeSetting(page);
-        await cell(page, "40 000 € d’apport, 15 ans").click();
-        await detailButton(page).click();
-        await expect(page).toHaveURL(/\?objectif=montant$/);
-
-        await page.goBack();
+        await compareButton(page).click();
 
         await expect(page).toHaveURL(/\?objectif=achat$/);
-        await expect(field(page, "Prix du bien")).toHaveValue("210000");
-        await expect(rate(page, 15)).toHaveValue("3,2");
-        await expect(otherContribution(page)).toHaveValue("42500");
+        await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeFocused();
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        await expect(field(page, "Prix du bien")).toHaveValue("244000");
+        await expect(rate(page, 25)).toHaveValue(/^3,80?$/);
+        await expect(rate(page, 20)).toHaveValue("3,69");
+        await expect(selected(page)).toHaveAccessibleName(spaced("60 000 € d’apport, 25 ans : 1 033,71 € par mois"));
+        await expect(amountOf(page, "Capital emprunté")).toHaveText(spaced("200 000 €"));
+        await expect(amountOf(page, "Taux d’endettement")).toHaveText(spaced("39,8 %"));
+    });
+
+    test("from the capacity, the price is in whole euros: 220 064 € and 910,00 € per month", async ({ page }) => {
+        await gotoLoan(page, "./");
+
+        await compareButton(page).click();
+
+        await expect(field(page, "Prix du bien")).toHaveValue("220064");
+        await expect(selected(page)).toHaveAccessibleName(spaced("60 000 € d’apport, 25 ans : 910,00 € par mois"));
+        await expect(amountOf(page, "Capital emprunté")).toHaveText(spaced("176 064 €"));
+    });
+
+    test("a duration of 22 years goes to “Autre durée”, with its rate", async ({ page }) => {
+        await gotoLoan(page, "./?objectif=montant");
+        await page.getByRole("slider", { name: "Durée du prêt" }).fill("22");
+
+        await compareButton(page).click();
+
         await expect(otherDuration(page)).toHaveValue("22");
-        await expect(otherRate(page)).toHaveValue(/^3,30?$/);
-        await expect(selected(page)).toHaveAccessibleName(spaced("40 000 € d’apport, 15 ans"));
+        await expect(otherRate(page)).toHaveValue(/^3,80?$/);
+        await expect(rate(page, 25)).toHaveValue("3,72");
+        await expect(selected(page)).toHaveAccessibleName(spaced("60 000 € d’apport, 22 ans à 3,80 %"));
+        await expect(amountOf(page, "Capital emprunté")).toHaveText(spaced("200 000 €"));
+    });
+
+    test("with 1 000 € of fees paid in cash, the card says that 1 000 € are missing", async ({ page }) => {
+        await gotoLoan(page, "./");
+        await openSection(page, "Frais de dossier et de courtage");
+        await field(page, "Frais de dossier et de courtage").fill("1000");
+
+        await compareButton(page).click();
+
+        await expect(summary(page).getByRole("group", { name: spaced("Il vous manque 1 000 €") })).toBeVisible();
+    });
+
+    test("there is no button for a capacity from “mon budget”", async ({ page }) => {
+        await gotoLoan(page, "./");
+        await expect(compareButton(page)).toBeVisible();
+
+        await page.getByRole("radio", { name: "mon budget" }).check();
+
+        await expect(results(page).getByText("Capacité d’emprunt maximale", { exact: true })).toBeVisible();
+        await expect(compareButton(page)).toHaveCount(0);
+
+        // The other objective always starts from the income.
+        await amountLink(page).click();
+        await expect(compareButton(page)).toBeVisible();
+    });
+
+    test("there is no button without a price to fill: a guarantee over the capital, or an amount of the purchase in error", async ({ page }) => {
+        await gotoLoan(page, "./?objectif=achat");
+        await field(page, "Frais d’achat").fill("-1");
+        await amountLink(page).click();
+        await expect(compareButton(page)).toHaveCount(0);
+
+        await purchaseLink(page).click();
+        await field(page, "Frais d’achat").fill("16000");
+        await amountLink(page).click();
+        await expect(compareButton(page)).toBeVisible();
+
+        await addFinancedGuarantee(page, "2000");
+        await field(page, "Capital à emprunter").fill("1500");
+        await expect(results(page).getByText("Taux d’endettement", { exact: true })).toBeVisible();
+        await expect(compareButton(page)).toHaveCount(0);
+    });
+});
+
+test.describe("detail of the selected setting", () => {
+    // The board “detail-achat” of the mockup: 40 000 € of contribution over 20 years at 3,69 %, with 1 000 € of application fee.
+    test.beforeEach(async ({ page }) => {
+        await gotoPurchase(page);
+        await openSection(page, "Frais de dossier et de courtage");
+        await field(page, "Frais de dossier et de courtage").fill("1000");
+        await rate(page, 20).fill("3,69");
+        await cell(page, "40 000 € d’apport, 20 ans").click();
+    });
+
+    test("has two buttons without help under the setting", async ({ page }) => {
+        const rowsBox = await box(summary(page).locator("dl"));
+        const [detail, early] = await Promise.all([box(detailButton(page)), box(earlyRepaymentButton(page))]);
+
+        expect(detail.y).toBeGreaterThanOrEqual(rowsBox.y + rowsBox.height);
+        // The panel is too narrow for the two labels side by side.
+        expect(early.y).toBeCloseTo(detail.y + detail.height + 12, 0);
+        for (const button of [detailButton(page), earlyRepaymentButton(page)]) {
+            // oxlint-disable-next-line no-await-in-loop -- one button after the other
+            await expect(button).not.toHaveAttribute("aria-describedby", /.+/);
+        }
+        await expect(detailButton(page).locator("svg.tabler-icon-arrow-right")).toHaveAttribute("aria-hidden", "true");
+        await expect(detailButton(page)).toHaveCSS("background-color", "rgb(15, 90, 82)");
+        await expect(earlyRepaymentButton(page)).toHaveCSS("background-color", "rgb(255, 255, 255)");
+        await expect(summary(page).getByText("Un montant précis", { exact: false })).toHaveCount(0);
+    });
+
+    test("opens the loan of the setting, with the amounts of the mockup, and the purchase stays marked", async ({ page }) => {
+        await detailButton(page).click();
+
+        await expect(page.getByRole("heading", { level: 1, name: "Votre prêt en détail" })).toBeFocused();
+        await expect(page).toHaveURL(DETAIL_ADDRESS);
+        await expect(page).toHaveTitle("Votre prêt en détail – Prêt immo");
+        await expect(purchaseLink(page)).toHaveAttribute("aria-current", "true");
+        await expect(reminder(page)).toHaveText(spaced("Votre prêt : 176 000 € à 3,69 % sur 20 ans, 1 038,00 € par mois, sans assurance."));
+        await expect(backLink(page)).toHaveAttribute("href", "/pret-immo/?objectif=achat");
+        await expect(page.getByRole("heading", { level: 2, name: spaced("Vous rembourserez 249 119 €") })).toBeVisible();
+        await expect(results(page).locator("dl > div")).toHaveText(
+            [
+                "Total remboursé.*249 119 €",
+                "Total payé.*250 119 €",
+                "Coût total.*73 119 €",
+                "Coût total avec les frais.*74 119 €",
+                "TAEG partiel.*3,82 %",
+                "Taux effectif hors assurance.*3,82 %",
+            ].map((text) => new RegExp(`^${text.replace(/ /g, "\\s")}$`))
+        );
+    });
+
+    test("opens the early repayment of the loan of the setting", async ({ page }) => {
+        await earlyRepaymentButton(page).click();
+
+        await expect(page).toHaveURL(EARLY_REPAYMENT_ADDRESS);
+        await expect(page).toHaveTitle("Simuler des remboursements anticipés – Prêt immo");
+        await expect(purchaseLink(page)).toHaveAttribute("aria-current", "true");
+        await expect(reminder(page)).toHaveText(spaced("Votre prêt : 176 000 € à 3,69 % sur 20 ans"));
+    });
+
+    test("opens a free setting: 173 500 € over 22 years at 3,30 %", async ({ page }) => {
+        await fillFreeSetting(page);
+        await detailButton(page).click();
+
+        await expect(reminder(page)).toHaveText(spaced("Votre prêt : 173 500 € à 3,3 % sur 22 ans, 925,24 €"));
+    });
+
+    test("replaces no input of “Un montant précis”", async ({ page }) => {
+        await detailButton(page).click();
+        await expect(reminder(page)).toHaveText(spaced("Votre prêt : 176 000 € à 3,69 % sur 20 ans"));
+
+        await amountLink(page).click();
+
+        await expect(field(page, "Capital à emprunter")).toHaveValue("200000");
+        await expect(page.getByRole("slider", { name: "Durée du prêt" })).toHaveValue("25");
+        await expect(field(page, "Taux d’intérêt")).toHaveValue("3,8");
+    });
+
+    for (const [name, goBack] of [
+        ["the link", (page: Page) => backLink(page).click()],
+        ["the Back button", (page: Page) => page.goBack()],
+    ] as const) {
+        test(`${name} returns to the card, with all its inputs and the same cell`, async ({ page }) => {
+            await field(page, "Prix du bien").fill("210000");
+            await fillFreeSetting(page);
+            await cell(page, "40 000 € d’apport, 20 ans").click();
+            await detailButton(page).click();
+
+            await goBack(page);
+
+            await expect(page).toHaveURL(PURCHASE_ADDRESS);
+            await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeFocused();
+            await expect(field(page, "Prix du bien")).toHaveValue("210000");
+            await expect(otherContribution(page)).toHaveValue("42500");
+            await expect(selected(page)).toHaveAccessibleName(spaced("40 000 € d’apport, 20 ans"));
+        });
+    }
+
+    test("the link of return is a real link: a click with Ctrl opens a new tab", async ({ page, context }) => {
+        await detailButton(page).click();
+
+        const newPage = context.waitForEvent("page");
+        await backLink(page).click({ modifiers: ["ControlOrMeta"] });
+
+        await expect(await newPage).toHaveURL(PURCHASE_ADDRESS);
+        await expect(page).toHaveURL(DETAIL_ADDRESS);
     });
 
     for (const width of WIDTHS) {
         test(`at ${width} px, it arrives at the top of the page, with the focus on the title`, async ({ page }) => {
             await page.setViewportSize({ width, height: 700 });
-            await cell(page, "40 000 € d’apport, 20 ans").click();
-            expect((await box(detailButton(page))).height).toBeGreaterThanOrEqual(44);
             await detailButton(page).focus();
             await page.keyboard.press("Enter");
 
-            await expect(page.getByRole("heading", { level: 1, name: AMOUNT_TITLE })).toBeFocused();
+            await expect(page.getByRole("heading", { level: 1, name: "Votre prêt en détail" })).toBeFocused();
             expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        });
+
+        test(`the detail of a purchase at ${width} px: no axe defect, and no horizontal scroll`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 900 });
+            await detailButton(page).click();
+            await expect(reminder(page)).toBeVisible();
+
+            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+            expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+        });
+    }
+
+    test("an early repayment entered on a longer loan is in error when it is after the end of this one", async ({ page }) => {
+        await capacityLink(page).click();
+        await results(page).getByRole("button", { name: "Simuler des remboursements anticipés" }).click();
+        await page.getByRole("button", { name: "Ajouter un versement" }).click();
+        await page
+            .getByRole("region", { name: /^Versement 1/ })
+            .getByRole("textbox", { name: "Montant", exact: true })
+            .fill("20000");
+        await field(page, "Avec la mensualité n°").fill("240");
+        await expect(results(page).getByRole("group", { name: "Résultat non calculé" })).toHaveCount(0);
+        await purchaseLink(page).click();
+
+        await earlyRepaymentButton(page).click();
+
+        await expect(results(page).getByRole("group", { name: "Résultat non calculé" })).toBeVisible();
+        await expect(field(page, "Avec la mensualité n°")).toHaveAccessibleDescription(/compris entre 1 et 239/);
+    });
+});
+
+test.describe("purchase without a loan to show", () => {
+    test.beforeEach(async ({ page }) => {
+        await gotoPurchase(page);
+    });
+
+    for (const [name, prepare] of [
+        ["a setting without loan", (page: Page) => field(page, "Apport disponible").fill("230000")],
+        ["an error in the form", (page: Page) => field(page, "Prix du bien").fill("")],
+        ["a setting that is not calculated", (page: Page) => rate(page, 20).fill("")],
+    ] as const) {
+        test(`with ${name}, there is no button, and an address of the detail loses “ecran”`, async ({ page }) => {
+            await detailButton(page).click();
+            await expect(page).toHaveURL(DETAIL_ADDRESS);
+            await page.goBack();
+
+            await prepare(page);
+
+            await expect(page.getByRole("button", { name: /^(Voir ce prêt|Simuler des remboursements)/ })).toHaveCount(0);
+            const length = await page.evaluate(() => window.history.length);
+            await page.goForward();
+            await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeVisible();
+            await expect(page).toHaveURL(PURCHASE_ADDRESS);
+            expect(await page.evaluate(() => window.history.length)).toBe(length);
+        });
+    }
+
+    for (const [screen, address] of [
+        ["detail", DETAIL_ADDRESS],
+        ["remboursements", EARLY_REPAYMENT_ADDRESS],
+    ] as const) {
+        // A reload loses the inputs: the loan is the one of the first row over 20 years, with the values of the first visit.
+        test(`?objectif=achat&ecran=${screen} opens again after a reload`, async ({ page }) => {
+            await page.goto(`./?objectif=achat&ecran=${screen}`);
+            await page.reload();
+
+            await expect(page.getByRole("heading", { level: 1, name: "Votre prêt en détail" })).toBeVisible();
+            await expect(page).toHaveURL(address);
+            await expect(reminder(page)).toHaveText(spaced("Votre prêt : 156 000 €"));
         });
     }
 });

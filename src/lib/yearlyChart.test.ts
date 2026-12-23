@@ -92,15 +92,27 @@ const board = () =>
     earlyRepaymentChart({ increase: 100, insurance: initialRate, oneOffPayments: [payment(20000, 60), payment(15000, 120, "reduceInstallment")] });
 
 describe("on the screen of the early repayment", () => {
-    it("names the capital repaid by the installments, in the legend and in the sentence", () => {
-        const { sentence, legend } = earlyRepaymentChart();
+    it.each([
+        { name: "without any entry", oneOffPayments: [] },
+        { name: "with a payment of 0 €", oneOffPayments: [payment(0, 60)] },
+    ])("keeps the texts of the loan $name", ({ oneOffPayments }) => {
+        const { sentence, legend } = earlyRepaymentChart({ oneOffPayments });
 
-        expect(sentence).toBe("À partir de la 8e année, vos mensualités remboursent plus de capital que d’intérêts.");
-        expect(legend.map((row) => row.label)).toEqual(["Capital remboursé par les mensualités", "Intérêts"]);
+        expect(sentence).toBe("À partir de la 8e année, vous remboursez plus de capital que d’intérêts.");
+        expect(legend.map((row) => row.label)).toEqual(["Capital remboursé", "Intérêts"]);
     });
 
-    it("says it from the first year over 15 years, and keeps the sentence of a rate of 0 %", () => {
-        expect(earlyRepaymentChart({ years: 15 }).sentence).toBe("Dès la première année, vos mensualités remboursent plus de capital que d’intérêts.");
+    it.each([
+        { name: "a payment", entry: { oneOffPayments: [payment(20000, 60, "reduceInstallment")] } },
+        { name: "an increase", entry: { increase: 100 } },
+    ])("names the capital repaid by the installments with $name, in the legend and in the sentence", ({ entry }) => {
+        const { sentence, legend } = earlyRepaymentChart(entry);
+
+        expect(sentence).toContain("vos mensualités remboursent plus de capital que d’intérêts.");
+        expect(legend[0].label).toBe("Capital remboursé par les mensualités");
+    });
+
+    it("keeps the sentence of a rate of 0 %", () => {
         expect(earlyRepaymentChart({ interestRate: 0 }).sentence).toBe(nbsp("Au taux de 0 %, vous ne payez pas d’intérêts."));
     });
 });
@@ -204,7 +216,7 @@ describe("the sentence with early repayment", () => {
     it("waits for the year after which the capital stays above the interest", () => {
         const { sentence } = buildYearlyChart([year(1, 60, 40), year(2, 30, 40), year(3, 70, 30)], false, { earlyRepayment: originalLoan(36) });
 
-        expect(sentence).toBe("À partir de la 3e année, vos mensualités remboursent plus de capital que d’intérêts.");
+        expect(sentence).toBe("À partir de la 3e année, vous remboursez plus de capital que d’intérêts.");
     });
 });
 

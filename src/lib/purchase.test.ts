@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Insurance } from "./loan";
 import { formatCurrency, formatDebtRatio, formatExactCurrency, formatWholeCurrency } from "./number";
-import { buildContributionSteps, calculatePurchaseSetting, interestShade, validatePurchaseInputs } from "./purchase";
+import { buildContributionSteps, calculatePurchasePrice, calculatePurchaseSetting, interestShade, validatePurchaseInputs } from "./purchase";
 
 describe("buildContributionSteps", () => {
     it.each([
@@ -275,4 +275,47 @@ describe("validatePurchaseInputs: the card", () => {
             expect(errorsOf({ ...overrides, otherContribution: 75000 }).otherContribution).toBeUndefined();
         }
     );
+});
+
+// The price of a property whose purchase needs a given loan. The three examples of issue #36: 25 years at 3.8 %, 60 000 € and 16 000 € of fees.
+describe("calculatePurchasePrice", () => {
+    const priceOf = (overrides: Partial<Parameters<typeof calculatePurchasePrice>[0]> = {}) =>
+        calculatePurchasePrice({
+            principal: 200000,
+            guaranteeFee: 0,
+            isGuaranteeFinanced: false,
+            availableContribution: 60000,
+            purchaseFees: 16000,
+            ...overrides,
+        });
+
+    it("adds the contribution to the capital and removes the purchase fees: 244 000 € for 200 000 €", () => {
+        expect(priceOf()).toBe(244000);
+    });
+
+    it("removes the guarantee paid with the loan, and not the guarantee paid in cash: 267 151 € for 225 151 €", () => {
+        expect(priceOf({ principal: 225151, guaranteeFee: 2000, isGuaranteeFinanced: true })).toBe(267151);
+        expect(priceOf({ principal: 225151, guaranteeFee: 2000 })).toBe(269151);
+    });
+
+    it("gives no price of 0 € or less", () => {
+        expect(priceOf({ principal: 16000, availableContribution: 0 })).toBeNull();
+        expect(priceOf({ principal: 15000, availableContribution: 0 })).toBeNull();
+        expect(priceOf({ principal: 16001, availableContribution: 0 })).toBe(1);
+    });
+
+    it("has no floating-point residue: it is not a price, and it does not show in the price", () => {
+        expect(priceOf({ principal: 0.1, availableContribution: 0.2, purchaseFees: 0.3 })).toBeNull();
+        expect(priceOf({ principal: 200000.4, availableContribution: 60000.3, purchaseFees: 16000.6 })).toBe(244000.1);
+    });
+
+    it("gives no price when the guarantee paid with the loan reaches or exceeds the capital", () => {
+        const financed = { guaranteeFee: 2000, isGuaranteeFinanced: true };
+
+        expect(priceOf({ principal: 1500, ...financed })).toBeNull();
+        expect(priceOf({ principal: 2000, ...financed })).toBeNull();
+        expect(priceOf({ principal: 2001, ...financed })).toBe(44001);
+        // Paid in cash, the guarantee is not in the capital.
+        expect(priceOf({ principal: 1500, guaranteeFee: 2000 })).toBe(45500);
+    });
 });

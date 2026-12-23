@@ -1,0 +1,85 @@
+/* Over the two zones, full width: the way back, the title, the loan and the views. A green line closes it when the zones are side by side. */
+.header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mantine-spacing-lg);
+    min-width: 0;
+    padding: var(--mantine-spacing-md) 16px 1.5rem;
+
+    @media (min-width: $mantine-breakpoint-sm) {
+        padding: 1.5rem 2.5rem 1.75rem;
+    }
+
+    @media (min-width: $mantine-breakpoint-md) {
+        padding: var(--mantine-spacing-xl) var(--mantine-spacing-2xl) 1.75rem;
+        border-bottom: 2px solid var(--mantine-primary-color-filled);
+    }
+}
+
+.heading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mantine-spacing-sm);
+}
+
+/* At a large text size on a narrow screen, a long word of the title is wider than the screen: it breaks. */
+.title {
+    overflow-wrap: anywhere;
+}
+
+/* A target of 44 px. */
+.backLink {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 6px;
+    min-height: 44px;
+}
+
+/* The two views of the loan, on a soft background. The current one is white, with a green line under it. At a large text size, they go one over the other. */
+.views {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 4px;
+    background-color: var(--mantine-color-gray-1);
+
+    @media (min-width: $mantine-breakpoint-sm) {
+        align-self: flex-start;
+    }
+}
+
+.view {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    max-width: 100%;
+    min-height: 48px;
+    padding: 4px 8px;
+    color: var(--mantine-color-text);
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    overflow-wrap: break-word;
+
+    /* The outline goes over the link at its side. */
+    &:focus-visible {
+        z-index: 1;
+    }
+
+    /* A border, not a shadow: a forced palette (Windows high contrast) erases the shadows. It takes the place of the bottom padding. */
+    &[aria-current] {
+        padding-bottom: 0;
+        border-bottom: 4px solid var(--mantine-primary-color-filled);
+        background-color: var(--mantine-color-white);
+        color: var(--mantine-primary-color-filled);
+        font-weight: 700;
+    }
+
+    @media (min-width: $mantine-breakpoint-sm) {
+        flex-basis: auto;
+        padding-inline: 24px;
+    }
+}

@@ -56,22 +56,6 @@
     font-size: 1.25rem;
 }
 
-/* The card sticks to the top of the screen while the panel scrolls, when the screen has the room: two columns and 30 em of height. */
-.stickyCard {
-    @media (min-width: $mantine-breakpoint-md) and (min-height: 30em) {
-        position: sticky;
-        top: 0;
-        z-index: 1;
-    }
-}
-
-/* The sticky card hides the top of the screen. An element of the panel that takes the focus stays under it. */
-.panel :where(a, button, [tabindex]) {
-    @media (min-width: $mantine-breakpoint-md) and (min-height: 30em) {
-        scroll-margin-top: calc(var(--card-height, 0px) + var(--mantine-spacing-sm));
-    }
-}
-
 .block {
     display: flex;
     flex-direction: column;
@@ -83,23 +67,11 @@
     font-size: var(--mantine-font-size-lg);
 }
 
-/* The two charts: one column, two columns from 768 px, then one column again when the panel is narrower than the screen (992 px). */
-.charts {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--mantine-spacing-xl);
-
-    @media (min-width: $mantine-breakpoint-sm) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    @media (min-width: $mantine-breakpoint-md) {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
-.costsContent {
-    padding: 4px 0 var(--mantine-spacing-lg);
+/* What the loan costs, then where to go from it. */
+.loanBlock {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
 }
 
 .errorLinks {

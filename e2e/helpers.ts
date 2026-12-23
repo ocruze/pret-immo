@@ -6,7 +6,30 @@ export const results = (page: Page) => page.getByRole("region", { name: "Résult
 export const field = (page: Page, name: string | RegExp) => page.getByRole("textbox", { name, exact: true });
 // The title of a section of “Pour affiner” starts the name of its button, which ends with the value of the section.
 export const section = (page: Page, name: string) => page.getByRole("button", { name: new RegExp(`^${name}\\s`) });
-export const costsButton = (page: Page) => results(page).getByRole("button", { name: /^Frais et coûts/ });
+// The three zones of the simulator: on the detail, its header, its two zones and the bottom zone.
+export const detailHeader = (page: Page) => page.locator("#loan-capacity > div").first();
+export const detailZones = (page: Page) => page.locator("#loan-capacity > div").nth(1);
+export const detailTitle = (page: Page) => page.getByRole("heading", { level: 1, name: "Votre prêt en détail" });
+export const viewLink = (page: Page, name: "Coûts du prêt" | "Remboursements anticipés") =>
+    page.getByRole("navigation", { name: "Vues du prêt" }).getByRole("link", { name });
+export const detailButton = (page: Page) => results(page).getByRole("button", { name: "Voir ce prêt en détail" });
+export const earlyRepaymentButton = (page: Page) => results(page).getByRole("button", { name: "Simuler des remboursements anticipés" });
+export const compareButton = (page: Page) => results(page).getByRole("button", { name: "Comparer avec un autre apport ou une autre durée", exact: true });
+// The form is on the screen of the loan, and the chart and the table are in the detail: goes back, changes the loan, opens the detail again.
+export const onLoan = async (page: Page, change: () => Promise<unknown>) => {
+    await backToLoan(page);
+    await change();
+    await openDetail(page);
+};
+// The view of the costs of the loan of the result, then the way back to it.
+export const openDetail = async (page: Page) => {
+    await detailButton(page).click();
+    await expect(detailTitle(page)).toBeVisible();
+};
+export const backToLoan = async (page: Page) => {
+    await page.getByRole("link", { name: "Modifier ce prêt" }).click();
+    await expect(detailTitle(page)).toHaveCount(0);
+};
 
 // The content of an accordion has its final height when the opening is over: Mantine removes the height from the style.
 export const expectOpened = async (button: Locator) => {
@@ -17,10 +40,6 @@ export const expectOpened = async (button: Locator) => {
 export const openSection = async (page: Page, name: string) => {
     await section(page, name).click();
     await expectOpened(section(page, name));
-};
-export const openCosts = async (page: Page) => {
-    await costsButton(page).click();
-    await expectOpened(costsButton(page));
 };
 
 export const chooseInsuranceRate = async (page: Page) => {

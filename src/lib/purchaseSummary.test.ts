@@ -132,35 +132,6 @@ describe("buildPurchaseSummary", () => {
     });
 });
 
-describe("buildPurchaseSummary, link to “Un montant précis”", () => {
-    it("writes the loan, the duration and the rate of the setting: 176 000 €, 20 years, 3,27 %", () => {
-        expect(setting().link).toEqual({
-            help: "Ouvre « Un montant précis » avec 176 000 €, sur 20 ans à 3,27 % : coûts, TAEG et tableau d’amortissement.",
-            values: { principal: 176000, durationYears: 20, interestRate: 3.27 },
-        });
-    });
-
-    it("counts the financed guarantee in the principal, and keeps a free duration and rate", () => {
-        const options: Options = {
-            inputs: { otherContribution: 42500, otherDuration: 22, otherRate: 3.3 },
-            selection: { row: "other", column: "other" },
-            guaranteeFee: 2000,
-            isGuaranteeFinanced: true,
-        };
-
-        expect(setting(options).link?.values).toEqual({ principal: 175500, durationYears: 22, interestRate: 3.3 });
-    });
-
-    it("writes a principal without a floating-point residue", () => {
-        // 200 000,10 + 16 000,20 − 40 000 is 176 000,30000000002.
-        expect(setting({ inputs: { price: 200000.1, purchaseFees: 16000.2 } }).link?.values.principal).toBe(176000.3);
-    });
-
-    it("is absent without a loan", () => {
-        expect(setting({ inputs: { availableContribution: 230000 }, selection: { row: "first", column: 20 } }).link).toBeNull();
-    });
-});
-
 describe("buildPurchaseSummary for a setting that is not calculated", () => {
     const messageOf = (options: Options) => {
         const summary = summaryOf(options);

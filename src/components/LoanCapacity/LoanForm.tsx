@@ -1,4 +1,4 @@
-import { Accordion, Text } from "@mantine/core";
+import { Accordion, Input, Text } from "@mantine/core";
 import type { UseFormReturnType } from "@mantine/form";
 import type { ReactNode } from "react";
 
@@ -13,6 +13,7 @@ import FrenchNumberInput from "./FrenchNumberInput";
 import { FIELD_IDS, FORM_SECTIONS, MAX_LOAN_DURATION_YEARS, MIN_LOAN_DURATION_YEARS, type LoanFormValues } from "./loanFormFields";
 import SegmentedRadio from "./SegmentedRadio";
 
+import numberInputClasses from "./FrenchNumberInput.module.css";
 import classes from "./LoanForm.module.css";
 
 type LoanFormProps = {
@@ -165,9 +166,9 @@ export default function LoanForm({
                     <div className={classes.fields}>
                         <div>
                             <div className={classes.durationHeader}>
-                                <label htmlFor={FIELD_IDS.durationYears} className={classes.durationLabel}>
+                                <Input.Label htmlFor={FIELD_IDS.durationYears} className={numberInputClasses.label}>
                                     Durée du prêt
-                                </label>
+                                </Input.Label>
                                 <span className={classes.durationValue}>{formatYears(values.durationYears)}</span>
                             </div>
                             <input
@@ -181,10 +182,10 @@ export default function LoanForm({
                                 onChange={(event) => setFieldValue("durationYears", Number(event.currentTarget.value))}
                                 aria-valuetext={formatYears(values.durationYears)}
                             />
-                            <div className={classes.durationBounds}>
+                            <Input.Description className={classes.durationBounds}>
                                 <span>{formatYears(MIN_LOAN_DURATION_YEARS)}</span>
                                 <span>{formatYears(MAX_LOAN_DURATION_YEARS)} au plus</span>
-                            </div>
+                            </Input.Description>
                         </div>
 
                         <FrenchNumberInput

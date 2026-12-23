@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buildDebtSummary, debtRatioErrorIntro } from "./debtSummary";
-import { simulateLoan, type GuaranteeType, type Insurance } from "./loan";
+import { type Insurance } from "./loan";
 
 // The texts hold no-break spaces. The tests read them as plain text.
 const plain = (text: string | null | undefined) => text?.replace(/[\u00A0\u202F]/g, " ");
@@ -13,13 +13,9 @@ type Scenario = {
     durationYears?: number;
     interestRate?: number;
     insurance?: Insurance;
-    applicationFee?: number;
-    guaranteeType?: GuaranteeType;
-    guaranteeFee?: number;
-    isGuaranteeFinanced?: boolean;
 };
 
-// The same calls as the page: the simulation of the entered capital, then the summary.
+// The same calls as the page: the summary of the entered capital.
 const summarize = (scenario: Scenario = {}) => {
     const {
         principal = 200000,
@@ -28,32 +24,14 @@ const summarize = (scenario: Scenario = {}) => {
         durationYears = 25,
         interestRate = 3.8,
         insurance = { mode: "flat", monthlyPremium: 0 },
-        applicationFee = 0,
-        guaranteeType = "none",
-        guaranteeFee = 0,
-        isGuaranteeFinanced = false,
     } = scenario;
-    const simulation = simulateLoan({
-        principal,
-        interestRate,
-        totalMonths: durationYears * 12,
-        insurance,
-        applicationFee,
-        guaranteeFee,
-        isGuaranteeFinanced,
-    });
     return buildDebtSummary({
         monthlyIncome,
         currentLoanInstallments,
         durationYears,
         interestRate,
         insurance,
-        applicationFee,
-        guaranteeType,
-        guaranteeFee,
-        isGuaranteeFinanced,
         principal,
-        simulation,
     });
 };
 
@@ -106,31 +84,6 @@ describe("200 000 €, over the limit (board “dessus”)", () => {
         expect(summary.originRows.map((row) => row.emphasized === true)).toEqual([false, false, true, false, false]);
     });
 
-    it("compares 15, 20 and 25 years on one scale of 60 %, with the limit at the same place", () => {
-        expect(summary.durations.map((row) => [row.label, plain(row.value), row.limitNote, row.chosen])).toEqual([
-            ["15 ans", "56,1 %", "au-dessus de la limite", false],
-            ["20 ans", "45,8 %", "au-dessus de la limite", false],
-            ["25 ans", "39,8 %", "au-dessus de la limite", true],
-        ]);
-        expect(summary.durations[0].share).toBeCloseTo(0.561 / 0.6, 2);
-        expect(summary.durations[2].share).toBeCloseTo(0.3976 / 0.6, 3);
-        expect(new Set(summary.durations.map((row) => row.limitShare))).toEqual(new Set([0.35 / 0.6]));
-    });
-
-    it("keeps the repayment chart and the title of the amounts", () => {
-        expect(plain(summary.repayment.title)).toBe("Vous rembourserez 310 114 €");
-        expect(summary.repayment.parts.map((part) => [part.label, plain(part.value)])).toEqual([
-            ["Capital", "200 000 €"],
-            ["Intérêts", "110 114 €"],
-        ]);
-        expect(plain(summary.costSummary)).toBe("coût total : 110 114 €");
-    });
-
-    it("puts the TAEG in the costs, before the rate without insurance", () => {
-        expect(summary.costRows.map((row) => row.label)).toEqual(["Total remboursé", "Coût total", "TAEG partiel", "Taux effectif hors assurance"]);
-        expect(summary.costRows[2].note).toBe("assurance et frais de dossier et de courtage non saisis");
-    });
-
     it("reads the result for screen readers", () => {
         expect(plain(summary.status)).toBe("Taux d’endettement : 39,8 %. Au-dessus de la limite de 35 %.");
     });
@@ -151,13 +104,8 @@ describe("150 000 €, under the limit (board “dessous”)", () => {
         expect([last?.label, plain(last?.value), plain(last?.note)]).toEqual(["Marge", "134,72 €", "par mois, avant la limite"]);
     });
 
-    it("says “sous la limite” for the durations at 29,8 %, and the scale stays at 50 %", () => {
+    it("keeps the scale at 50 %", () => {
         expect(plain(summary.gauge.scaleLabel)).toBe("50 % du revenu");
-        expect(summary.durations.map((row) => [row.label, plain(row.value), row.limitNote])).toEqual([
-            ["15 ans", "42,1 %", "au-dessus de la limite"],
-            ["20 ans", "34,4 %", "sous la limite"],
-            ["25 ans", "29,8 %", "sous la limite"],
-        ]);
     });
 });
 
@@ -194,16 +142,6 @@ describe("200 000 €, insurance of 0,30 %, current loans of 200 € (board “c
     it("shows the way back with the amounts of the issue", () => {
         expect(summary.remedy?.rows.map((row) => plain(row.value))).toEqual(["131 030 €", "3 668 €"]);
     });
-
-    it("shows the TAEG in the costs with its partial label", () => {
-        const taeg = summary.costRows.find((row) => row.label.startsWith("TAEG"));
-        expect([taeg?.label, plain(taeg?.value), taeg?.note]).toEqual(["TAEG partiel", "4,34 %", "frais de dossier et de courtage non saisis"]);
-        expect(plain(summary.costSummary)).toBe("coût total : 125 114 €");
-    });
-
-    it("compares the durations with the insurance and the loans", () => {
-        expect(summary.durations.map((row) => plain(row.value))).toEqual(["65,7 %", "55,4 %", "49,4 %"]);
-    });
 });
 
 describe("200 000 €, current loans of 910 € (board “credits”)", () => {
@@ -222,11 +160,6 @@ describe("200 000 €, current loans of 910 € (board “credits”)", () => {
         expect(plain(summary.gauge.scaleLabel)).toBe("80 % du revenu");
         expect(summary.gauge.limitShare).toBeCloseTo(0.35 / 0.8, 10);
         expect(summary.gauge.parts.map((part) => part.share)[0]).toBeCloseTo(0.35 / 0.8, 10);
-    });
-
-    it("shows 91,1 %, 80,8 % and 74,8 % on the scale of 100 %", () => {
-        expect(summary.durations.map((row) => plain(row.value))).toEqual(["91,1 %", "80,8 %", "74,8 %"]);
-        expect(summary.durations[0].share).toBeCloseTo(0.911 / 1, 2);
     });
 });
 
@@ -274,39 +207,9 @@ describe("the limit", () => {
     });
 });
 
-describe("a financed guarantee", () => {
-    it("names the capital to borrow, not the capacity, when the fees reach the capital", () => {
-        const summary = summarize({ principal: 3000, guaranteeFee: 3000, isGuaranteeFinanced: true });
-
-        expect(summary.feeNote).toBe(
-            "Les frais atteignent ou dépassent le capital à emprunter : le TAEG et le taux effectif hors assurance ne sont pas calculables."
-        );
-    });
-
-    it("shows the net available amount in the costs", () => {
-        const summary = summarize({ guaranteeFee: 2000, isGuaranteeFinanced: true });
-
-        const net = summary.costRows.find((row) => row.label === "Montant net disponible");
-        expect(plain(net?.value)).toBe("198 000 €");
-    });
-});
-
 describe("debtRatioErrorIntro", () => {
     it("says “ce champ” for one field and “ces champs” for several", () => {
         expect(debtRatioErrorIntro(1)).toBe("Corrigez ce champ pour voir votre taux d’endettement :");
         expect(debtRatioErrorIntro(2)).toBe("Corrigez ces champs pour voir votre taux d’endettement :");
-    });
-});
-
-// resultSummary.test.ts covers every guarantee. These cases check that the amount passes the guarantee type.
-describe("the TAEG label and the guarantee type (amount objective)", () => {
-    it.each<{ guaranteeType: GuaranteeType; label: string; note?: string }>([
-        { guaranteeType: "none", label: "TAEG estimé" },
-        { guaranteeType: "caution", label: "TAEG partiel", note: "frais de garantie non saisis" },
-    ])("says “$label” for the guarantee “$guaranteeType” without guarantee fees", ({ guaranteeType, label, note }) => {
-        const { costRows } = summarize({ guaranteeType, insurance: { mode: "flat", monthlyPremium: 30 }, applicationFee: 1000 });
-
-        const rateRow = costRows.find((row) => row.label.startsWith("TAEG"));
-        expect([rateRow?.label, rateRow?.note]).toEqual([label, note]);
     });
 });

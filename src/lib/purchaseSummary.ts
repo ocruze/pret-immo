@@ -1,5 +1,5 @@
 import { DEBT_TO_INCOME_LIMIT } from "./loan";
-import { formatCardRate, formatCurrency, formatDebtRatio, formatExactCurrency, formatRate, formatWholeCurrency, formatYears, removeResidue } from "./number";
+import { formatCardRate, formatCurrency, formatDebtRatio, formatExactCurrency, formatRate, formatWholeCurrency, formatYears } from "./number";
 import { calculatePurchaseCost, type PurchaseInputErrors, type PurchaseInputs } from "./purchase";
 import { findSelectedCell, type PurchaseCard, type PurchaseCardParams, type PurchaseSelection } from "./purchaseCard";
 import type { SummaryRow } from "./resultSummary";
@@ -17,8 +17,6 @@ const describeMissingSetting = (selection: PurchaseSelection, inputs: PurchaseIn
 };
 
 export type PurchaseSummary = NonNullable<ReturnType<typeof buildPurchaseSummary>>;
-// The fields of “Un montant précis” that the setting of a purchase fills.
-export type SettingLoan = NonNullable<Extract<PurchaseSummary, { kind: "setting" }>["link"]>["values"];
 
 // Everything that the panel says about the selected setting, under the card. Null with an error in a field of the form.
 export const buildPurchaseSummary = (params: PurchaseCardParams & { card: PurchaseCard; selection: PurchaseSelection }) => {
@@ -80,12 +78,5 @@ export const buildPurchaseSummary = (params: PurchaseCardParams & { card: Purcha
                       message: `${frenchList.format(["L’apport utilisé", ...upfrontFees.map((fee) => fee.name)])} dépassent votre apport disponible de ${shortfall}.`,
                   }
                 : null,
-        // What the button writes in “Un montant précis”: its fields show the values without a floating-point residue.
-        link: hasLoan
-            ? {
-                  help: `Ouvre « Un montant précis » avec ${formatExactCurrency(setting.principal)}, sur ${formatYears(durationYears)} à ${formatCardRate(interestRate)} : coûts, TAEG et tableau d’amortissement.`,
-                  values: { principal: removeResidue(setting.principal), durationYears, interestRate },
-              }
-            : null,
     };
 };

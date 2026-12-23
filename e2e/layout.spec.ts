@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { box, clippedElements, doubleTextSize, field, horizontalOverflow, openSection, results, section } from "./helpers";
+import { box, clippedElements, doubleTextSize, field, horizontalOverflow, openDetail, openSection, results, section } from "./helpers";
 
 const title = (page: Page) => page.getByRole("heading", { level: 1, name: "Combien pouvez-vous emprunter ?" });
 const formZone = (page: Page) => title(page).locator("xpath=..");
@@ -71,7 +71,13 @@ test.describe("three zones", () => {
         await expect(results(page)).toHaveCSS("border-left-width", "0px");
     });
 
-    test("the bottom zone has the amortization table, then the assumptions, both closed", async ({ page }) => {
+    test("the bottom zone of the screen of the loan has the assumptions only, closed", async ({ page }) => {
+        await expect(bottomZone(page).getByRole("button")).toHaveCount(1);
+        await expect(page.getByRole("button", { name: "Comment c’est calculé" })).toHaveAttribute("aria-expanded", "false");
+    });
+
+    test("the bottom zone of the detail has the amortization table, then the assumptions, both closed", async ({ page }) => {
+        await openDetail(page);
         const table = page.getByRole("button", { name: "Tableau d’amortissement" });
         const assumptions = page.getByRole("button", { name: "Comment c’est calculé" });
 
@@ -223,6 +229,9 @@ test.describe("form", () => {
         await expect(slider).not.toHaveAttribute("aria-describedby", /.+/);
         await expect(formZone(page).getByText("1 an", { exact: true })).toBeVisible();
         await expect(formZone(page).getByText("25 ans au plus", { exact: true })).toBeVisible();
+        // The two bounds are at the two ends of the slider.
+        const [track, highest] = [await box(slider), await box(formZone(page).getByText("25 ans au plus", { exact: true }))];
+        expect(highest.x + highest.width).toBeCloseTo(track.x + track.width, 0);
         await slider.fill("22");
         await expect(slider).toHaveAttribute("aria-valuetext", "22 ans");
         await expect(formZone(page).getByText("22 ans", { exact: true })).toBeVisible();
@@ -259,6 +268,84 @@ test.describe("form", () => {
             await expect.poll(async () => (await box(link)).height).toBeGreaterThanOrEqual(44);
         }
     });
+});
+
+// A field: its label, its control and its help.
+type FieldParts = { label: Locator; control: Locator; help: Locator };
+
+// The top of the first line of text on screen. The box of the element also depends on its line height and margins.
+const textTop = (target: Locator) =>
+    target.evaluate((element) => {
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+            const text = walker.currentNode;
+            if (text.textContent!.trim() === "" || text.parentElement!.closest(".mantine-VisuallyHidden-root") !== null) continue;
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            return range.getBoundingClientRect().top;
+        }
+        throw new Error("The element has no text on screen.");
+    });
+
+const numberField = (page: Page, name: string): FieldParts => {
+    const control = field(page, name);
+    const wrapper = page.locator(".mantine-InputWrapper-root").filter({ has: control });
+    return { label: wrapper.locator("label"), control, help: wrapper.locator(".mantine-InputWrapper-description") };
+};
+
+const duration = (page: Page): FieldParts => ({
+    label: page.locator("label", { hasText: "Durée du prêt" }),
+    control: page.getByRole("slider", { name: "Durée du prêt" }),
+    help: page.getByText("1 an", { exact: true }),
+});
+
+// Two fields on one line: the two labels, the middles of the two controls and the two helps are at the same height, to 1 px.
+const expectAligned = async (left: FieldParts, right: FieldParts) => {
+    const [leftControl, rightControl] = [await box(left.control), await box(right.control)];
+    expect(rightControl.x, "the fields are side by side").toBeGreaterThanOrEqual(leftControl.x + leftControl.width);
+    const gaps = {
+        label: (await textTop(left.label)) - (await textTop(right.label)),
+        control: leftControl.y + leftControl.height / 2 - (rightControl.y + rightControl.height / 2),
+        help: (await textTop(left.help)) - (await textTop(right.help)),
+    };
+    for (const [part, gap] of Object.entries(gaps)) expect(Math.abs(gap), `${part}: ${gap} px`).toBeLessThanOrEqual(1);
+};
+
+test.describe("neighbouring fields", () => {
+    for (const width of [768, 1280]) {
+        test.describe(`at ${width} px`, () => {
+            test.beforeEach(async ({ page }) => {
+                await page.setViewportSize({ width, height: 900 });
+            });
+
+            for (const [name, path] of [
+                ["the capacity", "./"],
+                ["the amount", "./?objectif=montant"],
+            ] as const) {
+                test(`on the screen of ${name}, the duration is aligned with the interest rate`, async ({ page }) => {
+                    await page.goto(path);
+
+                    await expectAligned(duration(page), numberField(page, "Taux d’intérêt"));
+                    await expectAligned(numberField(page, "Revenu mensuel"), numberField(page, "Crédits en cours"));
+                });
+            }
+
+            test("the fields of the purchase are aligned", async ({ page }) => {
+                await page.goto("./?objectif=achat");
+
+                await expectAligned(numberField(page, "Frais d’achat"), numberField(page, "Apport disponible"));
+                await expectAligned(numberField(page, "Revenu mensuel"), numberField(page, "Crédits en cours"));
+            });
+
+            test("the fields of the early repayments are aligned", async ({ page }) => {
+                await page.goto("./?ecran=remboursements");
+                await page.getByRole("button", { name: "Ajouter un versement" }).click();
+
+                await expectAligned(numberField(page, "Montant"), numberField(page, "Avec la mensualité n°"));
+                await expectAligned(numberField(page, "Augmenter ma mensualité de"), numberField(page, "À partir de la mensualité n°"));
+            });
+        });
+    }
 });
 
 test.describe("closed sections show their value", () => {
@@ -338,14 +425,13 @@ test.describe("page quality of the open form", () => {
             await openAllSections(page);
             await field(page, "Frais de garantie").fill("2000");
             await page.getByRole("radio", { name: "avec le prêt" }).check();
-            await results(page)
-                .getByRole("button", { name: /^Frais et coûts/ })
-                .click();
-            await page.getByRole("button", { name: "Tableau d’amortissement" }).click();
             await page.getByRole("button", { name: "Comment c’est calculé" }).click();
+            expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 
-            const overflow = await horizontalOverflow(page);
-            expect(overflow).toBeLessThanOrEqual(0);
+            await openDetail(page);
+            await page.getByRole("button", { name: "Tableau d’amortissement" }).click();
+
+            expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
         });
     }
 

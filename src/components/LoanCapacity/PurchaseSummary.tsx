@@ -1,9 +1,10 @@
 import { Alert, Text } from "@mantine/core";
-import { IconAlertCircle, IconArrowRight } from "@tabler/icons-react";
+import { IconAlertCircle } from "@tabler/icons-react";
 
-import type { PurchaseSummary as Summary, SettingLoan } from "../../lib/purchaseSummary";
-import ButtonWithHelp from "../ButtonWithHelp/ButtonWithHelp";
+import type { LoanView } from "../../lib/objective";
+import type { PurchaseSummary as Summary } from "../../lib/purchaseSummary";
 import CapacityCard from "./CapacityCard";
+import LoanActions from "./LoanActions";
 import SummaryList from "./SummaryList";
 
 import cardClasses from "./CapacityCard.module.css";
@@ -12,14 +13,14 @@ import panelClasses from "./PurchasePanel.module.css";
 
 type PurchaseSummaryProps = {
     summary: Summary;
-    onOpenInAmount: (loan: SettingLoan) => void;
+    onOpenView: (view: LoanView) => void;
 };
 
 // The selected setting, under the card: the installment and its verdict, the amounts that explain them, then the way to the whole loan.
-export default function PurchaseSummary({ summary, onOpenInAmount }: PurchaseSummaryProps) {
+export default function PurchaseSummary({ summary, onOpenView }: PurchaseSummaryProps) {
     if (summary.kind === "unavailable") return <Text fw={600}>{summary.message}</Text>;
 
-    const { context, loan, rows, shortfall, link } = summary;
+    const { context, loan, rows, shortfall } = summary;
 
     return (
         <section className={panelClasses.summary} aria-label="Réglage choisi">
@@ -55,11 +56,7 @@ export default function PurchaseSummary({ summary, onOpenInAmount }: PurchaseSum
                 </Alert>
             )}
 
-            {link !== null && (
-                <ButtonWithHelp help={link.help} icon={<IconArrowRight size={18} aria-hidden="true" />} onClick={() => onOpenInAmount(link.values)}>
-                    Voir ce prêt en détail
-                </ButtonWithHelp>
-            )}
+            {loan !== null && <LoanActions onOpenView={onOpenView} onCompare={null} />}
         </section>
     );
 }

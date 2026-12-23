@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
 
+import { calculateMaxLoanPrincipal, type GuaranteeType, type Insurance } from "./loan";
+import { buildLoanDetail } from "./loanDetail";
+import { formatCurrency, formatDebtRatio } from "./number";
 import { validatePurchaseInputs, type PurchaseInputs } from "./purchase";
-import { buildPurchaseCard, describePurchaseCell, findSelectedCell, INITIAL_PURCHASE_SELECTION, keepSelection } from "./purchaseCard";
+import {
+    buildPurchaseCard,
+    buildPurchaseComparison,
+    buildPurchaseLoan,
+    describePurchaseCell,
+    findSelectedCell,
+    INITIAL_PURCHASE_SELECTION,
+    keepSelection,
+    type PurchaseSelection,
+} from "./purchaseCard";
 
 const plain = (text: string) => text.replace(/[\u00A0\u202F]/g, " ");
 
@@ -194,5 +206,211 @@ describe("selection", () => {
 
         expect(selected(card, { row: "other", column: "other" })).toEqual([42500, 22]);
         expect(selected(buildCard(), { row: "other", column: 20 })).toBeNull();
+    });
+});
+
+// The way from a loan of the capacity or of the amount to the card. The examples of issue #36: 25 years at 3.8 %, 60 000 € and 16 000 € of fees.
+const compare = (changes: Partial<Parameters<typeof buildPurchaseComparison>[0]> = {}, inputChanges: Partial<PurchaseInputs> = {}) => {
+    const inputs = { ...INPUTS, ...inputChanges };
+    return buildPurchaseComparison({
+        objective: "amount",
+        inputMode: "income",
+        principal: 200000,
+        interestRate: 3.8,
+        durationYears: 25,
+        guaranteeFee: 0,
+        isGuaranteeFinanced: false,
+        inputs,
+        errors: validatePurchaseInputs(inputs),
+        ...changes,
+    });
+};
+
+// The selected cell of the card, once the fields are filled.
+const comparedCell = (
+    comparison: ReturnType<typeof compare>,
+    loan: { monthlyIncome: number; currentLoanInstallments?: number; insurance?: Insurance; guaranteeFee?: number }
+) => {
+    const { price, rate15, rate20, rate25, otherDuration, otherRate } = comparison!.values;
+    const inputs: PurchaseInputs = {
+        ...INPUTS,
+        price,
+        monthlyIncome: loan.monthlyIncome,
+        currentLoanInstallments: loan.currentLoanInstallments ?? 0,
+        rates: { 15: rate15 ?? INPUTS.rates[15], 20: rate20 ?? INPUTS.rates[20], 25: rate25 ?? INPUTS.rates[25] },
+        otherDuration,
+        otherRate,
+    };
+    const card = buildPurchaseCard({
+        inputs,
+        errors: validatePurchaseInputs(inputs),
+        isFormValid: true,
+        insurance: loan.insurance ?? { mode: "flat", monthlyPremium: 0 },
+        applicationFee: 0,
+        guaranteeFee: loan.guaranteeFee ?? 0,
+        isGuaranteeFinanced: loan.guaranteeFee !== undefined,
+    });
+    return findSelectedCell(card, comparison!.selection)!;
+};
+
+const amounts = (cell: ReturnType<typeof comparedCell>) => ({
+    principal: cell!.setting.principal,
+    installment: plain(formatCurrency(cell!.setting.installment)),
+    debtRatio: plain(formatDebtRatio(cell!.setting.debtRatio, cell!.isOverLimit)),
+    isOverLimit: cell!.isOverLimit,
+    shortfall: cell!.setting.shortfall,
+});
+
+describe("buildPurchaseComparison", () => {
+    it("fills the price and the rate of 25 years for 200 000 €: 244 000 €, 1 033,71 €, 39,8 %", () => {
+        const comparison = compare();
+
+        expect(comparison?.values).toEqual({ price: 244000, rate25: 3.8 });
+        expect(comparison?.selection).toEqual({ row: "first", column: 25 });
+        expect(amounts(comparedCell(comparison, { monthlyIncome: 2600 }))).toEqual({
+            principal: 200000,
+            installment: "1 033,71 €",
+            debtRatio: "39,8 %",
+            isOverLimit: true,
+            shortfall: 0,
+        });
+    });
+
+    it("floors the capacity to the lower euro, as the screen shows it: 220 064 € and 910,00 € under the limit", () => {
+        // 910 € a month give 176 064,32 € of capacity.
+        const principal = calculateMaxLoanPrincipal({
+            monthlyBudget: 910,
+            interestRate: 3.8,
+            totalMonths: 300,
+            insurance: { mode: "flat", monthlyPremium: 0 },
+        });
+        const comparison = compare({ objective: "capacity", principal });
+
+        expect(comparison?.values.price).toBe(220064);
+        expect(amounts(comparedCell(comparison, { monthlyIncome: 2600 }))).toEqual({
+            principal: 176064,
+            installment: "910,00 €",
+            debtRatio: "35,0 %",
+            isOverLimit: false,
+            shortfall: 0,
+        });
+    });
+
+    it("keeps the cents of the capital of an amount", () => {
+        expect(compare({ principal: 176064.32 })?.values.price).toBe(220064.32);
+    });
+
+    it("removes the guarantee paid with the loan: 267 151 € and 1 163,71 € for the capacity of 225 151 €", () => {
+        // 1 220 € a month, with an insurance of 0,3 % of the remaining capital.
+        const insurance: Insurance = { mode: "rate", annualRate: 0.3, basis: "remaining" };
+        const principal = calculateMaxLoanPrincipal({ monthlyBudget: 1220, interestRate: 3.8, totalMonths: 300, insurance });
+        const comparison = compare({ objective: "capacity", principal, guaranteeFee: 2000, isGuaranteeFinanced: true });
+
+        expect(comparison?.values).toEqual({ price: 267151, rate25: 3.8 });
+        const loan = { monthlyIncome: 4200, currentLoanInstallments: 250, insurance, guaranteeFee: 2000 };
+        expect(amounts(comparedCell(comparison, loan))).toEqual({
+            principal: 225151,
+            installment: "1 163,71 €",
+            debtRatio: "35,0 %",
+            isOverLimit: false,
+            shortfall: 0,
+        });
+    });
+
+    it.each([15, 20] as const)("fills the rate of the column of %s years", (durationYears) => {
+        const comparison = compare({ durationYears });
+
+        expect(comparison?.values).toEqual({ price: 244000, [`rate${durationYears}`]: 3.8 });
+        expect(comparison?.selection).toEqual({ row: "first", column: durationYears });
+    });
+
+    it("fills the free column for another duration: 22 years", () => {
+        const comparison = compare({ durationYears: 22 });
+
+        expect(comparison?.values).toEqual({ price: 244000, otherDuration: 22, otherRate: 3.8 });
+        expect(comparison?.selection).toEqual({ row: "first", column: "other" });
+        expect(comparedCell(comparison, { monthlyIncome: 2600 })).toMatchObject({ durationYears: 22, interestRate: 3.8 });
+    });
+
+    it.each([
+        { name: "a price of 0 €", changes: { principal: 16000 }, inputs: { availableContribution: 0 } },
+        { name: "a financed guarantee that reaches the capital", changes: { principal: 2000, guaranteeFee: 2000, isGuaranteeFinanced: true }, inputs: {} },
+        { name: "an available contribution in error", changes: {}, inputs: { availableContribution: -1 } },
+        { name: "purchase fees in error", changes: {}, inputs: { purchaseFees: -1 } },
+        // “Financer un achat” needs the income.
+        { name: "a capacity from “mon budget”", changes: { objective: "capacity", inputMode: "installment" } as const, inputs: {} },
+    ])("gives nothing with $name", ({ changes, inputs }) => {
+        expect(compare(changes, inputs)).toBeNull();
+    });
+});
+
+describe("buildPurchaseLoan", () => {
+    type Options = {
+        inputs?: Partial<PurchaseInputs>;
+        selection?: PurchaseSelection;
+        applicationFee?: number;
+        guaranteeType?: GuaranteeType;
+        guaranteeFee?: number;
+        isGuaranteeFinanced?: boolean;
+        isFormValid?: boolean;
+    };
+
+    // The board “detail-achat” of the mockup: 40 000 € of contribution over 20 years at 3,69 %, with 1 000 € of application fee.
+    const loanOf = (options: Options = {}) => {
+        const inputs: PurchaseInputs = { ...INPUTS, monthlyIncome: 2600, rates: { 15: 3.44, 20: 3.69, 25: 3.72 }, ...options.inputs };
+        const guaranteeFee = options.guaranteeFee ?? 0;
+        const params = {
+            inputs,
+            errors: validatePurchaseInputs(inputs),
+            isFormValid: options.isFormValid ?? true,
+            insurance: { mode: "flat", monthlyPremium: 0 } as const,
+            applicationFee: options.applicationFee ?? 1000,
+            guaranteeFee,
+            isGuaranteeFinanced: options.isGuaranteeFinanced ?? false,
+        };
+        const selection = options.selection ?? { row: 40000, column: 20 };
+        return buildPurchaseLoan({ ...params, guaranteeType: options.guaranteeType ?? "none", card: buildPurchaseCard(params), selection });
+    };
+
+    it("gives the loan of the selected setting, with the amounts of the mockup", () => {
+        const loan = loanOf()!;
+
+        expect(loan).toMatchObject({ principal: 176000, interestRate: 3.69, durationYears: 20, applicationFee: 1000 });
+        expect(formatCurrency(loan.simulation.installment).replace(/[\u00A0\u202F]/g, " ")).toBe("1 038,00 €");
+        const { repayment, costRows } = buildLoanDetail(loan);
+        expect(plain(repayment.title)).toBe("Vous rembourserez 249 119 €");
+        expect(costRows.map((row) => [row.label, plain(row.value)])).toEqual([
+            ["Total remboursé", "249 119 €"],
+            ["Total payé", "250 119 €"],
+            ["Coût total", "73 119 €"],
+            ["Coût total avec les frais", "74 119 €"],
+            ["TAEG partiel", "3,82 %"],
+            ["Taux effectif hors assurance", "3,82 %"],
+        ]);
+    });
+
+    it("borrows a capital without a floating-point residue, and the guarantee paid with the loan", () => {
+        // 200 000,10 + 16 000,20 − 40 000 is 176 000,30000000002.
+        expect(loanOf({ inputs: { price: 200000.1, purchaseFees: 16000.2 } })!.principal).toBe(176000.3);
+
+        const financed = loanOf({ guaranteeType: "caution", guaranteeFee: 2000, isGuaranteeFinanced: true })!;
+        expect(financed).toMatchObject({ principal: 178000, guaranteeType: "caution", guaranteeFee: 2000, isGuaranteeFinanced: true });
+        expect(financed.simulation.netProjectAmount).toBe(176000);
+    });
+
+    it("names the capital as the screen does, when the fees reach it", () => {
+        const loan = loanOf({ inputs: { price: 1000, purchaseFees: 0, availableContribution: 0 }, selection: { row: "first", column: 20 } })!;
+
+        expect(buildLoanDetail(loan).costWarning).toBe(
+            "Les frais atteignent ou dépassent le capital emprunté : le TAEG et le taux effectif hors assurance ne sont pas calculables."
+        );
+    });
+
+    it.each<[string, Options]>([
+        ["an error in a field of the form", { isFormValid: false }],
+        ["a setting without loan", { inputs: { availableContribution: 230000 }, selection: { row: "first", column: 20 } }],
+        ["a free setting that is not calculated", { selection: { row: "other", column: "other" } }],
+    ])("gives nothing with %s", (_, options) => {
+        expect(loanOf(options)).toBeNull();
     });
 });

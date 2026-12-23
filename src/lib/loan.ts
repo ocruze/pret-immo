@@ -373,25 +373,6 @@ export const calculateMaxLoanPrincipal = (params: { monthlyBudget: number; inter
     return calculateLoanPrincipalWithSingleRate(monthlyBudget - insurance.monthlyPremium, interestRate, totalMonths);
 };
 
-const COMPARISON_YEARS = [15, 20, 25];
-
-// The durations of a comparison, in years: 15, 20 and 25, plus the chosen one. Sorted, without repeat.
-export const listComparisonYears = (durationYears: number): number[] => [...new Set([...COMPARISON_YEARS, durationYears])].sort((a, b) => a - b);
-
-// The capacity of the same budget, rate and insurance over 15, 20 and 25 years, and over the chosen duration.
-export const calculateCapacityByDuration = (params: {
-    monthlyBudget: number;
-    interestRate: number;
-    insurance: Insurance;
-    durationYears: number;
-}): { years: number; principal: number }[] => {
-    const { monthlyBudget, interestRate, insurance, durationYears } = params;
-    return listComparisonYears(durationYears).map((value) => ({
-        years: value,
-        principal: calculateMaxLoanPrincipal({ monthlyBudget, interestRate, totalMonths: value * 12, insurance }),
-    }));
-};
-
 // The months of a loan: the installment, the amortization table and the insurance of each month.
 export const buildLoanSchedule = (params: { principal: number; interestRate: number; totalMonths: number; insurance: Insurance }) => {
     const { principal, interestRate, totalMonths, insurance } = params;

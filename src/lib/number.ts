@@ -56,8 +56,11 @@ export const formatPlainAmount = (value: number, fractionDigits: 0 | 2): string 
 // Totals: no cents, rounded to the nearest euro.
 export const formatWholeCurrency = (value: number): string => euroWhole.format(removeResidue(value));
 
+// The lower euro, without the floating-point residue that would give one euro less.
+export const floorToEuro = (value: number): number => Math.floor(removeResidue(value));
+
 // Borrowing capacity: the lower euro, so that the displayed amount never exceeds the 35 % limit.
-export const formatFlooredCurrency = (value: number): string => euroWhole.format(Math.floor(removeResidue(value)));
+export const formatFlooredCurrency = (value: number): string => euroWhole.format(floorToEuro(value));
 
 // Required income: the upper euro, so that the displayed amount always keeps the total under the 35 % limit.
 export const formatCeiledCurrency = (value: number): string => euroWhole.format(Math.ceil(removeResidue(value)));

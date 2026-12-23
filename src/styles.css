@@ -6,6 +6,12 @@
     font-display: swap;
 }
 
+/* The height of the control of a field, and the room above and below it. */
+:root {
+    --pi-field-height: 2.875rem;
+    --pi-field-margin: 6px;
+}
+
 /* Amounts keep the same width for every digit. */
 body {
     font-variant-numeric: tabular-nums;
@@ -31,11 +37,11 @@ body {
 
 /* The focus outline reaches 5 px around the field: the text above and below stays readable. */
 .mantine-Input-wrapper:not(:first-child) {
-    margin-top: 6px;
+    margin-top: var(--pi-field-margin);
 }
 
 .mantine-Input-wrapper:not(:last-child) {
-    margin-bottom: 6px;
+    margin-bottom: var(--pi-field-margin);
 }
 
 /* Large titles are set a little tighter. */

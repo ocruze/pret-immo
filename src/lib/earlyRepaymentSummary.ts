@@ -8,6 +8,7 @@ import {
 } from "./earlyRepayment";
 import { formatInstallmentDate, type FirstInstallment } from "./installmentDate";
 import { hasInsurance, type Insurance } from "./loan";
+import type { Loan } from "./loanDetail";
 import {
     formatCeiledCurrency,
     formatCurrency,
@@ -24,26 +25,18 @@ import type { SummaryRow } from "./resultSummary";
 // A piece of the reminder of the loan. A strong piece stands out on the screen.
 export type ReminderPart = { text: string; isStrong?: boolean };
 
-// The loan whose early repayment the screen simulates.
-type Loan = { principal: number; interestRate: number; durationYears: number };
-
-// Under the button that opens the screen.
-export const describeEarlyRepaymentLoan = ({ principal, interestRate, durationYears }: Loan): string =>
-    `Avec votre prêt de ${formatFlooredCurrency(principal)} sur ${formatYears(durationYears)} à ${formatRate(interestRate)}.`;
-
 // The loan in one sentence, at the top of the screen. The capital is floored like the capacity.
 // The premium is the one of the first month: an insurance on the remaining capital falls afterwards.
-export const buildLoanReminder = (params: Loan & { installment: number; firstPremium: number; insurance: Insurance }): ReminderPart[] => {
-    const { principal, interestRate, durationYears, installment, firstPremium, insurance } = params;
+export const buildLoanReminder = ({ principal, interestRate, durationYears, insurance, simulation }: Loan): ReminderPart[] => {
     const isPremiumFalling = insurance.mode === "rate" && insurance.basis === "remaining";
     const premium = hasInsurance(insurance)
-        ? `plus ${formatCurrency(firstPremium)} d’assurance${isPremiumFalling ? " le premier mois" : ""}`
+        ? `plus ${formatCurrency(simulation.insurancePerMonth[0] ?? 0)} d’assurance${isPremiumFalling ? " le premier mois" : ""}`
         : "sans assurance";
     return [
         { text: "Votre prêt : " },
         { text: formatFlooredCurrency(principal), isStrong: true },
         { text: ` à ${formatRate(interestRate)} sur ${formatYears(durationYears)}, ` },
-        { text: formatCurrency(installment), isStrong: true },
+        { text: formatCurrency(simulation.installment), isStrong: true },
         { text: ` par mois, ${premium}.` },
     ];
 };
@@ -138,6 +131,12 @@ const buildComparisonRows = (
     ];
 };
 
+// Before any entry, the screen shows the loan as it is: the values of the column “Sans” of the comparison.
+export const buildRowsWithoutEarlyRepayment = (params: { simulation: Simulation; insurance: Insurance; firstInstallment?: FirstInstallment }): SummaryRow[] => {
+    const { simulation, insurance, firstInstallment } = params;
+    return buildComparisonRows(simulation, insurance, firstInstallment).map(({ label, without }) => ({ label, value: without }));
+};
+
 const describeStatus = (simulation: Simulation, card: EarlyRepaymentSummary["card"], savingRows: SummaryRow[]): string => {
     const { label, amount } = card;
     const isNewInstallment = simulation.monthsGained === 0 && simulation.hasReducedInstallment;
@@ -169,15 +168,17 @@ export const buildEarlyRepaymentSummary = (params: {
 };
 
 // What the screen shows, in short sentences for screen readers: the result, then the entries that need attention.
-// The loss of the result is said too: an emptied message is never read.
+// The loss of the result is said too: an emptied message is never read. The end of the loan follows the month and the year of the first installment.
 export const describeEarlyRepaymentStatus = (params: {
     result: EarlyRepaymentSummary | null;
-    simulation: Pick<Simulation, "oneOffPayments" | "installmentIncrease">;
+    simulation: Simulation;
     yearError: string | undefined;
+    firstInstallment?: FirstInstallment;
 }): string => {
-    const { result, simulation, yearError } = params;
+    const { result, simulation, yearError, firstInstallment } = params;
+    const loanEnd = firstInstallment === undefined ? "" : ` Fin du prêt : ${formatInstallmentDate(firstInstallment, simulation.original.durationMonths)}.`;
     return [
-        result?.status ?? "Aucun remboursement anticipé compté.",
+        result?.status ?? `Aucun remboursement anticipé compté.${loanEnd}`,
         ...(simulation.installmentIncrease === "afterEnd" ? ["Hausse de la mensualité : ne compte pas."] : []),
         ...simulation.oneOffPayments.flatMap((payment, index) => {
             if (payment.status === "afterEnd") return [`Versement ${index + 1} : ne compte pas.`];

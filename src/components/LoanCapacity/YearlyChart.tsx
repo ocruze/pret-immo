@@ -55,12 +55,9 @@ export default function YearlyChart({ chart }: YearlyChartProps) {
                         </span>
                     ))}
                 </div>
-                <p className={charts.note} aria-hidden="true">
-                    Année du prêt
-                </p>
             </div>
             <Text className={charts.note}>
-                {chart.columns.some((column) => column.isGained) && "En pointillés : les années que vous ne payez plus. "}
+                Année du prêt. {chart.columns.some((column) => column.isGained) && "En pointillés : les années que vous ne payez plus. "}
                 Une année = 12 mensualités, à partir du début du prêt. Les montants de chaque année sont dans le tableau d’amortissement.
             </Text>
         </section>

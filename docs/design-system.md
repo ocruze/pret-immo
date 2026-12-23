@@ -24,7 +24,7 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 | Fond d'attention                         | `#fff4dc`                                             | Fond de l'alerte « Aucune capacité »                       |
 | Texte doux sur vert                      | `#c9e0db`                                             | Libellés sur la carte de capacité                          |
 | Quadrillage                              | `#1d5c54`                                             | Fond de la carte de capacité                               |
-| Graphique : capital, intérêts, assurance | `#00897b`, `#b77900`, `#5a6ad6`                       | Barre « Vous rembourserez… », durées, colonnes             |
+| Graphique : capital, intérêts, assurance | `#00897b`, `#b77900`, `#5a6ad6`                       | Barre « Vous rembourserez… », colonnes                     |
 | Graphique : versements en une fois       | `#0a433d` (Résultat)                                  | Colonnes et légende des remboursements anticipés           |
 | Carte d’achat : intérêts, 5 teintes      | `#e6f0ed`, `#c9ded9`, `#acccc5`, `#8fbab1`, `#60a193` | Cases de la carte et légende (`interest-0` à `interest-4`) |
 | Carte d’achat : plus de 35 %             | `#fff4dc` rayé de `#ecd29a`                           | Hachures d’une case et de la légende                       |
@@ -32,13 +32,18 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 ## Règles d'emploi
 
 - La page a trois zones pleines : formulaire blanc, panneau de résultat `#eef4f2`, zone basse blanche. Un trait vert de 2 px (Action) les sépare.
+- Sur le panneau de résultat, un bouton à contour a un fond blanc.
+- Sous un résultat, et sous le réglage choisi d’un achat, « Voir ce prêt en détail » est le seul bouton plein, avec une flèche. « Simuler des remboursements anticipés » et « Comparer avec un autre apport ou une autre durée » sont à contour. Ces boutons n’ont pas de texte d’aide. Sur un écran étroit, chaque bouton prend la largeur du panneau.
+- L’écran « Votre prêt en détail » a un en-tête sur toute la largeur, au-dessus des deux zones : retour, titre, rappel du prêt et vues. Un trait vert de 2 px ferme l’en-tête quand les deux zones sont côte à côte.
+- Les vues d’un prêt sont deux liens sur un fond `#dde8e5`. La vue courante a un fond blanc, un texte vert (Action) en gras et un trait vert de 4 px en bas. Ce trait est une bordure : il reste visible en couleurs forcées.
 - Le jaune (cote) va seulement sur un fond vert. Sur fond clair, la cote du logo est ocre.
 - Un graphique est sur fond blanc ou sur le fond du panneau (`#eef4f2`). Il a un séparateur de la couleur du fond, de 2 px. Chaque part a une étiquette et un montant écrit à l'encre.
 - Les barres des graphiques gardent leurs couleurs en mode couleurs forcées (`forced-color-adjust: none`) : les montants écrits portent l'information.
-- Le graphique « Votre prêt, année par année » est sur fond blanc, dans la zone basse. Ses colonnes empilent de bas en haut le capital, les intérêts et l'assurance, avec les mêmes couleurs et le même séparateur de 2 px. Sa légende écrit les montants à l'encre, sans centimes.
-- Sur l’écran des remboursements anticipés, les colonnes empilent de bas en haut le capital des mensualités, les versements en une fois, les intérêts et l’assurance. La part des versements prend la couleur du Résultat (`--pi-chart-one-off-payment`). Elle existe seulement si un versement compte.
+- La barre « Vous rembourserez… » est dans la vue « Coûts du prêt », avec un titre de niveau 2.
+- Le graphique « Votre prêt, année par année » est dans le détail seulement, sur fond blanc, dans la zone basse, hors accordéon. Ses colonnes empilent de bas en haut le capital, les intérêts et l'assurance, avec les mêmes couleurs et le même séparateur de 2 px. Sa légende écrit les montants à l'encre, sans centimes.
+- Dans la vue « Remboursements anticipés », les colonnes empilent de bas en haut le capital des mensualités, les versements en une fois, les intérêts et l’assurance. La part des versements prend la couleur du Résultat (`--pi-chart-one-off-payment`). Elle existe seulement si un versement compte. Sans hausse ni versement compté, le graphique a les mots du prêt d’origine.
 - Une année que les remboursements anticipés font gagner est une colonne vide à bordure en pointillés (`gray-4`). Une note l’explique sous l’axe.
-- Exception : ce graphique écrit les montants de la première et de la dernière année seulement. Les autres montants sont dans le tableau d'amortissement. Les colonnes et l'axe sont masqués aux lecteurs d'écran : la phrase, la légende et le tableau portent l'information.
+- Exception : ce graphique écrit les montants de la première et de la dernière année seulement. Les autres montants sont dans le tableau d'amortissement. Les colonnes et l'axe sont masqués aux lecteurs d'écran : la phrase, la légende et le tableau portent l'information. La note sous l’axe commence par le titre de l’axe, « Année du prêt ».
 - Dans la carte d’achat, plus une case est foncée, plus les intérêts sont élevés. Le fond remplit toute la cellule. La case écrit aussi les montants.
 - Une case au-dessus de la limite d’endettement est hachurée, sans teinte. Les lecteurs d’écran entendent « plus de 35 % d’endettement ».
 - Une case « Aucun emprunt » n’a ni teinte ni hachure.
@@ -54,6 +59,7 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 - Les traits d'un accordéon et son fond au survol (`#dde8e5`) débordent du texte de 8 px de chaque côté. Le texte reste aligné avec la page.
 - Un versement en une fois est un accordéon encadré (`gray-4`) : c’est un bloc de saisie, pas une ligne d’une liste.
 - Un champ qui refuse une valeur vide porte un astérisque. Une phrase l'explique avant le premier champ.
+- Quand deux champs sont sur la même ligne, leurs libellés, leurs contrôles et leurs textes d’aide sont à la même hauteur.
 - Les angles sont droits. Seuls les boutons radio restent ronds.
 - Le contour de focus fait 3 px : encre sur fond clair, blanc sur fond vert. Aucun parent ne le coupe.
 - Les montants utilisent des chiffres de même largeur (`tnum`).

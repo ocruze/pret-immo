@@ -3,10 +3,11 @@ import type { UseFormReturnType } from "@mantine/form";
 import { IconAlertCircle } from "@tabler/icons-react";
 
 import { describeErrorStatus, describePurchaseErrors, type ErrorField, type ErrorFieldName } from "../../lib/errorFields";
+import type { LoanView } from "../../lib/objective";
 import type { PurchaseInputErrors } from "../../lib/purchase";
 import { describePurchaseCell, findSelectedCell, type PurchaseCard as Card, type PurchaseSelection } from "../../lib/purchaseCard";
 import { areRatesStale, describeRatesMonth, PURCHASE_RATES } from "../../lib/purchaseRates";
-import type { PurchaseSummary as Summary, SettingLoan } from "../../lib/purchaseSummary";
+import type { PurchaseSummary as Summary } from "../../lib/purchaseSummary";
 import ExternalLink from "../ExternalLink/ExternalLink";
 import ErrorAlert from "./ErrorAlert";
 import type { LoanFormValues } from "./loanFormFields";
@@ -48,12 +49,12 @@ type PurchasePanelProps = {
     view: PurchaseView;
     onViewChange: (view: PurchaseView) => void;
     onFocusField: (name: ErrorFieldName) => void;
-    onOpenInAmount: (loan: SettingLoan) => void;
+    onOpenView: (view: LoanView) => void;
 };
 
 // The panel of the purchase: the card that compares the contributions and the durations, then the selected setting.
 export default function PurchasePanel(props: PurchasePanelProps) {
-    const { card, summary, errors, errorFields, rateWarning, form, selection, onSelectionChange, view, onViewChange, onFocusField, onOpenInAmount } = props;
+    const { card, summary, errors, errorFields, rateWarning, form, selection, onSelectionChange, view, onViewChange, onFocusField, onOpenView } = props;
     const errorSummary = errorFields.length === 0 ? null : describePurchaseErrors(errorFields);
     const selectedCell = findSelectedCell(card, selection);
 
@@ -80,8 +81,8 @@ export default function PurchasePanel(props: PurchasePanelProps) {
             </Box>
 
             <Text size="sm" c="dimmed">
-                La ligne « Taux » donne le taux d’intérêt de chaque durée, sans l’assurance. Ce sont les taux moyens {describeRatesMonth(PURCHASE_RATES.month)}{" "}
-                (
+                La ligne « Taux » donne le taux d’intérêt de chaque durée, sans l’assurance. Par défaut, ce sont les taux moyens{" "}
+                {describeRatesMonth(PURCHASE_RATES.month)} (
                 <ExternalLink href={PURCHASE_RATES.sourceUrl} className={panelClasses.sourceLink}>
                     {PURCHASE_RATES.source}
                 </ExternalLink>
@@ -132,7 +133,7 @@ export default function PurchasePanel(props: PurchasePanelProps) {
 
             {summary !== null && <PurchaseLegend />}
 
-            {summary !== null && <PurchaseSummary summary={summary} onOpenInAmount={onOpenInAmount} />}
+            {summary !== null && <PurchaseSummary summary={summary} onOpenView={onOpenView} />}
         </section>
     );
 }
