@@ -2,11 +2,7 @@ import { Anchor, Text, Title } from "@mantine/core";
 import { IconChevronLeft } from "@tabler/icons-react";
 import { Fragment, type MouseEvent, type Ref } from "react";
 
-import { getDefaultIncreaseStart, simulateEarlyRepayment, validateEarlyRepayment, type OneOffPaymentInput } from "../../lib/earlyRepayment";
 import { buildEarlyRepaymentSummary, buildLoanReminder } from "../../lib/earlyRepaymentSummary";
-import { listInstallmentIncreaseErrorFields, listOneOffPaymentErrorFields } from "../../lib/errorFields";
-import { readFirstInstallment } from "../../lib/installmentDate";
-import { numberFromInput } from "../../lib/number";
 import { isPlainClick } from "../isPlainClick";
 import CapacityCard from "../LoanCapacity/CapacityCard";
 import ResultPanel, { ERROR_TITLE } from "../LoanCapacity/ResultPanel";
@@ -15,23 +11,17 @@ import EarlyRepaymentResult from "./EarlyRepaymentResult";
 import FirstInstallmentFields from "./FirstInstallmentFields";
 import InstallmentIncreaseFields from "./InstallmentIncreaseFields";
 import OneOffPayments, { type ShownPayment } from "./OneOffPayments";
-import type { EarlyRepaymentState, OneOffPaymentValues } from "./useEarlyRepayment";
+import type { EarlyRepaymentReading } from "./readEarlyRepayment";
+import type { EarlyRepaymentState } from "./useEarlyRepayment";
 
 import zones from "../LoanCapacity/LoanCapacity.module.css";
 import formClasses from "../LoanCapacity/LoanForm.module.css";
 import classes from "./EarlyRepayment.module.css";
 
-const toInput = ({ amount, installmentNumber, effect, earlyRepaymentFee }: OneOffPaymentValues): OneOffPaymentInput => ({
-    amount: numberFromInput(amount),
-    installmentNumber: numberFromInput(installmentNumber),
-    effect,
-    // An emptied field counts as 0 €: only an unchanged one follows the legal maximum.
-    earlyRepaymentFee: earlyRepaymentFee === null ? undefined : (numberFromInput(earlyRepaymentFee) ?? 0),
-});
-
 type EarlyRepaymentScreenProps = {
     titleRef: Ref<HTMLHeadingElement>;
     earlyRepayment: EarlyRepaymentState;
+    reading: EarlyRepaymentReading;
     // The loan of the screen of origin.
     loan: Parameters<typeof buildLoanReminder>[0];
     // The address of the screen of the loan.
@@ -40,26 +30,11 @@ type EarlyRepaymentScreenProps = {
 };
 
 // The two zones of the screen, over the chart and the table: the loan and what the user enters, then what it changes.
-export default function EarlyRepaymentScreen({ titleRef, earlyRepayment, loan, loanHref, onBackToLoan }: EarlyRepaymentScreenProps) {
-    const { principal, interestRate, durationYears, insurance } = loan;
-    const totalMonths = durationYears * 12;
+export default function EarlyRepaymentScreen({ titleRef, earlyRepayment, reading, loan, loanHref, onBackToLoan }: EarlyRepaymentScreenProps) {
+    const { principal, insurance } = loan;
+    const { totalMonths, inputs, increaseStart, errors, errorFields, firstInstallment, simulation } = reading;
     const { focusField, revealWhileClosing, handleSectionTransitionEnd } = useFieldFocus(earlyRepayment.openSections, earlyRepayment.setOpenSections);
-
-    const inputs = earlyRepayment.oneOffPayments.map(toInput);
-    const increaseStart = earlyRepayment.increaseStart ?? getDefaultIncreaseStart(totalMonths);
-    const installmentIncrease = { amount: numberFromInput(earlyRepayment.increaseAmount), installmentNumber: numberFromInput(increaseStart) };
-    const firstYear = numberFromInput(earlyRepayment.firstYear);
-    const errors = validateEarlyRepayment({ oneOffPayments: inputs, installmentIncrease, firstYear, totalMonths });
-    // The year of the first installment only serves the dates: its error keeps the result, and it is not in this list.
-    const errorFields = [
-        ...listInstallmentIncreaseErrorFields(errors.installmentIncrease),
-        ...listOneOffPaymentErrorFields(earlyRepayment.oneOffPayments.map(({ id }, index) => ({ id, errors: errors.oneOffPayments[index] }))),
-    ];
     const hasErrors = errorFields.length > 0;
-    const firstInstallment = readFirstInstallment(numberFromInput(earlyRepayment.firstMonth), firstYear);
-    const simulation = hasErrors
-        ? null
-        : simulateEarlyRepayment({ principal, interestRate, totalMonths, insurance, installmentIncrease, oneOffPayments: inputs });
     const result = simulation === null ? null : buildEarlyRepaymentSummary({ simulation, insurance, firstInstallment });
     const payments: ShownPayment[] = earlyRepayment.oneOffPayments.map((values, index) => ({
         values,
@@ -131,7 +106,7 @@ export default function EarlyRepaymentScreen({ titleRef, earlyRepayment, loan, l
                 card={result === null ? null : <CapacityCard {...result.card} isAmountWrapping />}
                 emptyContent={
                     <>
-                        <Text size="lg">Saisissez un versement pour voir la nouvelle date de fin et l’argent économisé.</Text>
+                        <Text size="lg">Saisissez une hausse ou un versement pour voir la nouvelle date de fin et l’argent économisé.</Text>
                         <Text size="sm" c="dimmed">
                             Le graphique et le tableau montrent votre prêt sans remboursement anticipé.
                         </Text>

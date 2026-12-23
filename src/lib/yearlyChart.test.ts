@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { simulateEarlyRepayment, type OneOffPaymentInput } from "./earlyRepayment";
 import { calculateMaxLoanPrincipal, groupByYear, hasInsurance, simulateLoan, type Insurance } from "./loan";
 import { buildYearlyChart } from "./yearlyChart";
 
@@ -52,32 +53,202 @@ describe("sentence", () => {
     });
 });
 
-describe("on the screen of the early repayment", () => {
-    const earlyRepaymentChart = (years: number, interestRate = 3.8) => {
-        const totalMonths = years * 12;
-        const principal = calculateMaxLoanPrincipal({ monthlyBudget: 910, interestRate, totalMonths, insurance: noInsurance });
-        const { amortizationTable, insurancePerMonth } = simulateLoan({
-            principal,
-            interestRate,
-            totalMonths,
-            insurance: noInsurance,
-            applicationFee: 0,
-            guaranteeFee: 0,
-            isGuaranteeFinanced: false,
-        });
-        return buildYearlyChart(groupByYear(amortizationTable, insurancePerMonth), false, { isEarlyRepayment: true });
-    };
+// The boards of the mockup: the loan of 176 064 € that 910 € a month repay at 3.8 % over 25 years, then the early repayments.
+const payment = (amount: number, installmentNumber: number, effect: OneOffPaymentInput["effect"] = "shorten"): OneOffPaymentInput => ({
+    amount,
+    installmentNumber,
+    effect,
+    earlyRepaymentFee: undefined,
+});
+const earlyRepaymentChart = ({
+    oneOffPayments = [],
+    increase,
+    insurance = noInsurance,
+    years = 25,
+    interestRate = 3.8,
+}: {
+    oneOffPayments?: OneOffPaymentInput[];
+    increase?: number;
+    insurance?: Insurance;
+    years?: number;
+    interestRate?: number;
+} = {}) => {
+    const totalMonths = years * 12;
+    const principal = calculateMaxLoanPrincipal({ monthlyBudget: 910, interestRate, totalMonths, insurance: noInsurance });
+    const simulation = simulateEarlyRepayment({
+        principal,
+        interestRate,
+        totalMonths,
+        insurance,
+        oneOffPayments,
+        installmentIncrease: { amount: increase, installmentNumber: 13 },
+    });
+    const rows = groupByYear(simulation.amortizationTable, simulation.insurancePerMonth);
+    return buildYearlyChart(rows, hasInsurance(insurance), { earlyRepayment: simulation });
+};
 
+// The board “deux”: an increase of 100 € and two payments, with an insurance of 0.30 % of the initial capital.
+const board = () =>
+    earlyRepaymentChart({ increase: 100, insurance: initialRate, oneOffPayments: [payment(20000, 60), payment(15000, 120, "reduceInstallment")] });
+
+describe("on the screen of the early repayment", () => {
     it("names the capital repaid by the installments, in the legend and in the sentence", () => {
-        const { sentence, legend } = earlyRepaymentChart(25);
+        const { sentence, legend } = earlyRepaymentChart();
 
         expect(sentence).toBe("À partir de la 8e année, vos mensualités remboursent plus de capital que d’intérêts.");
         expect(legend.map((row) => row.label)).toEqual(["Capital remboursé par les mensualités", "Intérêts"]);
     });
 
     it("says it from the first year over 15 years, and keeps the sentence of a rate of 0 %", () => {
-        expect(earlyRepaymentChart(15).sentence).toBe("Dès la première année, vos mensualités remboursent plus de capital que d’intérêts.");
-        expect(earlyRepaymentChart(25, 0).sentence).toBe(nbsp("Au taux de 0 %, vous ne payez pas d’intérêts."));
+        expect(earlyRepaymentChart({ years: 15 }).sentence).toBe("Dès la première année, vos mensualités remboursent plus de capital que d’intérêts.");
+        expect(earlyRepaymentChart({ interestRate: 0 }).sentence).toBe(nbsp("Au taux de 0 %, vous ne payez pas d’intérêts."));
+    });
+});
+
+describe("with one-off payments", () => {
+    it("gives them their line in the legend, after the capital of the installments", () => {
+        const { legend } = board();
+
+        expect(legend.map(({ key, label, values }) => ({ key, label, values }))).toEqual([
+            {
+                key: "capital",
+                label: "Capital remboursé par les mensualités",
+                values: [nbsp("4 304 € la première année,"), nbsp("4 696 € la dernière")],
+            },
+            { key: "oneOffPayment", label: "Versements en une fois", values: [nbsp("35 000 € au total")] },
+            { key: "interest", label: "Intérêts", values: [nbsp("6 616 € la première année,"), nbsp("50 € la dernière")] },
+            { key: "insurance", label: "Assurance", values: [nbsp("528 € la première année,"), nbsp("264 € la dernière")] },
+        ]);
+    });
+
+    it("gives them their part in the column of their year, over the capital of the installments", () => {
+        const fifth = board().columns[4];
+
+        expect(fifth.parts.map(({ key }) => key)).toEqual(["capital", "oneOffPayment", "interest", "insurance"]);
+        expect(fifth.parts[0].share).toBeCloseTo(6377.68 / 32648.19, 5);
+        expect(fifth.parts[1].share).toBeCloseTo(20000 / 32648.19, 5);
+        expect(fifth.height).toBe(1);
+        expect(board().columns[0].parts.map(({ key }) => key)).toEqual(["capital", "interest", "insurance"]);
+        expect(board().columns[0].height).toBeCloseTo(11448.19 / 32648.19, 5);
+    });
+
+    it("counts only the payments that count: the one that repays the loan, not the one after its end", () => {
+        const { legend } = earlyRepaymentChart({ oneOffPayments: [payment(10000, 60), payment(200000, 120), payment(5000, 200)] });
+
+        expect(legend.map(({ values }) => values)).toEqual([
+            [nbsp("4 304 € la première année,"), nbsp("6 506 € la dernière")],
+            [nbsp("122 619 € au total")],
+            [nbsp("6 616 € la première année,"), nbsp("4 414 € la dernière")],
+        ]);
+    });
+
+    it("has no line and no part for the payments when none counts", () => {
+        const { legend, columns } = earlyRepaymentChart({ increase: 100, oneOffPayments: [payment(0, 60)] });
+
+        expect(legend.map(({ key }) => key)).toEqual(["capital", "interest"]);
+        expect(columns[4].parts.map(({ key }) => key)).toEqual(["capital", "interest"]);
+    });
+});
+
+// Rows written by hand, with the loan without early repayment that they are compared with.
+const year = (period: number, capital: number, interest: number) => ({
+    period,
+    capital,
+    oneOffPayment: 0,
+    interest,
+    insurance: 0,
+    totalRepaid: capital + interest,
+    capitalAfter: 0,
+});
+const originalLoan = (durationMonths: number, installment = 100) => ({
+    original: { durationMonths, installment, installmentStart: 1, interest: 0, insurance: 0 },
+    installmentIncrease: "none" as const,
+});
+
+describe("the sentence with early repayment", () => {
+    const sentenceOf = (params: Parameters<typeof earlyRepaymentChart>[0]) => earlyRepaymentChart(params).sentence;
+    const crossing = (year: number) => `À partir de la ${year}e année, vos mensualités remboursent plus de capital que d’intérêts.`;
+
+    it.each([
+        ["plus-tot: 20 000 € to finish earlier", [payment(20000, 60)], 6],
+        ["payer-moins: 20 000 € to pay less, not the 5th year", [payment(20000, 60, "reduceInstallment")], 8],
+        ["limites: three payments", [payment(10000, 60), payment(200000, 120), payment(5000, 200)], 6],
+    ])("does not count the one-off payments: %s", (_, oneOffPayments, year) => {
+        expect(sentenceOf({ oneOffPayments })).toBe(`Avec vos versements. ${crossing(year)}`);
+    });
+
+    it("names the payments when there is also an increase: the board “deux”, the 4th year", () => {
+        expect(board().sentence).toBe(`Avec vos versements. ${crossing(4)}`);
+    });
+
+    it("names the increase when it is alone", () => {
+        expect(sentenceOf({ increase: 100 })).toBe(`Avec votre hausse de mensualité. ${crossing(4)}`);
+    });
+
+    it("says it from the first year", () => {
+        expect(sentenceOf({ years: 15, oneOffPayments: [payment(20000, 60)] })).toBe(
+            "Avec vos versements. Dès la première année, vos mensualités remboursent plus de capital que d’intérêts."
+        );
+    });
+
+    it("says nothing more when no year repays more capital than interest: a loan repaid in its 6th month", () => {
+        expect(sentenceOf({ oneOffPayments: [payment(200000, 6)] })).toBe("Avec vos versements.");
+    });
+
+    it("keeps the sentence of a rate of 0 %", () => {
+        expect(sentenceOf({ interestRate: 0, oneOffPayments: [payment(20000, 60)] })).toBe(
+            nbsp("Avec vos versements. Au taux de 0 %, vous ne payez pas d’intérêts.")
+        );
+    });
+
+    it("waits for the year after which the capital stays above the interest", () => {
+        const { sentence } = buildYearlyChart([year(1, 60, 40), year(2, 30, 40), year(3, 70, 30)], false, { earlyRepayment: originalLoan(36) });
+
+        expect(sentence).toBe("À partir de la 3e année, vos mensualités remboursent plus de capital que d’intérêts.");
+    });
+});
+
+describe("the years gained by the early repayment", () => {
+    const gained = (columns: { year: number; isGained: boolean }[]) => columns.filter((column) => column.isGained).map((column) => column.year);
+
+    it("keeps the axis of the loan without early repayment: the board “deux” repays in its 19th year", () => {
+        const { columns } = board();
+
+        expect(columns).toHaveLength(25);
+        expect(columns.map(({ axisLabel }) => axisLabel).filter((label) => label !== null)).toEqual(["1", "5", "10", "15", "20", "25"]);
+        // The 19th year has 6 months: it stays a column with its parts.
+        expect(gained(columns)).toEqual([20, 21, 22, 23, 24, 25]);
+        expect(columns[18].parts.length).toBeGreaterThan(0);
+    });
+
+    it("draws them with 12 installments of the loan without early repayment, without insurance: 10 920 €", () => {
+        const { columns } = board();
+
+        expect(columns[19].parts).toEqual([]);
+        expect(columns[19].height).toBeCloseTo(10920 / 32648.19, 5);
+        expect(columns[24].height).toBeCloseTo(10920 / 32648.19, 5);
+    });
+
+    it("counts them in the scale when they are higher than the other years", () => {
+        const { columns } = buildYearlyChart([year(1, 500, 100)], false, { earlyRepayment: originalLoan(24) });
+
+        expect(columns.map(({ height }) => height)).toEqual([0.5, 1]);
+    });
+
+    it("has one full column for a loan repaid in its first year, with the capital rounded like the payments", () => {
+        const { columns, legend } = earlyRepaymentChart({ oneOffPayments: [payment(200000, 6)] });
+
+        expect(columns).toHaveLength(25);
+        expect(gained(columns)).toHaveLength(24);
+        expect(columns[0].height).toBe(1);
+        expect(columns[0].parts.map(({ key }) => key)).toEqual(["capital", "oneOffPayment", "interest"]);
+        expect(legend.map(({ values }) => values)).toEqual([[nbsp("2 132 €")], [nbsp("173 933 € au total")], [nbsp("3 328 €")]]);
+    });
+
+    it("has none when the payments keep the end date, or without early repayment", () => {
+        expect(gained(earlyRepaymentChart({ oneOffPayments: [payment(20000, 60, "reduceInstallment")] }).columns)).toEqual([]);
+        expect(gained(earlyRepaymentChart().columns)).toEqual([]);
+        expect(gained(chartFor(noInsurance).columns)).toEqual([]);
     });
 });
 
@@ -100,8 +271,8 @@ describe("legend", () => {
 
     it("compares the shown texts, not the numbers: an insurance of 503,82 € and one of 503,6 € both show 504 €", () => {
         const years = [
-            { period: 1, capital: 100, interest: 50, insurance: 503.82, totalRepaid: 653.82, capitalAfter: 100 },
-            { period: 2, capital: 150, interest: 50, insurance: 503.6, totalRepaid: 703.6, capitalAfter: 0 },
+            { period: 1, capital: 100, oneOffPayment: 0, interest: 50, insurance: 503.82, totalRepaid: 653.82, capitalAfter: 100 },
+            { period: 2, capital: 150, oneOffPayment: 0, interest: 50, insurance: 503.6, totalRepaid: 703.6, capitalAfter: 0 },
         ];
 
         expect(buildYearlyChart(years, true).legend[2].values).toEqual([nbsp("504 € par an")]);

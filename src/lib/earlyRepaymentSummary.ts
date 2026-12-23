@@ -164,12 +164,13 @@ export const buildEarlyRepaymentSummary = (params: {
 // The choice after a payment, in the header of the payment.
 const EFFECTS: Record<OneOffPaymentEffect, string> = { shorten: "finir plus tôt", reduceInstallment: "payer moins chaque mois" };
 
-const describeProblem = (outcome: OneOffPaymentOutcome): string | undefined => {
+// An open payment already shows the warning of 10 % in its block: its header does not repeat it.
+const describeProblem = (outcome: OneOffPaymentOutcome, isOpen: boolean): string | undefined => {
     if (outcome.status === "afterEnd") return "Le prêt est déjà remboursé : ce versement ne compte pas";
     if (outcome.status !== "counted") return undefined;
     // The upper euro, so that the amount shown repays the loan.
     if (outcome.isPayingOff) return `Ce versement solde le prêt : ${formatCeiledCurrency(outcome.capitalBefore)} suffisent`;
-    return outcome.isAtMostTenPercent ? "10 % du capital ou moins : à vérifier" : undefined;
+    return outcome.isAtMostTenPercent && !isOpen ? "10 % du capital ou moins : à vérifier" : undefined;
 };
 
 // The two lines of the header of a payment. Without a result, during an error, no payment has an outcome.
@@ -178,14 +179,15 @@ export const describeOneOffPayment = (params: {
     outcome: OneOffPaymentOutcome | undefined;
     // A field of this payment is in error.
     hasError: boolean;
+    isOpen: boolean;
 }): { summary: string; problem?: string } => {
-    const { input, outcome, hasError } = params;
+    const { input, outcome, hasError, isOpen } = params;
     const { amount = 0, installmentNumber, effect } = input;
 
     if (hasError) return { summary: amount > 0 ? `${formatExactCurrency(amount)}, à corriger` : "à corriger" };
     if (amount === 0 || installmentNumber === undefined) return { summary: "À compléter" };
 
-    const problem = outcome === undefined ? undefined : describeProblem(outcome);
+    const problem = outcome === undefined ? undefined : describeProblem(outcome, isOpen);
     return {
         summary: `${formatExactCurrency(amount)}, mensualité n° ${installmentNumber}, ${EFFECTS[effect]}`,
         ...(problem === undefined ? {} : { problem }),

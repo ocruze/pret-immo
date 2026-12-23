@@ -36,7 +36,11 @@ export default function YearlyChart({ chart }: YearlyChartProps) {
             <div>
                 <div className={classes.columns} aria-hidden="true">
                     {chart.columns.map((column) => (
-                        <div key={column.year} className={classes.column} style={{ height: `${column.height * 100}%` }}>
+                        <div
+                            key={column.year}
+                            className={column.isGained ? `${classes.column} ${classes.gained}` : classes.column}
+                            style={{ height: `${column.height * 100}%` }}
+                        >
                             {/* A part of 0 € is not in the list: it would only add a separator. */}
                             {column.parts.map((part) => (
                                 <span key={part.key} className={`${charts.segment} ${charts[part.key]}`} style={{ flexGrow: part.share }} />
@@ -56,6 +60,7 @@ export default function YearlyChart({ chart }: YearlyChartProps) {
                 </p>
             </div>
             <Text className={charts.note}>
+                {chart.columns.some((column) => column.isGained) && "En pointillés : les années que vous ne payez plus. "}
                 Une année = 12 mensualités, à partir du début du prêt. Les montants de chaque année sont dans le tableau d’amortissement.
             </Text>
         </section>

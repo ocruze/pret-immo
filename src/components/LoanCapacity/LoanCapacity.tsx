@@ -37,6 +37,7 @@ import { buildYearlyChart } from "../../lib/yearlyChart";
 import { Assumptions } from "../Assumptions/Assumptions";
 import EarlyRepaymentButton from "../EarlyRepayment/EarlyRepaymentButton";
 import EarlyRepaymentScreen from "../EarlyRepayment/EarlyRepaymentScreen";
+import { readEarlyRepayment } from "../EarlyRepayment/readEarlyRepayment";
 import { useEarlyRepayment } from "../EarlyRepayment/useEarlyRepayment";
 import AmortizationTable, { type TableView } from "./AmortizationTable";
 import CapacityCard from "./CapacityCard";
@@ -301,8 +302,21 @@ export default function LoanCapacity({ objective, screen, onObjectiveSelect, onS
               })
             : null;
 
+    // The loan as the screen of the early repayment recalls it.
+    const recalledLoan = {
+        principal: loanPrincipal,
+        interestRate,
+        durationYears,
+        installment: simulation.installment,
+        firstPremium: simulation.insurancePerMonth[0] ?? 0,
+        insurance,
+    };
+    const reading = isEarlyRepayment ? readEarlyRepayment(earlyRepayment, recalledLoan) : null;
+    // The loan of the chart and the table: with the early repayment on its screen, where an error leaves none.
+    let shownLoan: Pick<typeof simulation, "amortizationTable" | "insurancePerMonth"> | null = hasResult ? simulation : null;
+    if (reading !== null) shownLoan = reading.simulation;
     // The chart and the table share the years.
-    const years = groupByYear(simulation.amortizationTable, simulation.insurancePerMonth);
+    const years = shownLoan === null ? [] : groupByYear(shownLoan.amortizationTable, shownLoan.insurancePerMonth);
     const withInsurance = hasInsurance(insurance);
 
     // One short message for screen readers, always mounted so that every change is announced.
@@ -344,18 +358,12 @@ export default function LoanCapacity({ objective, screen, onObjectiveSelect, onS
     return (
         <div id="loan-capacity">
             <div className={classes.zones}>
-                {isEarlyRepayment ? (
+                {reading !== null ? (
                     <EarlyRepaymentScreen
                         titleRef={pageTitle}
                         earlyRepayment={earlyRepayment}
-                        loan={{
-                            principal: loanPrincipal,
-                            interestRate,
-                            durationYears,
-                            installment: simulation.installment,
-                            firstPremium: simulation.insurancePerMonth[0] ?? 0,
-                            insurance,
-                        }}
+                        reading={reading}
+                        loan={recalledLoan}
                         loanHref={`${import.meta.env.BASE_URL}${objectiveSearch(objective)}`}
                         onBackToLoan={() => openScreen(() => onObjectiveSelect(objective))}
                     />
@@ -416,12 +424,12 @@ export default function LoanCapacity({ objective, screen, onObjectiveSelect, onS
             </div>
 
             <div className={classes.bottomZone}>
-                {hasResult && (
+                {shownLoan !== null && (
                     <>
-                        <YearlyChart chart={buildYearlyChart(years, withInsurance, { isEarlyRepayment })} />
+                        <YearlyChart chart={buildYearlyChart(years, withInsurance, { earlyRepayment: reading?.simulation ?? undefined })} />
                         <AmortizationTable
                             years={years}
-                            months={listMonths(simulation.amortizationTable, simulation.insurancePerMonth)}
+                            months={listMonths(shownLoan.amortizationTable, shownLoan.insurancePerMonth)}
                             hasInsurance={withInsurance}
                             opened={amortizationOpened}
                             onOpenedChange={setAmortizationOpened}

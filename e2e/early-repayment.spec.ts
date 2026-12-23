@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { box, chooseInsuranceRate, clippedElements, doubleTextSize, expectOpened, field, header, horizontalOverflow, openSection, results } from "./helpers";
 
@@ -135,7 +135,7 @@ test.describe("content of the screen", () => {
         await openFromButton(page);
 
         await expect(results(page).getByRole("heading", { level: 2, name: "Ce que vous gagnez" })).toBeVisible();
-        await expect(results(page).getByText("Saisissez un versement pour voir la nouvelle date de fin et l’argent économisé.")).toBeVisible();
+        await expect(results(page).getByText("Saisissez une hausse ou un versement pour voir la nouvelle date de fin et l’argent économisé.")).toBeVisible();
         await expect(results(page).getByText("Le graphique et le tableau montrent votre prêt sans remboursement anticipé.")).toBeVisible();
     });
 
@@ -285,7 +285,7 @@ const removeButton = (page: Page, rank: number) => payment(page, rank).getByRole
 const comparison = (page: Page) => results(page).getByRole("table");
 const savings = (page: Page) => results(page).locator("dl > div");
 const status = (page: Page) => results(page).getByRole("status");
-const invitation = (page: Page) => results(page).getByText("Saisissez un versement pour voir la nouvelle date de fin et l’argent économisé.");
+const invitation = (page: Page) => results(page).getByText("Saisissez une hausse ou un versement pour voir la nouvelle date de fin et l’argent économisé.");
 
 const addPayment = async (page: Page, amount: string, installmentNumber: string) => {
     const rank = (await page.getByRole("button", { name: /^Versement \d/ }).count()) + 1;
@@ -463,7 +463,8 @@ test.describe("one-off payments", () => {
 
         await expect(addButton(page)).toBeFocused();
         await expect(page.getByRole("button", { name: /^Versement \d/ })).toHaveText([
-            "Versement 1 15 000 €, mensualité n° 120, finir plus tôt 10 % du capital ou moins : à vérifier",
+            // The payment is still open: its block shows the warning, and its header does not repeat it.
+            "Versement 1 15 000 €, mensualité n° 120, finir plus tôt",
         ]);
     });
 
@@ -710,6 +711,231 @@ test.describe("increase of the installment", () => {
         await expect(increaseField(page)).toHaveValue("100");
         await expect(startField(page)).toHaveValue("24");
     });
+});
+
+const chartSentence = (page: Page) => chart(page).locator("p").first();
+const legendRows = (page: Page) => chart(page).locator("dl > div");
+// The two hidden lists: the columns, then the labels of the axis.
+const columns = (page: Page) => chart(page).locator("[aria-hidden='true']").nth(0).locator("> *");
+const axisLabels = async (page: Page) =>
+    (await chart(page).locator("[aria-hidden='true']").nth(1).locator("> *").allTextContents()).filter((text) => text !== "");
+const borderStyle = (target: Locator) => target.evaluate((element) => getComputedStyle(element).borderTopStyle);
+const dashedColumns = async (page: Page) => {
+    const styles = await Promise.all((await columns(page).all()).map(borderStyle));
+    return styles.filter((style) => style === "dashed").length;
+};
+const table = (page: Page) => page.getByRole("table", { name: "Tableau d’amortissement" });
+const tableRow = (page: Page, period: number) =>
+    table(page)
+        .locator("tbody tr")
+        .nth(period - 1)
+        .locator("th, td");
+const chartNote = (page: Page, start: string) =>
+    chart(page).getByText(`${start}Une année = 12 mensualités, à partir du début du prêt. Les montants de chaque année sont dans le tableau d’amortissement.`, {
+        exact: true,
+    });
+const GAINED = "En pointillés : les années que vous ne payez plus. ";
+// A line of the legend: the name, then the amounts, in two elements.
+const legendRow = (name: string, amounts: string) => new RegExp(`^${name}\\s*${amounts.replace(/ /g, "\\s")}$`);
+const COLUMNS = ["Année", "Capital remboursé", "Intérêts", "Total remboursé", "Capital restant dû"];
+
+// The loan of the board “deux”: 176 064,32 € with an insurance of 0,30 % of the initial capital, +100 € a month and two payments.
+const openBoardWithTwoPayments = async (page: Page) => {
+    await page.goto("./?objectif=montant");
+    await field(page, "Capital à emprunter").fill("176064,32");
+    await chooseInsuranceRate(page);
+    await openFromButton(page);
+    await increaseField(page).fill("100");
+    await addPayment(page, "20000", "60");
+    await addPayment(page, "15000", "120");
+    await choice(page, 2, "Payer moins chaque mois").check();
+};
+
+test.describe("chart and table with early repayment", () => {
+    test("two payments and an increase: the sentence, the legend and the part of the payments", async ({ page }) => {
+        await openBoardWithTwoPayments(page);
+
+        await expect(chartSentence(page)).toHaveText(
+            "Avec vos versements. À partir de la 4e année, vos mensualités remboursent plus de capital que d’intérêts."
+        );
+        await expect(legendRows(page)).toHaveText([
+            legendRow("Capital remboursé par les mensualités", "4 304 € la première année, 4 696 € la dernière"),
+            legendRow("Versements en une fois", "35 000 € au total"),
+            legendRow("Intérêts", "6 616 € la première année, 50 € la dernière"),
+            legendRow("Assurance", "528 € la première année, 264 € la dernière"),
+        ]);
+        const swatch = await legendRows(page)
+            .nth(1)
+            .evaluate((element) => getComputedStyle(element, "::before").backgroundColor);
+        expect(swatch).toBe("rgb(10, 67, 61)");
+        // The fifth year, from the bottom: the capital of the installments, the payment, the interest, the insurance.
+        const fifth = columns(page).nth(4).locator("> *");
+        await expect(fifth).toHaveCount(4);
+        await expect(fifth.nth(1)).toHaveCSS("background-color", "rgb(10, 67, 61)");
+        const [capital, oneOffPayment] = await Promise.all([box(fifth.nth(0)), box(fifth.nth(1))]);
+        expect(oneOffPayment.y + oneOffPayment.height).toBeLessThan(capital.y);
+    });
+
+    test("the gained years are dashed columns of 12 installments, on the axis of the loan without early repayment", async ({ page }) => {
+        await openBoardWithTwoPayments(page);
+
+        await expect(columns(page)).toHaveCount(25);
+        expect(await dashedColumns(page)).toBe(6);
+        expect(await borderStyle(columns(page).nth(18))).toBe("none");
+        expect(await borderStyle(columns(page).nth(19))).toBe("dashed");
+        expect(await axisLabels(page)).toEqual(["1", "5", "10", "15", "20", "25"]);
+        const [highest, gained] = await Promise.all([box(columns(page).nth(4)), box(columns(page).nth(24))]);
+        expect(gained.height / highest.height).toBeCloseTo(10920 / 32648.19, 2);
+        expect(gained.y + gained.height).toBeCloseTo(highest.y + highest.height, 0);
+        await expect(chartNote(page, GAINED)).toBeVisible();
+    });
+
+    test("the table has a column for the payments, after the capital of the installments", async ({ page }) => {
+        await openBoardWithTwoPayments(page);
+        await tableButton(page).click();
+
+        await expect(table(page).getByRole("columnheader")).toHaveText([
+            "Année",
+            "Capital remboursé",
+            "Versements en une fois",
+            "Intérêts",
+            "Assurance",
+            "Total remboursé",
+            "Capital restant dû",
+        ]);
+        await expect(table(page).locator("tbody tr")).toHaveCount(19);
+        for (const cells of [
+            ["1", "4 304,00 €", "0,00 €", "6 616,00 €", "528,19 €", "11 448,19 €", "171 760,32 €"],
+            ["5", "6 377,68 €", "20 000,00 €", "5 742,32 €", "528,19 €", "32 648,19 €", "127 639,20 €"],
+            ["10", "8 610,01 €", "15 000,00 €", "3 509,99 €", "528,19 €", "27 648,19 €", "72 677,48 €"],
+            ["19", "4 695,79 €", "0,00 €", "49,99 €", "264,10 €", "5 009,88 €", "0,00 €"],
+        ]) {
+            // oxlint-disable-next-line no-await-in-loop -- one row after the other
+            await expect(tableRow(page, Number(cells[0]))).toHaveText(cells.map(asRead));
+        }
+        await page.getByRole("radio", { name: "mois par mois" }).check();
+        await expect(tableRow(page, 60).nth(2)).toHaveText(asRead("20 000,00 €"));
+    });
+
+    test("without early repayment, has no payments, no prefix and no dashed column", async ({ page }) => {
+        await openFromButton(page);
+
+        await expect(chartSentence(page)).toHaveText("À partir de la 8e année, vos mensualités remboursent plus de capital que d’intérêts.");
+        await expect(legendRows(page)).toHaveCount(2);
+        expect(await dashedColumns(page)).toBe(0);
+        await expect(chartNote(page, "")).toBeVisible();
+        await tableButton(page).click();
+        await expect(table(page).getByRole("columnheader")).toHaveText(COLUMNS);
+    });
+
+    test("an increase alone names it, without column of payments", async ({ page }) => {
+        await openFromButton(page);
+        await increaseField(page).fill("100");
+
+        await expect(chartSentence(page)).toHaveText(
+            "Avec votre hausse de mensualité. À partir de la 4e année, vos mensualités remboursent plus de capital que d’intérêts."
+        );
+        await expect(legendRows(page)).toHaveCount(2);
+        await expect(chartNote(page, GAINED)).toBeVisible();
+        await tableButton(page).click();
+        await expect(table(page).getByRole("columnheader")).toHaveText(COLUMNS);
+    });
+
+    test("a payment that keeps the end date has its part, without dashed column", async ({ page }) => {
+        await openFromButton(page);
+        await addPayment(page, "20000", "60");
+        await choice(page, 1, "Payer moins chaque mois").check();
+
+        await expect(chartSentence(page)).toHaveText(
+            "Avec vos versements. À partir de la 8e année, vos mensualités remboursent plus de capital que d’intérêts."
+        );
+        await expect(legendRows(page).nth(1)).toHaveText(legendRow("Versements en une fois", "20 000 € au total"));
+        expect(await dashedColumns(page)).toBe(0);
+        await expect(chartNote(page, "")).toBeVisible();
+    });
+
+    test("a loan repaid in its first year has one full column, and no year of crossing", async ({ page }) => {
+        await openFromButton(page);
+        await addPayment(page, "200000", "6");
+
+        await expect(chartSentence(page)).toHaveText("Avec vos versements.");
+        await expect(legendRows(page)).toHaveText([
+            legendRow("Capital remboursé par les mensualités", "2 132 €"),
+            legendRow("Versements en une fois", "173 933 € au total"),
+            legendRow("Intérêts", "3 328 €"),
+        ]);
+        await expect(columns(page)).toHaveCount(25);
+        expect(await dashedColumns(page)).toBe(24);
+        const [full, list] = await Promise.all([box(columns(page).first()), box(chart(page).locator("[aria-hidden='true']").first())]);
+        expect(full.height).toBeCloseTo(list.height, 0);
+    });
+
+    test("an error hides the chart and the table, which comes back open", async ({ page }) => {
+        await openFromButton(page);
+        await addPayment(page, "20000", "60");
+        await tableButton(page).click();
+        await expect(table(page)).toBeVisible();
+
+        await numberField(page, 1).fill("320");
+        await expect(chart(page)).toHaveCount(0);
+        await expect(tableButton(page)).toHaveCount(0);
+
+        await numberField(page, 1).fill("60");
+        await expect(chart(page)).toBeVisible();
+        await expect(table(page)).toBeVisible();
+    });
+
+    test("the screen of the loan keeps its chart and its table", async ({ page }) => {
+        await openFromButton(page);
+        await addPayment(page, "20000", "60");
+        await backLink(page).click();
+
+        await expect(chartSentence(page)).toHaveText("À partir de la 8e année, vous remboursez plus de capital que d’intérêts.");
+        await expect(legendRows(page)).toHaveText([
+            legendRow("Capital remboursé", "4 304 € la première année, 10 699 € la dernière"),
+            legendRow("Intérêts", "6 616 € la première année, 221 € la dernière"),
+        ]);
+        await expect(columns(page)).toHaveCount(25);
+        expect(await dashedColumns(page)).toBe(0);
+        await expect(chartNote(page, "")).toBeVisible();
+        await tableButton(page).click();
+        await expect(table(page).getByRole("columnheader")).toHaveText(COLUMNS);
+    });
+
+    test("the header of an open payment does not repeat the warning of 10 %, a closed one shows it", async ({ page }) => {
+        await openFromButton(page);
+        await addPayment(page, "10000", "60");
+
+        await expect(paymentButton(page, 1)).toHaveText("Versement 1 10 000 €, mensualité n° 60, finir plus tôt");
+        await paymentButton(page, 1).click();
+        await expect(paymentButton(page, 1)).toHaveText("Versement 1 10 000 €, mensualité n° 60, finir plus tôt 10 % du capital ou moins : à vérifier");
+    });
+
+    for (const width of [320, 768, 1280]) {
+        for (const textSize of ["100 %", "200 %"]) {
+            test(`at ${width} px and a text of ${textSize}, the chart and the open table stay on the screen`, async ({ page }) => {
+                await page.setViewportSize({ width, height: 900 });
+                await openBoardWithTwoPayments(page);
+                await tableButton(page).click();
+                await expectOpened(tableButton(page));
+                if (textSize === "200 %") await doubleTextSize(page);
+
+                expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+                const block = chart(page);
+                for (const part of [block.locator("h2"), chartSentence(page), block.locator("dl"), block.locator("p").last()]) {
+                    // oxlint-disable-next-line no-await-in-loop -- one part after the other
+                    expect(await clippedElements(part)).toEqual([]);
+                }
+                // The labels of the axis are wider than their column on purpose.
+                for (const label of await block.locator("[aria-hidden='true']").nth(1).locator("> *").all()) {
+                    // oxlint-disable-next-line no-await-in-loop -- one label after the other
+                    const { x, width: labelWidth } = await box(label);
+                    expect(x + labelWidth).toBeLessThanOrEqual(width + 1);
+                }
+                expect((await new AxeBuilder({ page }).include("#loan-capacity > div:last-child").analyze()).violations).toEqual([]);
+            });
+        }
+    }
 });
 
 // Every block of the screen: a warning, a payment that repays the loan, one after the end, a changed fee, a table with insurance.

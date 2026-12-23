@@ -298,9 +298,9 @@ describe("describeIncreaseProblem", () => {
 });
 
 describe("describeOneOffPayment", () => {
-    const describe_ = (input: OneOffPaymentInput, hasError = false) => {
+    const describe_ = (input: OneOffPaymentInput, hasError = false, isOpen = false) => {
         const simulation = simulateEarlyRepayment({ principal: 176064, interestRate: 3.8, totalMonths: 300, insurance: noInsurance, oneOffPayments: [input] });
-        const { summary, problem } = describeOneOffPayment({ input, outcome: hasError ? undefined : simulation.oneOffPayments[0], hasError });
+        const { summary, problem } = describeOneOffPayment({ input, outcome: hasError ? undefined : simulation.oneOffPayments[0], hasError, isOpen });
         return problem === undefined ? [asRead(summary)] : [asRead(summary), asRead(problem)];
     };
 
@@ -326,10 +326,22 @@ describe("describeOneOffPayment", () => {
         expect(describe_(shorten(200000, 60))[1]).toBe("Ce versement solde le prêt : 152 815 € suffisent");
     });
 
+    it("does not repeat the warning of 10 % in an open payment, which shows it in its block", () => {
+        expect(describe_(shorten(10000, 60), false, true)).toEqual(["10 000 €, mensualité n° 60, finir plus tôt"]);
+    });
+
+    it("keeps the other problems in the header of an open payment", () => {
+        expect(describe_(shorten(200000, 120), false, true)[1]).toBe("Ce versement solde le prêt : 124 708 € suffisent");
+        const input = shorten(5000, 200);
+        expect(asRead(describeOneOffPayment({ input, outcome: { status: "afterEnd" }, hasError: false, isOpen: true }).problem ?? "")).toBe(
+            "Le prêt est déjà remboursé : ce versement ne compte pas"
+        );
+    });
+
     it("says that a payment after the end of the loan does not count", () => {
         const input = shorten(5000, 200);
 
-        expect(asRead(describeOneOffPayment({ input, outcome: { status: "afterEnd" }, hasError: false }).problem ?? "")).toBe(
+        expect(asRead(describeOneOffPayment({ input, outcome: { status: "afterEnd" }, hasError: false, isOpen: false }).problem ?? "")).toBe(
             "Le prêt est déjà remboursé : ce versement ne compte pas"
         );
     });

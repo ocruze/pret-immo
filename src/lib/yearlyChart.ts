@@ -1,40 +1,68 @@
-import type { PeriodRow } from "./loan";
+import type { simulateEarlyRepayment } from "./earlyRepayment";
+import { MONTHS_PER_YEAR, type PeriodRow } from "./loan";
 import { formatFlooredCurrency, formatRate, formatWholeCurrency } from "./number";
 
-export type YearlyChartKey = "capital" | "interest" | "insurance";
+export type YearlyChartKey = "capital" | "oneOffPayment" | "interest" | "insurance";
 
 // A line of the legend. Each value is a piece of text that is never cut between two lines.
 export type YearlyLegendRow = { key: YearlyChartKey; label: string; values: string[] };
 
 // A column is a year. The height is the total of the year over the highest total. The share of a part is its amount over the total of the year.
+// A year gained by the early repayment has no part: its height is what the loan without it repays in 12 installments.
 export type YearlyColumn = {
     year: number;
     axisLabel: string | null;
     height: number;
+    isGained: boolean;
     parts: { key: YearlyChartKey; share: number }[];
 };
 
 export type YearlyChart = { sentence: string; legend: YearlyLegendRow[]; columns: YearlyColumn[] };
 
-const LABELS: Record<YearlyChartKey, string> = { capital: "Capital remboursé", interest: "Intérêts", insurance: "Assurance" };
+// What the chart of the screen of the early repayment reads in the simulation.
+type EarlyRepayment = Pick<ReturnType<typeof simulateEarlyRepayment>, "original" | "installmentIncrease">;
+
+const LABELS: Record<YearlyChartKey, string> = {
+    capital: "Capital remboursé",
+    oneOffPayment: "Versements en une fois",
+    interest: "Intérêts",
+    insurance: "Assurance",
+};
 const AXIS_STEP = 5;
 // The early repayment tells the installments from the payments made in one go.
 const INSTALLMENT_CAPITAL_LABEL = "Capital remboursé par les mensualités";
 
-const describeCrossing = (years: PeriodRow[], isEarlyRepayment: boolean): string => {
+// Null when no year stays above the interest: a loan that a one-off payment repays in its first months.
+const describeCrossing = (years: PeriodRow[], isEarlyRepayment: boolean): string | null => {
     // At a rate of 0 %, every interest is exactly 0.
     if (years.every((year) => year.interest === 0)) return `Au taux de ${formatRate(0)}, vous ne payez pas d’intérêts.`;
 
-    // Up to the highest rate the form accepts (100 %), the capital always passes the interest before the end of the loan.
-    const crossing = years.findIndex((year) => year.capital > year.interest) + 1;
+    // The year after the last one with more interest than capital: there is no way back afterwards. The one-off payments do not count.
+    // Up to the highest rate the form accepts (100 %), the capital always passes the interest before the end of a loan without them.
+    const crossing = Math.max(0, ...years.filter((year) => year.capital <= year.interest).map((year) => year.period)) + 1;
+    if (crossing > years.length) return null;
     const subject = isEarlyRepayment ? "vos mensualités remboursent" : "vous remboursez";
     if (crossing === 1) return `Dès la première année, ${subject} plus de capital que d’intérêts.`;
     return `À partir de la ${crossing}e année, ${subject} plus de capital que d’intérêts.`;
 };
 
+// Says first what the early repayment of the columns is.
+const describeSentence = (years: PeriodRow[], earlyRepayment: EarlyRepayment | undefined): string => {
+    let prefix: string | null = null;
+    if (years.some((year) => year.oneOffPayment > 0)) prefix = "Avec vos versements.";
+    else if (earlyRepayment?.installmentIncrease === "counted") prefix = "Avec votre hausse de mensualité.";
+
+    return [prefix, describeCrossing(years, earlyRepayment !== undefined)].filter((part) => part !== null).join(" ");
+};
+
 // The capital of a loan of 1 year is the capital of the loan: it is floored like the capacity of the card.
+// With one-off payments, the installments repay a part of it only.
 const describeAmounts = (years: PeriodRow[], key: YearlyChartKey): string[] => {
-    const format = years.length === 1 && key === "capital" ? formatFlooredCurrency : formatWholeCurrency;
+    // The one-off payments are a few amounts in a few years: the legend gives their total.
+    if (key === "oneOffPayment") return [`${formatWholeCurrency(years.reduce((sum, year) => sum + year.oneOffPayment, 0))} au total`];
+
+    const isWholeLoan = years.length === 1 && key === "capital" && years[0].oneOffPayment === 0;
+    const format = isWholeLoan ? formatFlooredCurrency : formatWholeCurrency;
     const first = format(years[0][key]);
     if (years.length === 1) return [first];
 
@@ -44,19 +72,40 @@ const describeAmounts = (years: PeriodRow[], key: YearlyChartKey): string[] => {
     return [first === formatWholeCurrency(0) ? first : `${first} par an`];
 };
 
-export const buildYearlyChart = (years: PeriodRow[], hasInsurance: boolean, { isEarlyRepayment = false } = {}): YearlyChart => {
-    const keys: YearlyChartKey[] = hasInsurance ? ["capital", "interest", "insurance"] : ["capital", "interest"];
-    const labels = isEarlyRepayment ? { ...LABELS, capital: INSTALLMENT_CAPITAL_LABEL } : LABELS;
-    const highestTotal = Math.max(...years.map((year) => year.totalRepaid));
+// The axis goes to the end of the loan without early repayment. The gained years count in the scale.
+const buildColumns = (years: PeriodRow[], keys: YearlyChartKey[], earlyRepayment: EarlyRepayment | undefined): YearlyColumn[] => {
+    const columnCount = earlyRepayment === undefined ? years.length : Math.ceil(earlyRepayment.original.durationMonths / MONTHS_PER_YEAR);
+    // Without the insurance.
+    const gainedTotal = columnCount > years.length ? MONTHS_PER_YEAR * (earlyRepayment?.original.installment ?? 0) : 0;
+    const highestTotal = Math.max(gainedTotal, ...years.map((row) => row.totalRepaid));
+
+    return Array.from({ length: columnCount }, (_, index) => {
+        const period = index + 1;
+        const row = years.at(index);
+        const total = row?.totalRepaid ?? gainedTotal;
+        return {
+            year: period,
+            axisLabel: period === 1 || period % AXIS_STEP === 0 ? String(period) : null,
+            height: total / highestTotal,
+            isGained: row === undefined,
+            parts: row === undefined ? [] : keys.filter((key) => row[key] > 0).map((key) => ({ key, share: row[key] / total })),
+        };
+    });
+};
+
+export const buildYearlyChart = (years: PeriodRow[], hasInsurance: boolean, { earlyRepayment }: { earlyRepayment?: EarlyRepayment } = {}): YearlyChart => {
+    const hasOneOffPayment = years.some((year) => year.oneOffPayment > 0);
+    const keys: YearlyChartKey[] = [
+        "capital",
+        ...(hasOneOffPayment ? (["oneOffPayment"] as const) : []),
+        "interest",
+        ...(hasInsurance ? (["insurance"] as const) : []),
+    ];
+    const labels = earlyRepayment !== undefined ? { ...LABELS, capital: INSTALLMENT_CAPITAL_LABEL } : LABELS;
 
     return {
-        sentence: describeCrossing(years, isEarlyRepayment),
+        sentence: describeSentence(years, earlyRepayment),
         legend: keys.map((key) => ({ key, label: labels[key], values: describeAmounts(years, key) })),
-        columns: years.map((year) => ({
-            year: year.period,
-            axisLabel: year.period === 1 || year.period % AXIS_STEP === 0 ? String(year.period) : null,
-            height: year.totalRepaid / highestTotal,
-            parts: keys.filter((key) => year[key] > 0).map((key) => ({ key, share: year[key] / year.totalRepaid })),
-        })),
+        columns: buildColumns(years, keys, earlyRepayment),
     };
 };

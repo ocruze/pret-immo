@@ -102,6 +102,12 @@
     gap: 2px;
 }
 
+/* A year that the early repayment saves: an outline, as high as what the loan without it repays. */
+.gained {
+    box-sizing: border-box;
+    border: 1px dashed var(--mantine-color-gray-4);
+}
+
 /* A label is centered under its column. It can be wider than the column: the years around it have no label. */
 .axis {
     padding-top: 6px;

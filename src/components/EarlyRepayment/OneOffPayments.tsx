@@ -25,6 +25,7 @@ export type ShownPayment = {
 type PaymentProps = {
     payment: ShownPayment;
     rank: number;
+    isOpen: boolean;
     principal: number;
     totalMonths: number;
     firstInstallment: FirstInstallment | undefined;
@@ -34,11 +35,11 @@ type PaymentProps = {
     onTransitionEnd: (section: string) => void;
 };
 
-function Payment({ payment, rank, principal, totalMonths, firstInstallment, hasErrors, onChange, onRemove, onTransitionEnd }: PaymentProps) {
+function Payment({ payment, rank, isOpen, principal, totalMonths, firstInstallment, hasErrors, onChange, onRemove, onTransitionEnd }: PaymentProps) {
     const { values, input, errors, outcome } = payment;
     const section = oneOffPaymentSection(values.id);
     const feeId = oneOffPaymentFieldName(values.id, "earlyRepaymentFee");
-    const { summary, problem } = describeOneOffPayment({ input, outcome, hasError: Object.keys(errors).length > 0 });
+    const { summary, problem } = describeOneOffPayment({ input, outcome, hasError: Object.keys(errors).length > 0, isOpen });
     const fee = describeEarlyRepaymentFee({ entered: values.earlyRepaymentFee, outcome, hasErrors });
 
     const restoreFee = () => {
@@ -178,6 +179,7 @@ export default function OneOffPayments({
                             key={payment.values.id}
                             payment={payment}
                             rank={index + 1}
+                            isOpen={state.openSections.includes(oneOffPaymentSection(payment.values.id))}
                             principal={principal}
                             totalMonths={totalMonths}
                             firstInstallment={firstInstallment}
