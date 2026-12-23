@@ -203,13 +203,6 @@ test.describe("opening of the detail", () => {
         await expect(results(page).getByRole("group", { name: /^Résultat non calculé/ })).toBeVisible();
         expect(await page.evaluate(() => window.history.length)).toBe(length);
     });
-
-    test("the purchase has no detail: the address loses “ecran”", async ({ page }) => {
-        await page.goto("./?objectif=achat&ecran=detail");
-
-        await expect(page.getByRole("heading", { level: 1, name: "Comment financer votre achat ?" })).toBeVisible();
-        await expect(page).toHaveURL(/\/pret-immo\/\?objectif=achat$/);
-    });
 });
 
 test.describe("view of the costs", () => {

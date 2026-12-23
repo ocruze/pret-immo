@@ -12,13 +12,11 @@ const legendRows = (page: Page) => block(page).locator("dl > div");
 // The two hidden lists: the columns, then the labels of the axis.
 const columnList = (page: Page) => block(page).locator("[aria-hidden='true']").nth(0);
 const axis = (page: Page) => block(page).locator("[aria-hidden='true']").nth(1);
-const axisTitle = (page: Page) => block(page).getByText("Année du prêt", { exact: true });
 const columns = (page: Page) => columnList(page).locator("> *");
 const parts = (column: Locator) => column.locator("> *");
-const note = (page: Page) =>
-    block(page).getByText("Une année = 12 mensualités, à partir du début du prêt. Les montants de chaque année sont dans le tableau d’amortissement.", {
-        exact: true,
-    });
+// The note under the axis starts with the title of the axis.
+const NOTE = "Année du prêt. Une année = 12 mensualités, à partir du début du prêt. Les montants de chaque année sont dans le tableau d’amortissement.";
+const note = (page: Page) => block(page).getByText(NOTE, { exact: true });
 const tableButton = (page: Page) => page.getByRole("button", { name: "Tableau d’amortissement" });
 
 // A line of the legend: the name, then the amounts. They are in two elements, with no space between them in the text of the page.
@@ -54,13 +52,13 @@ test.describe("place in the page", () => {
         ]);
     });
 
-    test("the note comes under the axis, with its title", async ({ page }) => {
-        const [noteBox, titleBox, axisBox, list] = await Promise.all([box(note(page)), box(axisTitle(page)), box(axis(page)), box(columnList(page))]);
+    test("one note comes under the axis, and it starts with the title of the axis", async ({ page }) => {
+        const [noteBox, axisBox, list] = await Promise.all([box(note(page)), box(axis(page)), box(columnList(page))]);
 
         await expect(note(page)).toBeVisible();
         expect(axisBox.y).toBeGreaterThanOrEqual(list.y + list.height);
-        expect(titleBox.y).toBeGreaterThanOrEqual(axisBox.y + axisBox.height);
-        expect(noteBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
+        expect(noteBox.y).toBeGreaterThanOrEqual(axisBox.y + axisBox.height);
+        await expect(block(page).getByText("Année du prêt")).toHaveCount(1);
     });
 });
 
@@ -188,18 +186,14 @@ test.describe("axis", () => {
         }
     });
 
-    test("the columns, the axis and its title are hidden from screen readers; the sentence, the legend and the note are not", async ({ page }) => {
-        await expect(axisTitle(page)).toHaveAttribute("aria-hidden", "true");
+    test("the columns and the axis are hidden from screen readers; the sentence, the legend and the note are not", async ({ page }) => {
+        await expect(note(page)).not.toHaveAttribute("aria-hidden", /.+/);
         await expect(block(page).getByRole("term")).toHaveText(["Capital remboursé", "Intérêts"]);
         await expect(block(page).getByRole("definition")).toHaveText([
             "4 304 € la première année, 10 699 € la dernière",
             "6 616 € la première année, 221 € la dernière",
         ]);
-        await expect(block(page).getByRole("paragraph")).toHaveText([
-            "À partir de la 8e année, vous remboursez plus de capital que d’intérêts.",
-            "Une année = 12 mensualités, à partir du début du prêt. Les montants de chaque année sont dans le tableau d’amortissement.",
-        ]);
-        await expect(block(page).getByText("Année du prêt")).toHaveCount(1);
+        await expect(block(page).getByRole("paragraph")).toHaveText(["À partir de la 8e année, vous remboursez plus de capital que d’intérêts.", NOTE]);
     });
 
     test("has no tooltip: no title and no focusable element in the chart", async ({ page }) => {
@@ -237,7 +231,6 @@ test.describe("sizes", () => {
         await expect(sentence(page)).toHaveCSS("font-size", "18px");
         await expect(sentence(page)).toHaveCSS("font-weight", "600");
         await expect(note(page)).toHaveCSS("font-size", "14px");
-        await expect(axisTitle(page)).toHaveCSS("font-size", "14px");
         await expect(axis(page)).toHaveCSS("font-size", "14px");
     });
 
@@ -297,15 +290,7 @@ test.describe("overflow and text size", () => {
 
             expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
             // The labels of the axis are wider than their column on purpose: the columns around them have no label. They stay on screen.
-            for (const part of [
-                title(page),
-                sentence(page),
-                legendRows(page).first(),
-                legendRows(page).nth(1),
-                legendRows(page).nth(2),
-                axisTitle(page),
-                note(page),
-            ]) {
+            for (const part of [title(page), sentence(page), legendRows(page).first(), legendRows(page).nth(1), legendRows(page).nth(2), note(page)]) {
                 // oxlint-disable-next-line no-await-in-loop -- one part after the other
                 expect(await clippedElements(part)).toEqual([]);
             }

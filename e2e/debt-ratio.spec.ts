@@ -507,11 +507,10 @@ test.describe("panel of the amount", () => {
         await page.getByRole("button", { name: /^Frais de dossier et de courtage\s/ }).click();
         await field(page, "Frais de dossier et de courtage").fill("1500");
 
-        await expect(
-            results(page).getByText(
-                "Les frais atteignent ou dépassent le capital à emprunter : le TAEG et le taux effectif hors assurance ne sont pas calculables."
-            )
-        ).toBeVisible();
+        const reason = "Les frais atteignent ou dépassent le capital à emprunter : le TAEG et le taux effectif hors assurance ne sont pas calculables.";
+        await expect(results(page).getByText(reason, { exact: true })).toBeVisible();
+        // The message for screen readers says it too.
+        await expect(results(page).getByRole("status")).toContainText(reason);
         await expect(results(page).getByText(/la capacité d’emprunt/)).toHaveCount(0);
     });
 

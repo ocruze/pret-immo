@@ -266,4 +266,12 @@ describe("what this loan costs, for a given capital", () => {
             "Les frais atteignent ou dépassent le capital à emprunter : le TAEG et le taux effectif hors assurance ne sont pas calculables."
         );
     });
+
+    it("says to screen readers why there is no TAEG, after the debt ratio", () => {
+        const { status } = summarize({ principal: 1000, applicationFee: 1000 });
+
+        expect(plain(status)).toBe(
+            "Taux d’endettement : 0,2 %. Sous la limite de 35 %. Les frais atteignent ou dépassent le capital à emprunter : le TAEG et le taux effectif hors assurance ne sont pas calculables."
+        );
+    });
 });

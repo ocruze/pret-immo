@@ -60,13 +60,6 @@ test.describe("button in the panel of the result", () => {
         await expect(results(page).getByRole("group", { name: /^Résultat non calculé/ })).toBeVisible();
         await expect(openButton(page)).toHaveCount(0);
     });
-
-    test("the purchase does not have it", async ({ page }) => {
-        await page.goto("./?objectif=achat");
-
-        await expect(results(page).getByRole("table")).toBeVisible();
-        await expect(openButton(page)).toHaveCount(0);
-    });
 });
 
 const ORIGINS = [
@@ -255,14 +248,6 @@ test.describe("an address that asks for the screen without a loan", () => {
         await expect(results(page).getByRole("group", { name: /^Résultat non calculé/ })).toBeVisible();
         await expect(page).toHaveTitle(/^(?!Simuler)/);
         expect(await historyLength(page)).toBe(length);
-    });
-
-    test("the purchase opens its screen and replaces the address", async ({ page }) => {
-        await page.goto("./?objectif=achat&ecran=remboursements");
-
-        await expect(originTitle(page, "Comment financer votre achat ?")).toBeVisible();
-        await expect(page).toHaveURL(/\/pret-immo\/\?objectif=achat$/);
-        await expect(title(page)).toHaveCount(0);
     });
 });
 
@@ -733,9 +718,12 @@ const tableRow = (page: Page, period: number) =>
         .nth(period - 1)
         .locator("th, td");
 const chartNote = (page: Page, start: string) =>
-    chart(page).getByText(`${start}Une année = 12 mensualités, à partir du début du prêt. Les montants de chaque année sont dans le tableau d’amortissement.`, {
-        exact: true,
-    });
+    chart(page).getByText(
+        `Année du prêt. ${start}Une année = 12 mensualités, à partir du début du prêt. Les montants de chaque année sont dans le tableau d’amortissement.`,
+        {
+            exact: true,
+        }
+    );
 const GAINED = "En pointillés : les années que vous ne payez plus. ";
 // A line of the legend: the name, then the amounts, in two elements.
 const legendRow = (name: string, amounts: string) => new RegExp(`^${name}\\s*${amounts.replace(/ /g, "\\s")}$`);
@@ -811,12 +799,12 @@ test.describe("chart and table with early repayment", () => {
         await expect(tableRow(page, 60).nth(2)).toHaveText(asRead("20 000,00 €"));
     });
 
-    test("without early repayment, has no payments, no prefix and no dashed column", async ({ page }) => {
+    test("without early repayment, is the chart of the loan: no payments, no prefix and no dashed column", async ({ page }) => {
         await openFromButton(page);
 
-        await expect(chartSentence(page)).toHaveText("À partir de la 8e année, vos mensualités remboursent plus de capital que d’intérêts.");
+        await expect(chartSentence(page)).toHaveText("À partir de la 8e année, vous remboursez plus de capital que d’intérêts.");
         await expect(legendRows(page)).toHaveCount(2);
-        await expect(chart(page).locator("dt")).toHaveText(["Capital remboursé par les mensualités", "Intérêts"]);
+        await expect(chart(page).locator("dt")).toHaveText(["Capital remboursé", "Intérêts"]);
         expect(await dashedColumns(page)).toBe(0);
         await expect(chartNote(page, "")).toBeVisible();
         await tableButton(page).click();

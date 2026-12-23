@@ -6,11 +6,11 @@ import classes from "./LoanActions.module.css";
 type LoanActionsProps = {
     onOpenDetail: () => void;
     onOpenEarlyRepayment: () => void;
-    // Null when the card of the purchase cannot show the loan.
+    // Null when the card of the purchase cannot show the loan, and under this card.
     onCompare: (() => void) | null;
 };
 
-// Where to go from the loan of a result: its two views in detail, then the card of the purchase.
+// Where to go from a loan, of a result or of a setting of the purchase: its two views in detail, then the card of the purchase.
 export default function LoanActions({ onOpenDetail, onOpenEarlyRepayment, onCompare }: LoanActionsProps) {
     const outline = { root: `${classes.button} ${classes.outline}`, label: classes.label };
 

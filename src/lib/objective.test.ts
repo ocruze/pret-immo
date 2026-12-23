@@ -57,9 +57,9 @@ describe("the view of the costs", () => {
         expect(objectiveSearch("amount", "costs")).toBe("?objectif=montant&ecran=detail");
     });
 
-    it("is not open for the purchase", () => {
-        expect(parseScreen("?objectif=achat&ecran=detail")).toBe("loan");
-        expect(objectiveSearch("purchase", "costs")).toBe("?objectif=achat");
+    it("opens for the purchase too, and gives the same query back", () => {
+        expect(parseScreen("?objectif=achat&ecran=detail")).toBe("costs");
+        expect(objectiveSearch("purchase", "costs")).toBe("?objectif=achat&ecran=detail");
     });
 });
 
@@ -69,11 +69,6 @@ describe("screen of the loan", () => {
         expect(parseScreen("?objectif=montant")).toBe("loan");
         expect(parseScreen("?ecran=autre")).toBe("loan");
     });
-
-    it("is the only one of the purchase", () => {
-        expect(parseScreen("?objectif=achat&ecran=remboursements")).toBe("loan");
-        expect(objectiveSearch("purchase", "earlyRepayment")).toBe("?objectif=achat");
-    });
 });
 
 describe("objectiveSearch of the early repayment", () => {
@@ -81,6 +76,11 @@ describe("objectiveSearch of the early repayment", () => {
         expect(objectiveSearch("capacity", "earlyRepayment")).toBe("?ecran=remboursements");
         expect(objectiveSearch("amount", "earlyRepayment")).toBe("?objectif=montant&ecran=remboursements");
         expect(objectiveSearch("amount", "loan")).toBe("?objectif=montant");
+    });
+
+    it("does the same for the purchase, and parseScreen reads it back", () => {
+        expect(objectiveSearch("purchase", "earlyRepayment")).toBe("?objectif=achat&ecran=remboursements");
+        expect(parseScreen("?objectif=achat&ecran=remboursements")).toBe("earlyRepayment");
     });
 });
 

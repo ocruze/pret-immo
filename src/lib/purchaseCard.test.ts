@@ -1,9 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { calculateMaxLoanPrincipal, type Insurance } from "./loan";
+import { calculateMaxLoanPrincipal, type GuaranteeType, type Insurance } from "./loan";
+import { buildLoanDetail } from "./loanDetail";
 import { formatCurrency, formatDebtRatio } from "./number";
 import { validatePurchaseInputs, type PurchaseInputs } from "./purchase";
-import { buildPurchaseCard, buildPurchaseComparison, describePurchaseCell, findSelectedCell, INITIAL_PURCHASE_SELECTION, keepSelection } from "./purchaseCard";
+import {
+    buildPurchaseCard,
+    buildPurchaseComparison,
+    buildPurchaseLoan,
+    describePurchaseCell,
+    findSelectedCell,
+    INITIAL_PURCHASE_SELECTION,
+    keepSelection,
+    type PurchaseSelection,
+} from "./purchaseCard";
 
 const plain = (text: string) => text.replace(/[\u00A0\u202F]/g, " ");
 
@@ -331,5 +341,76 @@ describe("buildPurchaseComparison", () => {
         { name: "a capacity from “mon budget”", changes: { objective: "capacity", inputMode: "installment" } as const, inputs: {} },
     ])("gives nothing with $name", ({ changes, inputs }) => {
         expect(compare(changes, inputs)).toBeNull();
+    });
+});
+
+describe("buildPurchaseLoan", () => {
+    type Options = {
+        inputs?: Partial<PurchaseInputs>;
+        selection?: PurchaseSelection;
+        applicationFee?: number;
+        guaranteeType?: GuaranteeType;
+        guaranteeFee?: number;
+        isGuaranteeFinanced?: boolean;
+        isFormValid?: boolean;
+    };
+
+    // The board “detail-achat” of the mockup: 40 000 € of contribution over 20 years at 3,69 %, with 1 000 € of application fee.
+    const loanOf = (options: Options = {}) => {
+        const inputs: PurchaseInputs = { ...INPUTS, monthlyIncome: 2600, rates: { 15: 3.44, 20: 3.69, 25: 3.72 }, ...options.inputs };
+        const guaranteeFee = options.guaranteeFee ?? 0;
+        const params = {
+            inputs,
+            errors: validatePurchaseInputs(inputs),
+            isFormValid: options.isFormValid ?? true,
+            insurance: { mode: "flat", monthlyPremium: 0 } as const,
+            applicationFee: options.applicationFee ?? 1000,
+            guaranteeFee,
+            isGuaranteeFinanced: options.isGuaranteeFinanced ?? false,
+        };
+        const selection = options.selection ?? { row: 40000, column: 20 };
+        return buildPurchaseLoan({ ...params, guaranteeType: options.guaranteeType ?? "none", card: buildPurchaseCard(params), selection });
+    };
+
+    it("gives the loan of the selected setting, with the amounts of the mockup", () => {
+        const loan = loanOf()!;
+
+        expect(loan).toMatchObject({ principal: 176000, interestRate: 3.69, durationYears: 20, applicationFee: 1000 });
+        expect(formatCurrency(loan.simulation.installment).replace(/[\u00A0\u202F]/g, " ")).toBe("1 038,00 €");
+        const { repayment, costRows } = buildLoanDetail(loan);
+        expect(plain(repayment.title)).toBe("Vous rembourserez 249 119 €");
+        expect(costRows.map((row) => [row.label, plain(row.value)])).toEqual([
+            ["Total remboursé", "249 119 €"],
+            ["Total payé", "250 119 €"],
+            ["Coût total", "73 119 €"],
+            ["Coût total avec les frais", "74 119 €"],
+            ["TAEG partiel", "3,82 %"],
+            ["Taux effectif hors assurance", "3,82 %"],
+        ]);
+    });
+
+    it("borrows a capital without a floating-point residue, and the guarantee paid with the loan", () => {
+        // 200 000,10 + 16 000,20 − 40 000 is 176 000,30000000002.
+        expect(loanOf({ inputs: { price: 200000.1, purchaseFees: 16000.2 } })!.principal).toBe(176000.3);
+
+        const financed = loanOf({ guaranteeType: "caution", guaranteeFee: 2000, isGuaranteeFinanced: true })!;
+        expect(financed).toMatchObject({ principal: 178000, guaranteeType: "caution", guaranteeFee: 2000, isGuaranteeFinanced: true });
+        expect(financed.simulation.netProjectAmount).toBe(176000);
+    });
+
+    it("names the capital as the screen does, when the fees reach it", () => {
+        const loan = loanOf({ inputs: { price: 1000, purchaseFees: 0, availableContribution: 0 }, selection: { row: "first", column: 20 } })!;
+
+        expect(buildLoanDetail(loan).feeNote).toBe(
+            "Les frais atteignent ou dépassent le capital emprunté : le TAEG et le taux effectif hors assurance ne sont pas calculables."
+        );
+    });
+
+    it.each<[string, Options]>([
+        ["an error in a field of the form", { isFormValid: false }],
+        ["a setting without loan", { inputs: { availableContribution: 230000 }, selection: { row: "first", column: 20 } }],
+        ["a free setting that is not calculated", { selection: { row: "other", column: "other" } }],
+    ])("gives nothing with %s", (_, options) => {
+        expect(loanOf(options)).toBeNull();
     });
 });

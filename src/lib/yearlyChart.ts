@@ -33,7 +33,7 @@ const AXIS_STEP = 5;
 const INSTALLMENT_CAPITAL_LABEL = "Capital remboursé par les mensualités";
 
 // Null when no year stays above the interest: a loan that a one-off payment repays in its first months.
-const describeCrossing = (years: PeriodRow[], isEarlyRepayment: boolean): string | null => {
+const describeCrossing = (years: PeriodRow[], hasEarlyRepayment: boolean): string | null => {
     // At a rate of 0 %, every interest is exactly 0.
     if (years.every((year) => year.interest === 0)) return `Au taux de ${formatRate(0)}, vous ne payez pas d’intérêts.`;
 
@@ -41,18 +41,18 @@ const describeCrossing = (years: PeriodRow[], isEarlyRepayment: boolean): string
     // Up to the highest rate the form accepts (100 %), the capital always passes the interest before the end of a loan without them.
     const crossing = Math.max(0, ...years.filter((year) => year.capital <= year.interest).map((year) => year.period)) + 1;
     if (crossing > years.length) return null;
-    const subject = isEarlyRepayment ? "vos mensualités remboursent" : "vous remboursez";
+    const subject = hasEarlyRepayment ? "vos mensualités remboursent" : "vous remboursez";
     if (crossing === 1) return `Dès la première année, ${subject} plus de capital que d’intérêts.`;
     return `À partir de la ${crossing}e année, ${subject} plus de capital que d’intérêts.`;
 };
 
 // Says first what the early repayment of the columns is.
-const describeSentence = (years: PeriodRow[], earlyRepayment: EarlyRepayment | undefined): string => {
+const describeSentence = (years: PeriodRow[], hasOneOffPayment: boolean, hasIncrease: boolean): string => {
     let prefix: string | null = null;
-    if (years.some((year) => year.oneOffPayment > 0)) prefix = "Avec vos versements.";
-    else if (earlyRepayment?.installmentIncrease === "counted") prefix = "Avec votre hausse de mensualité.";
+    if (hasOneOffPayment) prefix = "Avec vos versements.";
+    else if (hasIncrease) prefix = "Avec votre hausse de mensualité.";
 
-    return [prefix, describeCrossing(years, earlyRepayment !== undefined)].filter((part) => part !== null).join(" ");
+    return [prefix, describeCrossing(years, hasOneOffPayment || hasIncrease)].filter((part) => part !== null).join(" ");
 };
 
 // The capital of a loan of 1 year is the capital of the loan: it is floored like the capacity of the card.
@@ -95,16 +95,18 @@ const buildColumns = (years: PeriodRow[], keys: YearlyChartKey[], earlyRepayment
 
 export const buildYearlyChart = (years: PeriodRow[], hasInsurance: boolean, { earlyRepayment }: { earlyRepayment?: EarlyRepayment } = {}): YearlyChart => {
     const hasOneOffPayment = years.some((year) => year.oneOffPayment > 0);
+    const hasIncrease = earlyRepayment?.installmentIncrease === "counted";
     const keys: YearlyChartKey[] = [
         "capital",
         ...(hasOneOffPayment ? (["oneOffPayment"] as const) : []),
         "interest",
         ...(hasInsurance ? (["insurance"] as const) : []),
     ];
-    const labels = earlyRepayment !== undefined ? { ...LABELS, capital: INSTALLMENT_CAPITAL_LABEL } : LABELS;
+    // Without an entry that counts, the chart of the early repayment is the one of the loan, with the same words.
+    const labels = hasOneOffPayment || hasIncrease ? { ...LABELS, capital: INSTALLMENT_CAPITAL_LABEL } : LABELS;
 
     return {
-        sentence: describeSentence(years, earlyRepayment),
+        sentence: describeSentence(years, hasOneOffPayment, hasIncrease),
         legend: keys.map((key) => ({ key, label: labels[key], values: describeAmounts(years, key) })),
         columns: buildColumns(years, keys, earlyRepayment),
     };

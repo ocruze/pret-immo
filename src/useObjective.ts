@@ -37,7 +37,7 @@ export function useObjective() {
         setAddress({ objective: nextObjective, screen: nextScreen, isFromHistory: false, isViewChange: false });
     };
 
-    // For a screen that cannot show: the screen of the loan takes its place.
+    // For a screen that cannot show: the screen of the objective takes its place.
     const leaveScreen = useCallback(() => setAddress((current) => ({ ...current, screen: "loan", isViewChange: false })), []);
 
     return { objective, screen, isFromHistory: address.isFromHistory, isViewChange: address.isViewChange, select, leaveScreen };

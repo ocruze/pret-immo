@@ -81,13 +81,23 @@ export const buildDebtSummary = (params: {
             : { label: "Marge", value: formatCurrency(debt.margin), note: "par mois, avant la limite" },
     ];
 
+    const loanCost = buildLoanCost({
+        principal,
+        principalName: "le capital à emprunter",
+        insurance,
+        applicationFee,
+        guaranteeType,
+        guaranteeFee,
+        simulation,
+    });
+
     return {
         debtRatio,
         isOverLimit,
         verdict,
         note: `${hasInsurance(insurance) ? "Assurance comprise" : "Sans assurance"}, sur ${formatYears(durationYears)}`,
-        // The message for screen readers: the same texts as the card.
-        status: `Taux d’endettement : ${debtRatio}. ${verdict}.`,
+        // The message for screen readers: the same texts as the card, then why the TAEG is missing.
+        status: [`Taux d’endettement : ${debtRatio}. ${verdict}.`, loanCost.warning].filter((text) => text !== null).join(" "),
         gauge: {
             parts,
             limitShare: DEBT_TO_INCOME_LIMIT / scale,
@@ -106,15 +116,7 @@ export const buildDebtSummary = (params: {
               }
             : null,
         originRows,
-        loanCost: buildLoanCost({
-            principal,
-            principalName: "le capital à emprunter",
-            insurance,
-            applicationFee,
-            guaranteeType,
-            guaranteeFee,
-            simulation,
-        }),
+        loanCost,
     };
 };
 

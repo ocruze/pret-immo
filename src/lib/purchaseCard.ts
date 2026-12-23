@@ -1,5 +1,6 @@
-import type { InputMode, Insurance } from "./loan";
-import { floorToEuro, formatCardRate, formatCurrency, formatExactCurrency, formatWholeCurrency, formatYears } from "./number";
+import { simulateLoan, type GuaranteeType, type InputMode, type Insurance } from "./loan";
+import type { Loan } from "./loanDetail";
+import { floorToEuro, formatCardRate, formatCurrency, formatExactCurrency, formatWholeCurrency, formatYears, removeResidue } from "./number";
 import {
     buildContributionSteps,
     calculateMaxContribution,
@@ -160,4 +161,24 @@ export const buildPurchaseComparison = (params: {
     }
 
     return { values, selection: { row: "first" as const, column } };
+};
+
+// The loan of the selected setting, for the detail. Null without a loan to show: an error, or a setting without loan or not calculated.
+export const buildPurchaseLoan = (
+    params: PurchaseCardParams & { card: PurchaseCard; selection: PurchaseSelection; guaranteeType: GuaranteeType }
+): Loan | null => {
+    const { card, selection, insurance, applicationFee, guaranteeType, guaranteeFee, isGuaranteeFinanced } = params;
+    const cell = findSelectedCell(card, selection);
+    if (cell === null || !cell.hasLoan) return null;
+
+    const { durationYears, interestRate, setting } = cell;
+    const principal = removeResidue(setting.principal);
+    const terms = { principal, interestRate, insurance, applicationFee, guaranteeFee, isGuaranteeFinanced };
+    return {
+        ...terms,
+        principalName: "le capital emprunté",
+        durationYears,
+        guaranteeType,
+        simulation: simulateLoan({ ...terms, totalMonths: durationYears * 12 }),
+    };
 };
