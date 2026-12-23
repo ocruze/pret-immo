@@ -59,6 +59,7 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 - Les traits d'un accordéon et son fond au survol (`#dde8e5`) débordent du texte de 8 px de chaque côté. Le texte reste aligné avec la page.
 - Un versement en une fois est un accordéon encadré (`gray-4`) : c’est un bloc de saisie, pas une ligne d’une liste.
 - Un champ qui refuse une valeur vide porte un astérisque. Une phrase l'explique avant le premier champ.
+- Quand deux champs sont sur la même ligne, leurs libellés, leurs contrôles et leurs textes d’aide sont à la même hauteur.
 - Les angles sont droits. Seuls les boutons radio restent ronds.
 - Le contour de focus fait 3 px : encre sur fond clair, blanc sur fond vert. Aucun parent ne le coupe.
 - Les montants utilisent des chiffres de même largeur (`tnum`).

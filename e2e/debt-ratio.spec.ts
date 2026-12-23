@@ -522,11 +522,6 @@ test.describe("panel of the amount", () => {
         await expect(page.getByText("4 889 € la première année")).toBeVisible();
         await expect(page.getByRole("button", { name: "Tableau d’amortissement" })).toBeVisible();
     });
-
-    test("the card sticks to the top of the screen, as on the capacity page", async ({ page }) => {
-        await page.setViewportSize({ width: 1280, height: 900 });
-        await expect(card(page).locator("xpath=..")).toHaveCSS("position", "sticky");
-    });
 });
 
 test.describe("gauge", () => {

@@ -90,7 +90,7 @@ npm run test:run
 Les tests de bout en bout (Playwright, Chromium) ouvrent le site construit. Les tests sont dans `e2e/`. Ils vérifient :
 
 - les montants affichés et les graphiques
-- l’agencement des zones, la carte collante et les liens vers les champs en erreur
+- l’agencement des zones, l’alignement des champs voisins et les liens vers les champs en erreur
 - la section « Comment c’est calculé »
 - la police, chargée depuis le site
 - le focus au clavier

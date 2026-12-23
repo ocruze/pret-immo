@@ -30,7 +30,6 @@ const reminder = (page: Page) => page.getByText(/^Votre prêt\s:/);
 const chart = (page: Page) => page.locator("section", { has: page.getByRole("heading", { level: 2, name: "Votre prêt, année par année" }) });
 const tableButton = (page: Page) => page.getByRole("button", { name: "Tableau d’amortissement" });
 const openButton = (page: Page) => results(page).getByRole("button", { name: BUTTON });
-// The card is the only child of the box that sticks.
 const resultCard = (page: Page) => results(page).locator("[data-surface=result]").first();
 
 test.beforeEach(async ({ page }) => {

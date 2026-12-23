@@ -6,7 +6,7 @@
 }
 
 .input {
-    height: 2.875rem;
+    height: var(--pi-field-height);
     font-size: 1.125rem;
     font-weight: 600;
 

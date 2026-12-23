@@ -13,7 +13,6 @@ import {
     fillFullExample,
     horizontalOverflow,
     openDetail,
-    earlyRepaymentButton,
     openSection,
     results,
     section,
@@ -22,8 +21,6 @@ import {
 
 const tableButton = (page: Page) => page.getByRole("button", { name: "Tableau d’amortissement" });
 const capacity = (page: Page) => results(page).getByText("Capacité d’emprunt maximale", { exact: true }).locator("xpath=following-sibling::*[1]");
-// The box that sticks: the card is its only child.
-const stickyBox = (page: Page) => capacity(page).locator("xpath=../..");
 const assumptionsButton = (page: Page) => page.getByRole("button", { name: "Comment c’est calculé" });
 // A line of a list of a zone: the term (with its note), then its value.
 const lineIn = (page: Page, zone: Locator, term: RegExp) => zone.locator("dl > div").filter({ has: page.locator("dt", { hasText: term }) });
@@ -234,130 +231,40 @@ test.describe("fees and costs", () => {
     });
 });
 
-test.describe("sticky card", () => {
-    const longPage = async (page: Page) => {
-        await fillFullExample(page);
-    };
-
-    test("the card sticks to the top of the screen while the panel scrolls, and the rest of the panel scrolls", async ({ page }) => {
-        await page.setViewportSize({ width: 1280, height: 800 });
-        await longPage(page);
-        await page.evaluate(() => window.scrollTo(0, 0));
-        await expect(stickyBox(page)).toHaveCSS("position", "sticky");
-        const title = results(page).getByRole("heading", { level: 2, name: "Votre capacité d’emprunt" });
-        const startTitle = (await box(title)).y;
-        const startButton = (await box(detailButton(page))).y;
-
-        await page.evaluate(() => window.scrollTo(0, 300));
-
-        await expect.poll(async () => (await box(stickyBox(page))).y).toBeCloseTo(0, 0);
-        expect((await box(title)).y).toBeLessThan(startTitle - 250);
-        expect((await box(detailButton(page))).y).toBeCloseTo(startButton - 300, 0);
-    });
-
-    test("the card stays in the panel: it does not go over the zone below", async ({ page }) => {
-        await page.setViewportSize({ width: 1280, height: 800 });
-        await longPage(page);
-
-        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-
-        const bottomZone = await box(page.locator("#loan-capacity > div").last());
-        const card = await box(stickyBox(page));
-        expect(card.y + card.height).toBeLessThanOrEqual(bottomZone.y);
-    });
-
-    for (const [width, height, position] of [
-        [992, 800, "sticky"],
-        [991, 800, "static"],
-        [768, 1024, "static"],
-        [320, 700, "static"],
-        [1280, 480, "sticky"],
-        [1280, 479, "static"],
+test.describe("result card", () => {
+    for (const [name, path] of [
+        ["the answer", "./"],
+        ["the early repayments", "./?ecran=remboursements"],
     ] as const) {
-        test(`at ${width} × ${height} px, the card is ${position}`, async ({ page }) => {
-            await page.setViewportSize({ width, height });
+        test(`on the screen of ${name}, the card scrolls with the page`, async ({ page }) => {
+            await page.setViewportSize({ width: 1280, height: 500 });
+            await page.goto(path);
+            const card = results(page).locator("[data-surface=result]");
+            if (path !== "./") await field(page, "Augmenter ma mensualité de").fill("100");
+            await page.evaluate(() => window.scrollTo(0, 0));
+            const start = (await box(card)).y;
 
-            await expect(stickyBox(page)).toHaveCSS("position", position);
+            // Far enough for the top of the card to leave the screen.
+            await page.evaluate((top) => window.scrollTo(0, top), start + 100);
+
+            await expect.poll(async () => (await box(card)).y).toBeCloseTo(-100, 0);
         });
     }
 
-    // The card is sticky: no element that takes the focus may be under it.
-    const isFocusUnderCard = (page: Page) =>
-        page.evaluate(() => {
-            const active = document.activeElement;
-            const card = document.querySelector("[data-surface=result]")?.parentElement;
-            // Outside the page, the focus is on the document: no element has it.
-            if (!active || active === document.body || active === document.documentElement || !card || getComputedStyle(card).position !== "sticky")
-                return false;
-            const a = active.getBoundingClientRect();
-            const c = card.getBoundingClientRect();
-            return a.bottom > c.top && a.top < c.bottom && a.right > c.left && a.left < c.right;
-        });
+    test("the Tab key goes through the buttons of the panel in their order, and shows each one", async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 500 });
+        await section(page, "Frais de dossier et de courtage").focus();
 
-    const compareButton = (page: Page) => results(page).getByRole("button", { name: "Comparer avec un autre apport ou une autre durée" });
+        /* oxlint-disable no-await-in-loop -- the keys must go one after the other */
+        for (const name of ["Voir ce prêt en détail", "Simuler des remboursements anticipés", "Comparer avec un autre apport ou une autre durée"]) {
+            await page.keyboard.press("Tab");
 
-    const focusWithoutScroll = (target: Locator) => target.evaluate((element) => element.focus({ preventScroll: true }));
-
-    // Scrolls the page until the top of the target is at `top` pixels from the top of the screen.
-    const scrollTargetTo = (target: Locator, top: number) =>
-        target.evaluate((element, wanted) => window.scrollTo(0, window.scrollY + element.getBoundingClientRect().top - wanted), top);
-
-    for (const textSize of ["normal", "200 %"]) {
-        test.describe(`with a text size of ${textSize}`, () => {
-            test.beforeEach(async ({ page }) => {
-                await page.setViewportSize({ width: 1280, height: 800 });
-                if (textSize === "200 %") await doubleTextSize(page);
-                await longPage(page);
-            });
-
-            test("Tab never puts the focus under the card, even when the target is just under it", async ({ page }) => {
-                await focusWithoutScroll(field(page, "Frais de dossier et de courtage"));
-                // The three elements of the panel that take the focus, in their order.
-                /* oxlint-disable no-await-in-loop -- the keys must go one after the other */
-                for (const target of [detailButton(page), earlyRepaymentButton(page), compareButton(page)]) {
-                    await scrollTargetTo(target, 20);
-                    // The setup: the target is under the card before the key.
-                    expect((await box(target)).y).toBeLessThan((await box(stickyBox(page))).height);
-
-                    await page.keyboard.press("Tab");
-
-                    await expect(target).toBeFocused();
-                    expect(await isFocusUnderCard(page)).toBe(false);
-                    await expect(target).toBeInViewport({ ratio: 1 });
-                }
-                /* oxlint-enable no-await-in-loop */
-            });
-
-            test("Shift+Tab never puts the focus under the card, even when the target is just under it", async ({ page }) => {
-                // The first element after the panel.
-                await focusWithoutScroll(assumptionsButton(page));
-                // The last element of the panel.
-                await scrollTargetTo(compareButton(page), 20);
-
-                await page.keyboard.press("Shift+Tab");
-
-                await expect(compareButton(page)).toBeFocused();
-                expect(await isFocusUnderCard(page)).toBe(false);
-                await expect(compareButton(page)).toBeInViewport({ ratio: 1 });
-            });
-
-            test("a whole round of the page with Tab, then back with Shift+Tab, never puts the focus under the card", async ({ page }) => {
-                const visited: string[] = [];
-                /* oxlint-disable no-await-in-loop -- the keys must go one after the other */
-                for (let presses = 0; presses < 70; presses++) {
-                    await page.keyboard.press("Tab");
-                    expect(await isFocusUnderCard(page)).toBe(false);
-                    visited.push(await page.evaluate(() => document.activeElement?.textContent?.slice(0, 20) ?? ""));
-                }
-                for (let presses = 0; presses < 70; presses++) {
-                    await page.keyboard.press("Shift+Tab");
-                    expect(await isFocusUnderCard(page)).toBe(false);
-                }
-                /* oxlint-enable no-await-in-loop */
-                expect(visited.some((text) => text.startsWith("Voir ce prêt"))).toBe(true);
-            });
-        });
-    }
+            const button = results(page).getByRole("button", { name });
+            await expect(button).toBeFocused();
+            await expect(button).toBeInViewport();
+        }
+        /* oxlint-enable no-await-in-loop */
+    });
 });
 
 test.describe("error", () => {
