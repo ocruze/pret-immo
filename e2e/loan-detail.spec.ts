@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import {
     addFinancedGuarantee,
@@ -219,6 +219,29 @@ test.describe("opening of the detail", () => {
         await expect(costsLink(page)).toBeFocused();
         await expect(costsLink(page)).toHaveCSS("z-index", "1");
         await expect(earlyRepaymentLink(page)).toHaveCSS("z-index", "auto");
+    });
+
+    test("a green line of 4 px marks the current view, and stays when the system forces its palette", async ({ page }) => {
+        await openDetail(page);
+        const textMiddle = (link: Locator) =>
+            link.evaluate((element) => {
+                const range = document.createRange();
+                range.selectNodeContents(element);
+                const { top, height } = range.getBoundingClientRect();
+                return top + height / 2;
+            });
+
+        await expect(costsLink(page)).toHaveCSS("border-bottom", "4px solid rgb(15, 90, 82)");
+        await expect(earlyRepaymentLink(page)).toHaveCSS("border-bottom-width", "0px");
+        // The line takes the place of the padding: the two names stay on the same line, in links of the same height.
+        expect(await textMiddle(costsLink(page))).toBeCloseTo(await textMiddle(earlyRepaymentLink(page)), 1);
+        expect((await box(costsLink(page))).height).toBeCloseTo((await box(earlyRepaymentLink(page))).height, 1);
+
+        await earlyRepaymentLink(page).click();
+        await page.emulateMedia({ forcedColors: "active" });
+
+        await expect(earlyRepaymentLink(page)).toHaveCSS("border-bottom-width", "4px");
+        await expect(costsLink(page)).toHaveCSS("border-bottom-width", "0px");
     });
 });
 

@@ -36,7 +36,7 @@
     min-height: 44px;
 }
 
-/* The two views of the loan, on a soft background. The current one is white. At a large text size, they go one over the other. */
+/* The two views of the loan, on a soft background. The current one is white, with a green line under it. At a large text size, they go one over the other. */
 .views {
     display: flex;
     flex-wrap: wrap;
@@ -69,7 +69,10 @@
         z-index: 1;
     }
 
+    /* A border, not a shadow: a forced palette (Windows high contrast) erases the shadows. It takes the place of the bottom padding. */
     &[aria-current] {
+        padding-bottom: 0;
+        border-bottom: 4px solid var(--mantine-primary-color-filled);
         background-color: var(--mantine-color-white);
         color: var(--mantine-primary-color-filled);
         font-weight: 700;

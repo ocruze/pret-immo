@@ -35,7 +35,7 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 - Sur le panneau de résultat, un bouton à contour a un fond blanc.
 - Sous un résultat, et sous le réglage choisi d’un achat, « Voir ce prêt en détail » est le seul bouton plein, avec une flèche. « Simuler des remboursements anticipés » et « Comparer avec un autre apport ou une autre durée » sont à contour. Ces boutons n’ont pas de texte d’aide. Sur un écran étroit, chaque bouton prend la largeur du panneau.
 - L’écran « Votre prêt en détail » a un en-tête sur toute la largeur, au-dessus des deux zones : retour, titre, rappel du prêt et vues. Un trait vert de 2 px ferme l’en-tête quand les deux zones sont côte à côte.
-- Les vues d’un prêt sont deux liens sur un fond `#dde8e5`. La vue courante a un fond blanc et un texte vert (Action) en gras.
+- Les vues d’un prêt sont deux liens sur un fond `#dde8e5`. La vue courante a un fond blanc, un texte vert (Action) en gras et un trait vert de 4 px en bas. Ce trait est une bordure : il reste visible en couleurs forcées.
 - Le jaune (cote) va seulement sur un fond vert. Sur fond clair, la cote du logo est ocre.
 - Un graphique est sur fond blanc ou sur le fond du panneau (`#eef4f2`). Il a un séparateur de la couleur du fond, de 2 px. Chaque part a une étiquette et un montant écrit à l'encre.
 - Les barres des graphiques gardent leurs couleurs en mode couleurs forcées (`forced-color-adjust: none`) : les montants écrits portent l'information.
