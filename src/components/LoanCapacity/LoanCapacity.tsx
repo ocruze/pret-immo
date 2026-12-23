@@ -26,7 +26,7 @@ import {
     type InputMode,
     type Insurance,
 } from "../../lib/loan";
-import { formatCurrency, formatExactCurrency } from "../../lib/number";
+import { formatCurrency, formatExactCurrency, numberFromInput } from "../../lib/number";
 import { objectiveSearch, type Objective, type Screen } from "../../lib/objective";
 import { validatePurchaseInputs, type PurchaseInputs } from "../../lib/purchase";
 import { buildPurchaseCard, INITIAL_PURCHASE_SELECTION, keepSelection } from "../../lib/purchaseCard";
@@ -37,6 +37,7 @@ import { buildYearlyChart } from "../../lib/yearlyChart";
 import { Assumptions } from "../Assumptions/Assumptions";
 import EarlyRepaymentButton from "../EarlyRepayment/EarlyRepaymentButton";
 import EarlyRepaymentScreen from "../EarlyRepayment/EarlyRepaymentScreen";
+import { useEarlyRepayment } from "../EarlyRepayment/useEarlyRepayment";
 import AmortizationTable, { type TableView } from "./AmortizationTable";
 import CapacityCard from "./CapacityCard";
 import CapacityResult from "./CapacityResult";
@@ -64,12 +65,6 @@ const PAGE_TITLES: Record<Objective, string> = {
     purchase: "Comment financer votre achat\u00A0?",
 };
 
-const numberFromInput = (value: unknown): number | undefined => {
-    if (value === "" || value === null || value === undefined) return undefined;
-    const numeric = Number(value);
-    return Number.isFinite(numeric) ? numeric : undefined;
-};
-
 type LoanCapacityProps = {
     objective: Objective;
     screen: Screen;
@@ -91,8 +86,10 @@ export default function LoanCapacity({ objective, screen, onObjectiveSelect, onS
     const [tableView, setTableView] = useState<TableView>("years");
     // The sections of the form are kept here too: the links to the fields in error open them.
     const [openFormSections, setOpenFormSections] = useState<string[]>([]);
-    const { focusField, handleSectionOpened } = useFieldFocus(openFormSections, setOpenFormSections);
+    const { focusField, handleSectionTransitionEnd } = useFieldFocus(openFormSections, setOpenFormSections);
     const pageTitle = useRef<HTMLHeadingElement>(null);
+    // The inputs of the early repayment are kept here: they stay when the screen changes.
+    const earlyRepayment = useEarlyRepayment();
 
     const form = useForm<LoanFormValues>({
         mode: "controlled",
@@ -350,6 +347,7 @@ export default function LoanCapacity({ objective, screen, onObjectiveSelect, onS
                 {isEarlyRepayment ? (
                     <EarlyRepaymentScreen
                         titleRef={pageTitle}
+                        earlyRepayment={earlyRepayment}
                         loan={{
                             principal: loanPrincipal,
                             interestRate,
@@ -376,7 +374,7 @@ export default function LoanCapacity({ objective, screen, onObjectiveSelect, onS
                                 openSections={openFormSections}
                                 onOpenSectionsChange={setOpenFormSections}
                                 onInputModeChange={handleInputModeChange}
-                                onSectionOpened={handleSectionOpened}
+                                onSectionOpened={handleSectionTransitionEnd}
                             />
                         </div>
 

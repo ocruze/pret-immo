@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { describePurchaseErrors, listErrorFields } from "./errorFields";
+import { describePurchaseErrors, listErrorFields, listOneOffPaymentErrorFields } from "./errorFields";
 
 describe("listErrorFields", () => {
     it("lists nothing without error", () => {
@@ -107,5 +107,25 @@ describe("describePurchaseErrors", () => {
         expect(describeErrors({ rate20: "a", otherRate: "b", otherContribution: "c" }).title).toBe(
             "Résultat non calculé pour 20 ans, pour la colonne « Autre durée » et pour la ligne « Autre apport »"
         );
+    });
+});
+
+describe("listOneOffPaymentErrorFields", () => {
+    it("names each field with the rank of its payment, and identifies it with the payment, not the rank", () => {
+        // The payment 1 was removed: the ranks are 1 and 2, the payments are 2 and 5.
+        const fields = listOneOffPaymentErrorFields([
+            { id: 2, errors: { installmentNumber: "a" } },
+            { id: 5, errors: { earlyRepaymentFee: "c", amount: "b" } },
+        ]);
+
+        expect(fields).toEqual([
+            { name: "one-off-payment-2-installmentNumber", label: "Versement 1 : mensualité n°" },
+            { name: "one-off-payment-5-amount", label: "Versement 2 : montant" },
+            { name: "one-off-payment-5-earlyRepaymentFee", label: "Versement 2 : indemnités de remboursement anticipé" },
+        ]);
+    });
+
+    it("lists nothing without error", () => {
+        expect(listOneOffPaymentErrorFields([{ id: 1, errors: {} }])).toEqual([]);
     });
 });

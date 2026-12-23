@@ -18,6 +18,13 @@ export const parseFrenchNumber = (text: string): number | undefined => {
     return (match[1] ? -1 : 1) * Number(`${whole}.${decimals}`);
 };
 
+// The value of a number field. Undefined means an empty field, or a text that is not a number yet, as a minus sign alone.
+export const numberFromInput = (value: unknown): number | undefined => {
+    if (value === "" || value === null || value === undefined) return undefined;
+    const numeric = Number(value);
+    return Number.isFinite(numeric) ? numeric : undefined;
+};
+
 const euroFormat = (fractionDigits: number) =>
     new Intl.NumberFormat("fr-FR", {
         style: "currency",
@@ -87,4 +94,11 @@ export const formatDebtRatio = (debtRatio: number, isOverLimit: boolean): string
     const tenths = Math.round(removeResidue(debtRatio * 1000));
     const shown = isOverLimit ? Math.max(tenths, limitTenths + 1) : Math.min(tenths, limitTenths);
     return debtRatioFormat.format(shown / 1000);
+};
+
+// A duration in months, said in years and months: “18 ans et 6 mois”.
+export const formatDuration = (months: number): string => {
+    const years = Math.floor(months / 12);
+    const rest = months % 12;
+    return [years > 0 ? formatYears(years) : null, rest > 0 ? `${rest} mois` : null].filter((part) => part !== null).join(" et ");
 };

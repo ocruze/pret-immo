@@ -23,13 +23,15 @@ type ResultPanelProps = {
     blockerMessage: string | null;
     // The card that sticks to the top of the screen. Null when there is no result to show: then the children are not shown either.
     card: ReactNode | null;
+    // Shown in place of the result when nothing is wrong and there is nothing to calculate yet.
+    emptyContent?: ReactNode;
     onFocusField: (name: ErrorFieldName) => void;
     // The blocks of the result, under the card.
     children?: ReactNode;
 };
 
 // The panel is always in the page. Its content is the result, or the reason why there is none.
-export default function ResultPanel({ title, status, errorFields, errorIntro, blockerMessage, card, onFocusField, children }: ResultPanelProps) {
+export default function ResultPanel({ title, status, errorFields, errorIntro, blockerMessage, card, emptyContent, onFocusField, children }: ResultPanelProps) {
     const hasInputErrors = errorFields.length > 0;
     const hasResult = card !== null;
     const panel = useRef<HTMLElement>(null);
@@ -67,6 +69,8 @@ export default function ResultPanel({ title, status, errorFields, errorIntro, bl
                     {blockerMessage}
                 </Alert>
             )}
+
+            {!hasInputErrors && blockerMessage === null && !hasResult && emptyContent}
 
             {hasResult && (
                 <>

@@ -3,7 +3,7 @@ import { IconAlertCircle } from "@tabler/icons-react";
 import type { MouseEvent } from "react";
 
 import type { ErrorField, ErrorFieldName } from "../../lib/errorFields";
-import { FIELD_IDS } from "./loanFormFields";
+import { fieldId } from "./loanFormFields";
 
 import classes from "./LoanCapacity.module.css";
 
@@ -39,7 +39,7 @@ export default function ErrorAlert({ title, intro, errorFields, onFocusField }: 
             <List className={classes.errorLinks}>
                 {errorFields.map(({ name, label, reason }) => (
                     <List.Item key={name}>
-                        <Anchor href={`#${FIELD_IDS[name]}`} c="red" className={classes.errorLink} onClick={(event) => handleFieldLink(event, name)}>
+                        <Anchor href={`#${fieldId(name)}`} c="red" className={classes.errorLink} onClick={(event) => handleFieldLink(event, name)}>
                             {label}
                         </Anchor>
                         {reason !== undefined && ` : ${lowerFirst(reason)}`}

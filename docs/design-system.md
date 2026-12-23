@@ -44,11 +44,12 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 - Les teintes, les hachures et le cadre de sélection restent en mode couleurs forcées (`forced-color-adjust: none`).
 - Dans un tableau qui défile, la première colonne reste visible. Pendant le défilement, une ombre à sa droite montre que le contenu passe dessous.
 - Dans un tableau plus haut que l'écran, les en-têtes de colonnes restent en haut de l'écran, sur fond blanc. Ils partent avec la fin du tableau.
-- Le quadrillage est réservé au résultat : la carte de capacité, la carte du taux d’endettement et la carte du réglage choisi d’un achat.
+- Le quadrillage est réservé au résultat : la carte de capacité, la carte du taux d’endettement, la carte du réglage choisi d’un achat et la carte des remboursements anticipés.
 - Un lien dans un texte est souligné. La couleur seule ne le distingue pas.
 - Un lien vers un autre site s'ouvre dans un nouvel onglet. Utilise `ExternalLink` : une icône l'indique à l'écran, et « (nouvel onglet) » aux lecteurs d'écran.
 - Le curseur est une main sur les liens et les accordéons (`cursorType` du thème).
 - Les traits d'un accordéon et son fond au survol (`#dde8e5`) débordent du texte de 8 px de chaque côté. Le texte reste aligné avec la page.
+- Un versement en une fois est un accordéon encadré (`gray-4`) : c’est un bloc de saisie, pas une ligne d’une liste.
 - Un champ qui refuse une valeur vide porte un astérisque. Une phrase l'explique avant le premier champ.
 - Les angles sont droits. Seuls les boutons radio restent ronds.
 - Le contour de focus fait 3 px : encre sur fond clair, blanc sur fond vert. Aucun parent ne le coupe.

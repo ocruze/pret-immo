@@ -1,4 +1,4 @@
-import type { ErrorFieldName } from "../../lib/errorFields";
+import type { ErrorFieldName, ScreenFieldName } from "../../lib/errorFields";
 import type { GuaranteeType, InputMode, InsuranceBasis, InsuranceMode } from "../../lib/loan";
 
 export type GuaranteePayment = "upfront" | "financed";
@@ -54,16 +54,24 @@ export const FIELD_IDS = {
     otherRate: "other-rate",
 } as const;
 
+// A field that each one-off payment has is not in the list: its name is also its id.
+const isScreenField = (name: ErrorFieldName): name is ScreenFieldName => name in FIELD_IDS;
+
+export const fieldId = (name: ErrorFieldName): string => (isScreenField(name) ? FIELD_IDS[name] : name);
+
 // The sections of “Pour affiner”. The parent keeps the open ones.
 export const FORM_SECTIONS = { insurance: "insurance", guarantee: "guarantee", applicationFee: "application-fee" } as const;
 
 // The section that holds a field. The fields that are not in this list are always visible.
-export const FIELD_SECTIONS: Partial<Record<ErrorFieldName, string>> = {
+const FIELD_SECTIONS: Partial<Record<ScreenFieldName, string>> = {
     insuranceMonthly: FORM_SECTIONS.insurance,
     insuranceRateAnnual: FORM_SECTIONS.insurance,
     guaranteeFee: FORM_SECTIONS.guarantee,
     applicationFee: FORM_SECTIONS.applicationFee,
 };
+
+// The fields of a one-off payment are in its section, whose name is theirs without its last part.
+export const fieldSection = (name: ErrorFieldName): string | undefined => (isScreenField(name) ? FIELD_SECTIONS[name] : name.slice(0, name.lastIndexOf("-")));
 
 export const MIN_LOAN_DURATION_YEARS = 1;
 export const MAX_LOAN_DURATION_YEARS = 25;

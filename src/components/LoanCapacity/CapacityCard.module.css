@@ -15,6 +15,18 @@
     }
 }
 
+/* An amount on several lines: the dimension line is as wide as its longest line, at most the card. */
+.card[data-wrapping] {
+    grid-template-columns: fit-content(100%) 1fr;
+
+    .amount {
+        font-size: clamp(1.5rem, 8cqi, 2.5rem);
+        line-height: 1.15;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
 .label {
     grid-column: 1 / -1;
     color: var(--pi-result-text-soft);
