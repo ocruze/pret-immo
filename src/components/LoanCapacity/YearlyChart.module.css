@@ -17,6 +17,33 @@
     }
 }
 
+/* The texts of the loan and of each year are in one cell: the highest one gives its height. Only one is visible. */
+.texts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.layer {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* The texts of a year, after those of the loan. On a narrow screen they are just above the columns: a finger that touches a column has its amounts on the screen. */
+.layer:not(:first-child) {
+    align-self: end;
+
+    @media (min-width: $mantine-breakpoint-sm) {
+        align-self: start;
+    }
+}
+
+/* Also out of the accessibility tree. */
+.hidden {
+    visibility: hidden;
+}
+
 .sentence {
     margin: 0;
     font-size: var(--mantine-font-size-lg);
@@ -48,7 +75,8 @@
         width: 14px;
         height: 14px;
         margin-top: calc((1lh - 14px) / 2);
-        background-color: var(--part-color);
+        /* A line without a part has a swatch without color: the lines stay aligned. */
+        background-color: var(--part-color, transparent);
         forced-color-adjust: none;
     }
 }
@@ -108,6 +136,11 @@
     border: 1px dashed var(--mantine-color-gray-4);
 }
 
+/* While a year is chosen. */
+.faded {
+    opacity: 0.35;
+}
+
 /* A label is centered under its column. It can be wider than the column: the years around it have no label. */
 .axis {
     padding-top: 6px;
@@ -119,4 +152,9 @@
     display: flex;
     justify-content: center;
     white-space: nowrap;
+}
+
+.chosenLabel {
+    color: var(--mantine-color-text);
+    font-weight: 700;
 }

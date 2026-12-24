@@ -1,21 +1,35 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { box, chooseInsuranceRate, clippedElements, detailButton, doubleTextSize, field, horizontalOverflow, onLoan, openDetail } from "./helpers";
+import {
+    box,
+    chooseInsuranceRate,
+    clippedElements,
+    detailButton,
+    doubleTextSize,
+    expectChartStillOnEveryYear,
+    field,
+    fillYearExample,
+    horizontalOverflow,
+    onLoan,
+    openDetail,
+} from "./helpers";
 
 const bottomZone = (page: Page) => page.locator("#loan-capacity > div").last();
 const title = (page: Page) => page.getByRole("heading", { level: 2, name: "Votre prêt, année par année", exact: true });
 // The block of the chart: its title and what follows.
 const block = (page: Page) => title(page).locator("xpath=..");
-const sentence = (page: Page) => block(page).locator("p").first();
-const legendRows = (page: Page) => block(page).locator("dl > div");
+// The texts of every year take their place in the block: only those of the chosen year, or of the loan, are visible.
+const sentence = (page: Page) => block(page).locator("p:visible").first();
+const legendRows = (page: Page) => block(page).locator("dl:visible > div");
 // The two hidden lists: the columns, then the labels of the axis.
 const columnList = (page: Page) => block(page).locator("[aria-hidden='true']").nth(0);
 const axis = (page: Page) => block(page).locator("[aria-hidden='true']").nth(1);
 const columns = (page: Page) => columnList(page).locator("> *");
 const parts = (column: Locator) => column.locator("> *");
 // The note under the axis starts with the title of the axis.
-const NOTE = "Année du prêt. Une année = 12 mensualités, à partir du début du prêt. Les montants de chaque année sont dans le tableau d’amortissement.";
+const NOTE =
+    "Année du prêt. Une année = 12 mensualités, à partir du début du prêt. Survolez ou touchez une colonne pour voir ses montants. Les montants de chaque année sont dans le tableau d’amortissement.";
 const note = (page: Page) => block(page).getByText(NOTE, { exact: true });
 const tableButton = (page: Page) => page.getByRole("button", { name: "Tableau d’amortissement" });
 
@@ -29,6 +43,17 @@ const chooseRemainingCapital = (page: Page) =>
         await chooseInsuranceRate(page);
         await page.getByRole("radio", { name: "capital restant dû" }).check();
     });
+
+const chooseExample = (page: Page) => onLoan(page, () => fillYearExample(page));
+const USUAL_SENTENCE = "À partir de la 8e année, vous remboursez plus de capital que d’intérêts.";
+// The pointer works with coordinates of the screen: the columns come into view before they are measured.
+const showColumns = (page: Page) => columnList(page).scrollIntoViewIfNeeded();
+const hoverYear = (page: Page, year: number) =>
+    columns(page)
+        .nth(year - 1)
+        .hover();
+// A sentence of the issue, whatever the spaces around the amounts.
+const saying = (text: string) => new RegExp(`^${text.replace(/\./g, "\\.").replace(/ /g, "\\s")}$`);
 
 const CAPITAL = "rgb(0, 137, 123)";
 const INTEREST = "rgb(183, 121, 0)";
@@ -101,6 +126,241 @@ test.describe("sentence and legend", () => {
             expect(height).toBeLessThan(30);
         }
     });
+});
+
+test.describe("choice of a year with the mouse", () => {
+    test("the 8th year of the example: what it repays, each amount, and the capital left", async ({ page }) => {
+        await chooseExample(page);
+
+        await hoverYear(page, 8);
+
+        await expect(block(page).getByRole("paragraph")).toHaveText([saying("8e année : vous remboursez 14 500 €."), /^Année du prêt\./]);
+        await expect(legendRows(page)).toHaveText([
+            row("Capital remboursé", "7 178 €"),
+            row("Intérêts", "6 786 €"),
+            row("Assurance", "536 €"),
+            row("Capital restant dû", "174 677 €"),
+        ]);
+    });
+
+    test("the whole height reacts: above a low column, and on its label", async ({ page }) => {
+        await chooseRemainingCapital(page);
+        await showColumns(page);
+        const [list, last, label] = await Promise.all([box(columnList(page)), box(columns(page).last()), box(axis(page).locator("> *").last())]);
+        expect(last.y).toBeGreaterThan(list.y + 2);
+
+        await page.mouse.move(last.x + last.width / 2, list.y + 1);
+        await expect(sentence(page)).toHaveText(/^25e année/);
+        await page.mouse.move(0, 0);
+        await page.mouse.move(last.x + last.width / 2, label.y + label.height / 2);
+        await expect(sentence(page)).toHaveText(/^25e année/);
+    });
+
+    test("the gap between two columns belongs to one of them", async ({ page }) => {
+        await showColumns(page);
+        const [seventh, eighth] = await Promise.all([box(columns(page).nth(6)), box(columns(page).nth(7))]);
+
+        await page.mouse.move((seventh.x + seventh.width + eighth.x) / 2, seventh.y + seventh.height / 2);
+
+        await expect(sentence(page)).toHaveText(/^8e année/);
+    });
+
+    test("the room right of the last column chooses nothing: a loan of 1 year", async ({ page }) => {
+        await setDuration(page, 1);
+        const usual = await sentence(page).textContent();
+        await showColumns(page);
+        const [list, column] = await Promise.all([box(columnList(page)), box(columns(page).first())]);
+        await hoverYear(page, 1);
+        await expect(sentence(page)).toHaveText(/^1re année/);
+
+        await page.mouse.move(column.x + column.width + 10, list.y + list.height / 2);
+
+        await expect(sentence(page)).toHaveText(usual ?? "");
+    });
+
+    test("leaving the chart brings the sentence and the legend of the loan back", async ({ page }) => {
+        await hoverYear(page, 8);
+        await expect(sentence(page)).toHaveText(/^8e année/);
+
+        await title(page).hover();
+
+        await expect(block(page).getByRole("paragraph")).toHaveText([USUAL_SENTENCE, /^Année du prêt\./]);
+        await expect(legendRows(page)).toHaveText([
+            row("Capital remboursé", "4 304 € la première année, 10 699 € la dernière"),
+            row("Intérêts", "6 616 € la première année, 221 € la dernière"),
+        ]);
+    });
+});
+
+test.describe("choice of a year with a finger", () => {
+    test.use({ hasTouch: true });
+
+    // A tap in the middle of the height of the columns, above the column of the year.
+    const tapYear = async (page: Page, year: number) => {
+        await showColumns(page);
+        const [list, column] = await Promise.all([box(columnList(page)), box(columns(page).nth(year - 1))]);
+        await page.touchscreen.tap(column.x + column.width / 2, list.y + list.height / 2);
+    };
+
+    test("a tap chooses a year, which stays chosen", async ({ page }) => {
+        await tapYear(page, 8);
+
+        await expect(sentence(page)).toHaveText(saying("8e année : vous remboursez 10 920 €."));
+        await expect(legendRows(page)).toHaveText([row("Capital remboursé", "5 613 €"), row("Intérêts", "5 307 €"), row("Capital restant dû", "136 594 €")]);
+    });
+
+    test("a second tap on the chosen year brings the texts of the loan back", async ({ page }) => {
+        await tapYear(page, 8);
+        await expect(sentence(page)).toHaveText(/^8e année/);
+
+        await tapYear(page, 8);
+
+        await expect(sentence(page)).toHaveText(USUAL_SENTENCE);
+        await expect(legendRows(page)).toHaveCount(2);
+    });
+
+    test("a tap on another year chooses it", async ({ page }) => {
+        await tapYear(page, 8);
+        await tapYear(page, 20);
+
+        await expect(sentence(page)).toHaveText(/^20e année/);
+    });
+
+    test("a tap outside the chart removes the year", async ({ page }) => {
+        await tapYear(page, 8);
+        await expect(sentence(page)).toHaveText(/^8e année/);
+
+        await title(page).tap();
+
+        await expect(sentence(page)).toHaveText(USUAL_SENTENCE);
+    });
+
+    test("a tap on the room right of the last column removes the year: a loan of 1 year", async ({ page }) => {
+        await setDuration(page, 1);
+        const usual = await sentence(page).textContent();
+        await tapYear(page, 1);
+        await expect(sentence(page)).toHaveText(/^1re année/);
+        const [list, column] = await Promise.all([box(columnList(page)), box(columns(page).first())]);
+
+        await page.touchscreen.tap(column.x + column.width + 10, list.y + list.height / 2);
+
+        await expect(sentence(page)).toHaveText(usual ?? "");
+    });
+
+    // A finger that starts on the columns and moves up. The mouse of Playwright cannot do it: the browser itself makes the gesture.
+    const scrollFromColumns = async (page: Page) => {
+        await showColumns(page);
+        const [list, column] = await Promise.all([box(columnList(page)), box(columns(page).nth(7))]);
+        const session = await page.context().newCDPSession(page);
+        const before = await page.evaluate(() => window.scrollY);
+        const finger = (moved: number) => [{ x: column.x + column.width / 2, y: list.y + list.height / 2 - moved }];
+        await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: finger(0) });
+        for (let moved = 20; moved <= 100; moved += 20) {
+            // oxlint-disable-next-line no-await-in-loop -- one move after the other
+            await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: finger(moved) });
+        }
+        await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
+    };
+
+    test("a finger that scrolls from the chart moves the page and chooses no year", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+
+        await scrollFromColumns(page);
+
+        await expect(sentence(page)).toHaveText(USUAL_SENTENCE);
+    });
+
+    test("a scroll keeps the chosen year", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await tapYear(page, 20);
+
+        await scrollFromColumns(page);
+
+        await expect(sentence(page)).toHaveText(/^20e année/);
+    });
+});
+
+test.describe("look of the chosen year", () => {
+    const INK = "rgb(20, 32, 30)";
+    const label = (page: Page, year: number) =>
+        axis(page)
+            .locator("> *")
+            .nth(year - 1);
+
+    test("the other columns fade, the chosen one stays full", async ({ page }) => {
+        await hoverYear(page, 8);
+
+        await expect(columns(page).nth(7)).toHaveCSS("opacity", "1");
+        for (const index of [0, 6, 8, 24]) {
+            // oxlint-disable-next-line no-await-in-loop -- one column after the other
+            await expect(columns(page).nth(index)).toHaveCSS("opacity", "0.35");
+        }
+
+        await title(page).hover();
+        await expect(columns(page).first()).toHaveCSS("opacity", "1");
+    });
+
+    test("the chosen year is named in bold ink, and the labels too close to it give way", async ({ page }) => {
+        await hoverYear(page, 8);
+
+        expect(await axisLabels(page)).toEqual(["1", "5", "8", "15", "20", "25"]);
+        await expect(label(page, 8)).toHaveCSS("font-weight", "700");
+        await expect(label(page, 8)).toHaveCSS("color", INK);
+        await expect(label(page, 5)).toHaveCSS("font-weight", "400");
+        await expect(label(page, 5)).not.toHaveCSS("color", INK);
+
+        await title(page).hover();
+        expect(await axisLabels(page)).toEqual(["1", "5", "10", "15", "20", "25"]);
+    });
+});
+
+test.describe("place of the texts of a year", () => {
+    // The free space of the cell: above the texts, and under them.
+    const spaces = async (page: Page) => {
+        const [heading, first, last, list] = await Promise.all([box(title(page)), box(sentence(page)), box(legendRows(page).last()), box(columnList(page))]);
+        return { above: first.y - (heading.y + heading.height), under: list.y - (last.y + last.height) };
+    };
+
+    test("on a narrow screen, they are just above the columns, where the finger is; the texts of the loan stay under the title", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 800 });
+        await chooseExample(page);
+        expect((await spaces(page)).above).toBeCloseTo(16, 0);
+
+        await hoverYear(page, 8);
+
+        await expect(sentence(page)).toHaveText(/^8e année/);
+        const { above, under } = await spaces(page);
+        expect(under).toBeCloseTo(16, 0);
+        expect(above).toBeGreaterThan(30);
+    });
+
+    test("from 768 px, they stay under the title", async ({ page }) => {
+        await page.setViewportSize({ width: 768, height: 800 });
+        await chooseExample(page);
+
+        await hoverYear(page, 8);
+
+        await expect(sentence(page)).toHaveText(/^8e année/);
+        expect((await spaces(page)).above).toBeCloseTo(16, 0);
+    });
+});
+
+test.describe("the chart does not move when the text changes", () => {
+    for (const [width, textSize] of [
+        [320, "100 %"],
+        [768, "100 %"],
+        [1280, "100 %"],
+        [320, "200 %"],
+    ] as const) {
+        test(`at ${width} px and a text of ${textSize}, for every year`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 900 });
+            await chooseRemainingCapital(page);
+            if (textSize === "200 %") await doubleTextSize(page);
+
+            await expectChartStillOnEveryYear(page, block(page));
+        });
+    }
 });
 
 test.describe("columns", () => {
@@ -335,6 +595,20 @@ test.describe("accessibility", () => {
         const { violations } = await new AxeBuilder({ page }).analyze();
         expect(violations).toEqual([]);
     });
+
+    test("with a chosen year, axe finds no defect and nothing in the chart takes the focus", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 800 });
+        await doubleTextSize(page);
+
+        await hoverYear(page, 8);
+        await expect(sentence(page)).toHaveText(/^8e année/);
+
+        const { violations } = await new AxeBuilder({ page }).analyze();
+        expect(violations).toEqual([]);
+        await expect(block(page).locator("[title], [tabindex], button, a")).toHaveCount(0);
+        // Only the texts of the chosen year reach the screen readers.
+        await expect(block(page).getByRole("term")).toHaveText(["Capital remboursé", "Intérêts", "Capital restant dû"]);
+    });
 });
 
 test.describe("forced colors", () => {
@@ -346,5 +620,22 @@ test.describe("forced colors", () => {
         expect(await Promise.all([0, 1, 2].map((index) => background(parts(column).nth(index))))).toEqual([CAPITAL, INTEREST, INSURANCE]);
         const swatch = (row: Locator) => row.evaluate((element) => getComputedStyle(element, "::before").backgroundColor);
         expect(await Promise.all([0, 1, 2].map((index) => swatch(legendRows(page).nth(index))))).toEqual([CAPITAL, INTEREST, INSURANCE]);
+    });
+
+    test("the capital left has no color, and its name stays aligned with the others", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 800 });
+        await hoverYear(page, 8);
+        const capitalLeft = legendRows(page).last();
+        await expect(capitalLeft).toHaveText(row("Capital restant dû", "136 594 €"));
+
+        for (const forcedColors of ["none", "active"] as const) {
+            // oxlint-disable-next-line no-await-in-loop -- one palette after the other
+            await page.emulateMedia({ forcedColors });
+            // oxlint-disable-next-line no-await-in-loop
+            expect(await capitalLeft.evaluate((element) => getComputedStyle(element, "::before").backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+        }
+        await expect(capitalLeft).not.toHaveClass(/undefined/);
+        const [first, last] = await Promise.all([box(legendRows(page).first().locator("dt")), box(capitalLeft.locator("dt"))]);
+        expect(last.x).toBe(first.x);
     });
 });

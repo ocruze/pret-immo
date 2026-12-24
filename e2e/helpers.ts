@@ -64,6 +64,15 @@ export const fillFullExample = async (page: Page) => {
     await field(page, "Frais de dossier et de courtage").fill("500");
 };
 
+// The example of the chart “année par année”: 4 200 € of income, 250 € of loans, 25 years, 3.8 %,
+// an insurance of 0.30 % of the remaining capital. The capacity is 225 151,84 €.
+export const fillYearExample = async (page: Page) => {
+    await field(page, /^Revenu mensuel$/).fill("4200");
+    await field(page, "Crédits en cours").fill("250");
+    await chooseInsuranceRate(page);
+    await page.getByRole("radio", { name: "capital restant dû" }).check();
+};
+
 // The three states of the simulator.
 export const states: Record<string, (page: Page) => Promise<void>> = {
     "the initial state": async (page) => {
@@ -106,3 +115,25 @@ export const clippedElements = (target: Locator) =>
         }
         return found;
     });
+
+// Hovers every year of the chart “année par année”: neither its columns nor its height move.
+export const expectChartStillOnEveryYear = async (page: Page, chart: Locator) => {
+    const columnList = chart.locator("[aria-hidden='true']").first();
+    const layout = async () => {
+        const [whole, list] = await Promise.all([box(chart), box(columnList)]);
+        return { height: whole.height, columns: list };
+    };
+    await columnList.scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+    const usual = await layout();
+    const columns = await Promise.all((await columnList.locator("> *").all()).map(box));
+
+    for (const [index, column] of columns.entries()) {
+        // oxlint-disable-next-line no-await-in-loop -- one year after the other
+        await page.mouse.move(column.x + column.width / 2, column.y + column.height / 2);
+        // oxlint-disable-next-line no-await-in-loop
+        await expect(chart.locator("p:visible").first()).toHaveText(new RegExp(`^${index === 0 ? "1re" : `${index + 1}e`}\\s`));
+        // oxlint-disable-next-line no-await-in-loop
+        expect(await layout()).toEqual(usual);
+    }
+};

@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import {
+    expectChartStillOnEveryYear,
     box,
     chooseInsuranceRate,
     clippedElements,
@@ -10,6 +11,7 @@ import {
     doubleTextSize,
     expectOpened,
     field,
+    fillYearExample,
     header,
     horizontalOverflow,
     openSection,
@@ -699,8 +701,9 @@ test.describe("increase of the installment", () => {
     });
 });
 
-const chartSentence = (page: Page) => chart(page).locator("p").first();
-const legendRows = (page: Page) => chart(page).locator("dl > div");
+// The texts of every year take their place in the chart: only those of the chosen year, or of the loan, are visible.
+const chartSentence = (page: Page) => chart(page).locator("p:visible").first();
+const legendRows = (page: Page) => chart(page).locator("dl:visible > div");
 // The two hidden lists: the columns, then the labels of the axis.
 const columns = (page: Page) => chart(page).locator("[aria-hidden='true']").nth(0).locator("> *");
 const axisLabels = async (page: Page) =>
@@ -718,7 +721,7 @@ const tableRow = (page: Page, period: number) =>
         .locator("th, td");
 const chartNote = (page: Page, start: string) =>
     chart(page).getByText(
-        `Année du prêt. ${start}Une année = 12 mensualités, à partir du début du prêt. Les montants de chaque année sont dans le tableau d’amortissement.`,
+        `Année du prêt. ${start}Une année = 12 mensualités, à partir du début du prêt. Survolez ou touchez une colonne pour voir ses montants. Les montants de chaque année sont dans le tableau d’amortissement.`,
         {
             exact: true,
         }
@@ -803,7 +806,7 @@ test.describe("chart and table with early repayment", () => {
 
         await expect(chartSentence(page)).toHaveText("À partir de la 8e année, vous remboursez plus de capital que d’intérêts.");
         await expect(legendRows(page)).toHaveCount(2);
-        await expect(chart(page).locator("dt")).toHaveText(["Capital remboursé", "Intérêts"]);
+        await expect(chart(page).locator("dt:visible")).toHaveText(["Capital remboursé", "Intérêts"]);
         expect(await dashedColumns(page)).toBe(0);
         await expect(chartNote(page, "")).toBeVisible();
         await tableButton(page).click();
@@ -897,7 +900,7 @@ test.describe("chart and table with early repayment", () => {
 
                 expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
                 const block = chart(page);
-                for (const part of [block.locator("h2"), chartSentence(page), block.locator("dl"), block.locator("p").last()]) {
+                for (const part of [block.locator("h2"), chartSentence(page), block.locator("dl:visible"), block.locator("p").last()]) {
                     // oxlint-disable-next-line no-await-in-loop -- one part after the other
                     expect(await clippedElements(part)).toEqual([]);
                 }
@@ -910,6 +913,72 @@ test.describe("chart and table with early repayment", () => {
                 expect((await new AxeBuilder({ page }).include("#loan-capacity > div:last-child").analyze()).violations).toEqual([]);
             });
         }
+    }
+});
+
+// The example of the chart, with 20 000 € paid with the installment n° 60.
+const openExampleWithPayment = async (page: Page) => {
+    await fillYearExample(page);
+    await openFromButton(page);
+    await addPayment(page, "20000", "60");
+};
+
+test.describe("choice of a year with early repayment", () => {
+    const hoverYear = (page: Page, year: number) =>
+        columns(page)
+            .nth(year - 1)
+            .hover();
+
+    test("the 5th year of the example adds the payment", async ({ page }) => {
+        await openExampleWithPayment(page);
+
+        await hoverYear(page, 5);
+
+        await expect(chartSentence(page)).toHaveText(asRead("5e année : vous remboursez 34 561 €."));
+        await expect(legendRows(page)).toHaveText([
+            legendRow("Capital remboursé par les mensualités", "6 406 €"),
+            legendRow("Versements en une fois", "20 000 €"),
+            legendRow("Intérêts", "7 559 €"),
+            legendRow("Assurance", "597 €"),
+            legendRow("Capital restant dû", "175 420 €"),
+        ]);
+    });
+
+    test("the 8th year keeps the line of the payments at 0 €", async ({ page }) => {
+        await openExampleWithPayment(page);
+
+        await hoverYear(page, 8);
+
+        await expect(chartSentence(page)).toHaveText(asRead("8e année : vous remboursez 14 434 €."));
+        await expect(legendRows(page)).toHaveText([
+            legendRow("Capital remboursé par les mensualités", "8 013 €"),
+            legendRow("Versements en une fois", "0 €"),
+            legendRow("Intérêts", "5 952 €"),
+            legendRow("Assurance", "470 €"),
+            legendRow("Capital restant dû", "152 266 €"),
+        ]);
+    });
+
+    test("the 24th year is gained: the sentence only, also above its low column", async ({ page }) => {
+        await openExampleWithPayment(page);
+        const list = chart(page).locator("[aria-hidden='true']").first();
+        await list.scrollIntoViewIfNeeded();
+        const [columnList, gained] = await Promise.all([box(list), box(columns(page).nth(23))]);
+        expect(gained.y).toBeGreaterThan(columnList.y + 100);
+
+        await page.mouse.move(gained.x + gained.width / 2, columnList.y + 1);
+
+        await expect(chartSentence(page)).toHaveText("24e année : vous ne payez plus rien.");
+        await expect(chart(page).locator("dl:visible")).toHaveCount(0);
+    });
+
+    for (const width of [320, 768, 1280]) {
+        test(`at ${width} px, the chart does not move from a year to another, gained years included`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 900 });
+            await openExampleWithPayment(page);
+
+            await expectChartStillOnEveryYear(page, chart(page));
+        });
     }
 });
 
