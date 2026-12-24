@@ -46,7 +46,7 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 - Exception : sans année choisie, ce graphique écrit les montants de la première et de la dernière année seulement. Le tableau d'amortissement donne les montants de chaque année. La note sous l’axe commence par le titre de l’axe, « Année du prêt ».
 - Le survol ou le toucher d’une colonne choisit une année. Toute la hauteur du graphique réagit. La phrase et la légende donnent alors les montants de l’année choisie. Il n’y a pas d’infobulle.
 - La légende d’une année choisie ajoute « Capital restant dû », sans carré de couleur : ce montant n’est pas dans la colonne. Pour une année gagnée, seule la phrase reste.
-- Les textes de toutes les années sont empilés dans une seule case. La case garde la hauteur du texte le plus haut : le graphique ne bouge pas.
+- Les textes de toutes les années sont empilés dans une seule case. La case garde la hauteur du texte le plus haut : le graphique ne bouge pas. Sous 768 px, les textes d’une année sont en bas de la case, juste au-dessus des colonnes. À partir de 768 px, ils sont en haut de la case.
 - Quand une année est choisie, les autres colonnes pâlissent (opacité 0,35). L’année choisie est en gras et à l’encre sous l’axe. Les étiquettes à moins de 3 colonnes de l’année choisie disparaissent.
 - Quand la souris quitte le graphique, les textes du prêt reviennent. Avec le doigt, l’année reste choisie. Un toucher sur la même année ou en dehors du graphique la retire. Le défilement de la page reste possible depuis le graphique.
 - Les colonnes et l'axe sont masqués aux lecteurs d'écran et ne prennent pas le focus : la phrase, la légende et le tableau portent l'information.

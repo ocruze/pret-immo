@@ -315,6 +315,37 @@ test.describe("look of the chosen year", () => {
     });
 });
 
+test.describe("place of the texts of a year", () => {
+    // The free space of the cell: above the texts, and under them.
+    const spaces = async (page: Page) => {
+        const [heading, first, last, list] = await Promise.all([box(title(page)), box(sentence(page)), box(legendRows(page).last()), box(columnList(page))]);
+        return { above: first.y - (heading.y + heading.height), under: list.y - (last.y + last.height) };
+    };
+
+    test("on a narrow screen, they are just above the columns, where the finger is; the texts of the loan stay under the title", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 800 });
+        await chooseExample(page);
+        expect((await spaces(page)).above).toBeCloseTo(16, 0);
+
+        await hoverYear(page, 8);
+
+        await expect(sentence(page)).toHaveText(/^8e année/);
+        const { above, under } = await spaces(page);
+        expect(under).toBeCloseTo(16, 0);
+        expect(above).toBeGreaterThan(30);
+    });
+
+    test("from 768 px, they stay under the title", async ({ page }) => {
+        await page.setViewportSize({ width: 768, height: 800 });
+        await chooseExample(page);
+
+        await hoverYear(page, 8);
+
+        await expect(sentence(page)).toHaveText(/^8e année/);
+        expect((await spaces(page)).above).toBeCloseTo(16, 0);
+    });
+});
+
 test.describe("the chart does not move when the text changes", () => {
     for (const [width, textSize] of [
         [320, "100 %"],

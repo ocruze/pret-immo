@@ -30,6 +30,15 @@
     gap: 16px;
 }
 
+/* The texts of a year, after those of the loan. On a narrow screen they are just above the columns: a finger that touches a column has its amounts on the screen. */
+.layer:not(:first-child) {
+    align-self: end;
+
+    @media (min-width: $mantine-breakpoint-sm) {
+        align-self: start;
+    }
+}
+
 /* Also out of the accessibility tree. */
 .hidden {
     visibility: hidden;
