@@ -132,5 +132,5 @@ Taux annuel qui exprime le coût des intérêts et des frais, sans l'assurance.
 _À éviter_ : TAEG hors assurance, car le TAEG comprend l'assurance obligatoire
 
 **Coût total** (`totalCost`) :
-Somme des intérêts et de l'assurance sur la durée du prêt. Les frais de dossier, de courtage et de garantie sont ajoutés seulement si le libellé le dit.
+Somme des intérêts et de l'assurance sur la durée du prêt. Les frais de dossier, de courtage et de garantie sont ajoutés seulement si le libellé, ou le texte sous le libellé, le dit.
 _À éviter_ : total remboursé, qui contient aussi le capital

@@ -187,7 +187,7 @@ test.describe("fees and costs", () => {
     test("the full example gives the net amount, the totals, the costs and the rate without insurance", async ({ page }) => {
         await fillFullExample(page);
 
-        await expect(amount(page, /^Coût total avec les frais/)).toHaveText("59 176 €");
+        await expect(amount(page, /^Coût total/)).toHaveText("59 176 €");
         await openDetail(page);
         await expect(feeLine(page, /^Frais de dossier et de courtage/).locator("dd")).toHaveText("500,00 €");
         await expect(feeLine(page, /^Frais de dossier et de courtage/).locator("dt")).toContainText("payés comptant");

@@ -64,7 +64,8 @@ export default function PurchasePanel(props: PurchasePanelProps) {
         const missing = summary?.kind === "unavailable" ? summary.message : "";
         const cell = selectedCell === null ? missing : `${describePurchaseCell(selectedCell, selection.column)}.`;
         const shortfall = summary?.kind === "setting" && summary.shortfall !== null ? `${summary.shortfall.title}.` : "";
-        return [cell, shortfall, rateWarning].filter(Boolean).join(" ");
+        const missingRates = summary?.kind === "setting" ? summary.yourLoan?.warning : null;
+        return [cell, shortfall, missingRates, rateWarning].filter(Boolean).join(" ");
     };
 
     return (

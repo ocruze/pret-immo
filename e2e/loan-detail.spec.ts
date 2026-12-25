@@ -73,7 +73,7 @@ test.describe("screens of the answer", () => {
         test(`${path} has no repayment chart, no fees section, no yearly chart and no table`, async ({ page }) => {
             await page.goto(path);
 
-            await expect(results(page).getByRole("heading", { level: 3, name: "Ce que ce prêt coûte" })).toBeVisible();
+            await expect(results(page).getByRole("heading", { level: 3, name: "Votre prêt" })).toBeVisible();
             await expect(repaymentTitle(page)).toHaveCount(0);
             await expect(page.getByRole("button", { name: /Frais et coûts/ })).toHaveCount(0);
             await expect(chartTitle(page)).toHaveCount(0);
@@ -82,20 +82,33 @@ test.describe("screens of the answer", () => {
         });
     }
 
-    test("“Ce que ce prêt coûte” gives the total cost with the fees, then the TAEG", async ({ page }) => {
+    test("“Votre prêt” gives the debt ratio, the total cost, then the TAEG", async ({ page }) => {
         await fillMockup(page);
 
-        await expect(block(page, "Ce que ce prêt coûte").locator("dl > div")).toHaveText([
-            line("Coût total avec les frais", "intérêts, assurance et frais", "136 748 €"),
+        await expect(block(page, "Votre prêt").locator("dl > div")).toHaveText([
+            line("Taux d’endettement", "1 470,00 € par mois sur un revenu de 4 200,00 €", "35,0 %"),
+            line("Coût total", "intérêts, assurance et frais", "136 748 €"),
             line("TAEG estimé", "4,31 %"),
         ]);
         await expect(results(page).getByText(/Les frais atteignent|^Sans les frais/)).toHaveCount(0);
     });
 
-    test("the amount has the same two lines: without fees, the total cost and a partial TAEG", async ({ page }) => {
+    test("from the budget, “Votre prêt” says that the debt ratio is not calculated, and why", async ({ page }) => {
+        await page.getByRole("radio", { name: "mon budget" }).check();
+        await field(page, "Budget mensuel").fill("1000");
+
+        await expect(block(page, "Votre prêt").locator("dl > div")).toHaveText([
+            line("Taux d’endettement", "il dépend de votre revenu, non saisi", "non calculé"),
+            line("Coût total", "intérêts et assurance", "106 523 €"),
+            line("TAEG partiel", "assurance et frais de dossier et de courtage non saisis", "3,87 %"),
+        ]);
+    });
+
+    test("for an amount, “Votre prêt” starts with the entered capital, and does not repeat the debt ratio of the card", async ({ page }) => {
         await page.goto("./?objectif=montant");
 
-        await expect(block(page, "Ce que ce prêt coûte").locator("dl > div")).toHaveText([
+        await expect(block(page, "Votre prêt").locator("dl > div")).toHaveText([
+            line("Capital emprunté", "votre saisie", "200 000 €"),
             line("Coût total", "intérêts et assurance", "110 114 €"),
             line("TAEG partiel", "assurance et frais de dossier et de courtage non saisis", "3,87 %"),
         ]);
@@ -107,18 +120,18 @@ test.describe("screens of the answer", () => {
         await openSection(page, "Frais de dossier et de courtage");
         await field(page, "Frais de dossier et de courtage").fill("1000");
 
-        await expect(block(page, "Ce que ce prêt coûte").locator("dl > div").last()).toContainText("—");
+        await expect(block(page, "Votre prêt").locator("dl > div").last()).toContainText("—");
         await expect(
-            block(page, "Ce que ce prêt coûte").getByText(
+            block(page, "Votre prêt").getByText(
                 "Les frais atteignent ou dépassent le capital à emprunter : le TAEG et le taux effectif hors assurance ne sont pas calculables.",
                 { exact: true }
             )
         ).toBeVisible();
     });
 
-    test("two buttons without help, then the comparison, follow “Ce que ce prêt coûte”", async ({ page }) => {
+    test("two buttons without help, then the comparison, follow “Votre prêt”", async ({ page }) => {
         const compare = compareButton(page);
-        const cost = await box(block(page, "Ce que ce prêt coûte"));
+        const cost = await box(block(page, "Votre prêt"));
         const [detail, early, comparison] = await Promise.all([box(detailButton(page)), box(earlyRepaymentButton(page)), box(compare)]);
 
         expect(detail.y).toBeCloseTo(cost.y + cost.height + 16, 0);

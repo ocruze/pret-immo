@@ -33,6 +33,9 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 
 - La page a trois zones pleines : formulaire blanc, panneau de résultat `#eef4f2`, zone basse blanche. Un trait vert de 2 px (Action) les sépare.
 - Sur le panneau de résultat, un bouton à contour a un fond blanc.
+- Les formulaires parlent de la situation, le détail parle du prêt. Chaque information est à un seul endroit.
+- Le résultat des trois formulaires finit par le bloc « Votre prêt », puis les boutons. L’ordre des lignes est : capital emprunté, taux d’endettement, coût total, TAEG. Le bloc ne répète pas une ligne écrite plus haut dans le panneau. Un taux d’endettement qui dépend d’un revenu non saisi affiche « non calculé », avec la raison sous le libellé.
+- Sous le réglage choisi d’un achat, l’ordre est : la carte du réglage, « Votre épargne », l’alerte « Il vous manque », « Votre prêt », les boutons. Sans emprunt, il n’y a ni « Votre prêt » ni boutons.
 - Sous un résultat, et sous le réglage choisi d’un achat, « Voir ce prêt en détail » est le seul bouton plein, avec une flèche. « Simuler des remboursements anticipés » et « Comparer avec un autre apport ou une autre durée » sont à contour. Ces boutons n’ont pas de texte d’aide. Sur un écran étroit, chaque bouton prend la largeur du panneau.
 - L’écran « Votre prêt en détail » a un en-tête sur toute la largeur, au-dessus des deux zones : retour, titre, rappel du prêt et vues. Un trait vert de 2 px ferme l’en-tête quand les deux zones sont côte à côte.
 - Les vues d’un prêt sont deux liens sur un fond `#dde8e5`. La vue courante a un fond blanc, un texte vert (Action) en gras et un trait vert de 4 px en bas. Ce trait est une bordure : il reste visible en couleurs forcées.

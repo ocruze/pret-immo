@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { calculateMaxLoanPrincipal, simulateLoan, type GuaranteeType, type Insurance } from "./loan";
-import { buildLoanCost, buildLoanDetail, type Loan } from "./loanDetail";
+import { buildLoanDetail, buildYourLoan, type Loan } from "./loanDetail";
 
 const NBSP = "\u00A0";
 const NNBSP = "\u202F";
@@ -49,6 +49,7 @@ const loanOf = (scenario: Scenario): Loan => {
 };
 const detail = (scenario: Scenario) => buildLoanDetail(loanOf(scenario));
 
+const NO_INSURANCE: Insurance = { mode: "flat", monthlyPremium: 0 };
 const remaining: Insurance = { mode: "rate", annualRate: 0.3, basis: "remaining" };
 
 // The loan of the mockup: the capacity of a budget of 1 220 € over 25 years, 225 151 €, with an insurance of 0.30 % of the remaining
@@ -193,42 +194,93 @@ describe("the TAEG label and the guarantee type", () => {
         { guaranteeType: "caution", guaranteeFee: 2000, label: "TAEG estimé" },
         { guaranteeType: "mortgage", guaranteeFee: 2000, label: "TAEG estimé" },
     ])("says “$label” for the guarantee “$guaranteeType” with $guaranteeFee € of fees", ({ guaranteeType, guaranteeFee, label, note }) => {
-        const loanCost = buildLoanCost(
-            loanOf({ principal: 200000, guaranteeType, guaranteeFee, insurance: { mode: "flat", monthlyPremium: 30 }, applicationFee: 1000 })
-        );
+        const loan = loanOf({ principal: 200000, guaranteeType, guaranteeFee, insurance: { mode: "flat", monthlyPremium: 30 }, applicationFee: 1000 });
+        const yourLoan = buildYourLoan(loan, { objective: "amount" });
 
-        const rateRow = loanCost.rows.find((row) => row.label.startsWith("TAEG"));
+        const rateRow = yourLoan.rows.find((row) => row.label.startsWith("TAEG"));
         expect([rateRow?.label, rateRow?.note]).toEqual([label, note]);
     });
 });
 
-describe("what this loan costs", () => {
-    it("gives the total cost with the fees, then the TAEG, without a warning: the example of the mockup", () => {
-        expect(buildLoanCost(loanOf(mockup))).toEqual({
+// The four examples of the block “Votre prêt”, with every line, its note and its order.
+describe("the block “Votre prêt”", () => {
+    it("gives the debt ratio, the total cost and the TAEG for a capacity from the income", () => {
+        // 2 600 € of income, 300 € of loans, 22 years at 3.8 %, insurance of 0.30 % of the initial capital, 500 € of application fee and
+        // a guarantee of 2 000 € paid with the loan: a budget of 610 €.
+        const insurance: Insurance = { mode: "rate", annualRate: 0.3, basis: "initial" };
+        const loan = loanOf({
+            principal: calculateMaxLoanPrincipal({ monthlyBudget: 610, interestRate: 3.8, totalMonths: 264, insurance }),
+            principalName: "la capacité d’emprunt",
+            durationYears: 22,
+            insurance,
+            applicationFee: 500,
+            guaranteeType: "caution",
+            guaranteeFee: 2000,
+            isGuaranteeFinanced: true,
+        });
+
+        expect(buildYourLoan(loan, { objective: "capacity", income: { monthlyIncome: 2600, currentLoanInstallments: 300 } })).toEqual({
             rows: [
-                { label: "Coût total avec les frais", value: `136${NNBSP}748${EURO}`, note: "intérêts, assurance et frais" },
-                { label: "TAEG estimé", value: `4,31${NBSP}%` },
+                { label: "Taux d’endettement", value: `35,0${NBSP}%`, note: `910,00${EURO} par mois sur un revenu de 2${NNBSP}600,00${EURO}` },
+                { label: "Coût total", value: `59${NNBSP}176${EURO}`, note: "intérêts, assurance et frais" },
+                { label: "TAEG estimé", value: `4,62${NBSP}%` },
             ],
             warning: null,
         });
     });
 
-    it("gives the total cost without the fees when there are none, and the rate says what is missing", () => {
-        expect(buildLoanCost(loanOf({ principal: 176064.06 }))).toEqual({
+    it("cannot give the debt ratio of a capacity from the budget: the income is not entered", () => {
+        // A budget of 1 000 €, 25 years at 3.8 %, without insurance or fees.
+        const loan = loanOf({
+            principal: calculateMaxLoanPrincipal({ monthlyBudget: 1000, interestRate: 3.8, totalMonths: 300, insurance: NO_INSURANCE }),
+            principalName: "la capacité d’emprunt",
+        });
+
+        expect(buildYourLoan(loan, { objective: "capacity", income: null })).toEqual({
             rows: [
-                { label: "Coût total", value: `96${NNBSP}936${EURO}`, note: "intérêts et assurance" },
+                { label: "Taux d’endettement", value: "non calculé", note: "il dépend de votre revenu, non saisi" },
+                { label: "Coût total", value: `106${NNBSP}523${EURO}`, note: "intérêts et assurance" },
                 { label: "TAEG partiel", value: `3,87${NBSP}%`, note: "assurance et frais de dossier et de courtage non saisis" },
             ],
             warning: null,
         });
     });
 
-    it("says why there is no TAEG when the fees reach the principal, with the name that the screen gives it", () => {
-        const loanCost = buildLoanCost(loanOf({ principal: 1934, principalName: "la capacité d’emprunt", guaranteeFee: 2000, isGuaranteeFinanced: true }));
+    it("starts with the entered capital for an amount, without the debt ratio that the card gives", () => {
+        const loan = loanOf({ principal: 200000, insurance: { mode: "rate", annualRate: 0.3, basis: "initial" } });
 
-        expect(loanCost.rows[1].value).toBe("—");
-        expect(loanCost.warning).toBe(
-            "Les frais atteignent ou dépassent la capacité d’emprunt : le TAEG et le taux effectif hors assurance ne sont pas calculables."
-        );
+        expect(buildYourLoan(loan, { objective: "amount" })).toEqual({
+            rows: [
+                { label: "Capital emprunté", value: `200${NNBSP}000${EURO}`, note: "votre saisie" },
+                { label: "Coût total", value: `125${NNBSP}114${EURO}`, note: "intérêts et assurance" },
+                { label: "TAEG partiel", value: `4,34${NBSP}%`, note: "frais de dossier et de courtage non saisis" },
+            ],
+            warning: null,
+        });
+    });
+
+    it("gives the capital, the debt ratio, the total cost and the TAEG for a setting of the purchase", () => {
+        // 176 000 € over 20 years at 3.69 %, 1 000 € of application fee, on an income of 3 600 €: 1 038,00 € a month.
+        const loan = loanOf({ principal: 176000, principalName: "le capital emprunté", durationYears: 20, interestRate: 3.69, applicationFee: 1000 });
+        const capitalNote = "216 000 € d’achat, moins 40 000 € d’apport";
+
+        expect(buildYourLoan(loan, { objective: "purchase", income: { monthlyIncome: 3600, currentLoanInstallments: 0 }, capitalNote })).toEqual({
+            rows: [
+                { label: "Capital emprunté", value: `176${NNBSP}000${EURO}`, note: capitalNote },
+                { label: "Taux d’endettement", value: `28,8${NBSP}%`, note: `1${NNBSP}038,00${EURO} par mois sur un revenu de 3${NNBSP}600,00${EURO}` },
+                { label: "Coût total", value: `74${NNBSP}119${EURO}`, note: "intérêts, assurance et frais" },
+                { label: "TAEG partiel", value: `3,82${NBSP}%`, note: "assurance non saisie" },
+            ],
+            warning: null,
+        });
+    });
+
+    it("says under the lines why there is no TAEG when the fees reach the principal, with the name that the screen gives it", () => {
+        const loan = loanOf({ principal: 1934, principalName: "la capacité d’emprunt", guaranteeFee: 2000, isGuaranteeFinanced: true });
+
+        const { rows, warning } = buildYourLoan(loan, { objective: "capacity", income: null });
+
+        expect(rows.at(-1)?.value).toBe("—");
+        expect(warning).toBe("Les frais atteignent ou dépassent la capacité d’emprunt : le TAEG et le taux effectif hors assurance ne sont pas calculables.");
     });
 });

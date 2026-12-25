@@ -1,6 +1,7 @@
+import { calculateDebtRatio } from "./debtRatio";
 import { describeFees, describeMissingRates } from "./feeNote";
 import { hasInsurance, type GuaranteeType, type Insurance, type simulateLoan } from "./loan";
-import { formatCurrency, formatFlooredCurrency, formatWholeCurrency } from "./number";
+import { formatCurrency, formatDebtRatio, formatExactCurrency, formatFlooredCurrency, formatWholeCurrency } from "./number";
 import { buildRateRow, formatOptionalRate, type SummaryRow } from "./resultSummary";
 
 // A loan of the simulator, as the detail shows it: whatever the objective that it comes from.
@@ -78,9 +79,46 @@ const totalCostWithFeesRow = ({ simulation }: Loan): SummaryRow => ({
 
 const rateRow = (loan: Loan): SummaryRow => buildRateRow({ ...loan, annualEffectiveRate: loan.simulation.annualEffectiveRate });
 
-// “Ce que ce prêt coûte”, the same on both screens of the answer: the total cost, then the TAEG, and why the TAEG is missing.
-export const buildLoanCost = (loan: Loan): { rows: SummaryRow[]; warning: string | null } => ({
-    rows: [hasFees(loan) ? totalCostWithFeesRow(loan) : totalCostRow(loan), rateRow(loan)],
+type Income = { monthlyIncome: number; currentLoanInstallments: number };
+
+// From the budget, the income is not entered: the ratio is not calculated.
+const debtRatioRow = (loan: Loan, income: Income | null): SummaryRow => {
+    if (income === null) return { label: "Taux d’endettement", value: "non calculé", note: "il dépend de votre revenu, non saisi" };
+    const debt = calculateDebtRatio({ ...loan, ...income, totalMonths: loan.durationYears * 12 });
+    return {
+        label: "Taux d’endettement",
+        value: formatDebtRatio(debt.debtRatio, debt.isOverLimit),
+        note: `${formatCurrency(debt.totalMonthlyCredits)} par mois sur un revenu de ${formatCurrency(income.monthlyIncome)}`,
+    };
+};
+
+// Which form the loan comes from. The block does not repeat a line that its panel has higher up: the capacity is in the card of the
+// capacity, and the debt ratio in the card of the amount.
+export type LoanOrigin =
+    | { objective: "capacity"; income: Income | null }
+    | { objective: "amount" }
+    // The note says what the capital of the setting is made of.
+    | { objective: "purchase"; income: Income; capitalNote: string };
+
+const principalRow = ({ principal }: Loan, note: string): SummaryRow => ({ label: "Capital emprunté", value: formatExactCurrency(principal), note });
+
+const principalRows = (loan: Loan, origin: LoanOrigin): SummaryRow[] => {
+    if (origin.objective === "capacity") return [];
+    return [principalRow(loan, origin.objective === "amount" ? "votre saisie" : origin.capitalNote)];
+};
+
+// “Votre prêt”, the last block of the result of the three forms, and why the TAEG is missing.
+export const buildYourLoan = (loan: Loan, origin: LoanOrigin): { rows: SummaryRow[]; warning: string | null } => ({
+    rows: [
+        ...principalRows(loan, origin),
+        ...(origin.objective === "amount" ? [] : [debtRatioRow(loan, origin.income)]),
+        {
+            label: "Coût total",
+            value: formatWholeCurrency(loan.simulation.totals.totalCostIncludingFees),
+            note: hasFees(loan) ? "intérêts, assurance et frais" : "intérêts et assurance",
+        },
+        rateRow(loan),
+    ],
     warning: describeMissingRates(loan),
 });
 

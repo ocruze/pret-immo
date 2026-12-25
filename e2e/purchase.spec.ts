@@ -49,7 +49,9 @@ const legend = (page: Page) => results(page).getByText("Plus la case est foncée
 
 // The summary of the selected setting, under the legend.
 const summary = (page: Page) => results(page).getByRole("region", { name: "Réglage choisi" });
-// A line of its list: the amount of a label.
+// The list under a title of level 3 of the summary.
+const block = (page: Page, name: "Votre épargne" | "Votre prêt") => summary(page).getByRole("heading", { level: 3, name, exact: true }).locator("xpath=..");
+// A line of its lists: the amount of a label.
 const amountOf = (page: Page, label: string) =>
     summary(page)
         .locator("dl > div")
@@ -524,9 +526,48 @@ test.describe("summary of the selected setting", () => {
         await expect(summary(page).getByText(spaced("Sous la limite de 35 %"))).toBeVisible();
         await expect(amountOf(page, "Taux d’endettement")).toHaveText(spaced("27,8 %"));
         await expect(amountOf(page, "Capital emprunté")).toHaveText(spaced("176 000 €"));
-        await expect(amountOf(page, "Intérêts sur toute la durée")).toHaveText(spaced("64 012 €"));
+        await expect(amountOf(page, "Coût total")).toHaveText(spaced("65 012 €"));
         await expect(amountOf(page, "Épargne conservée")).toHaveText(spaced("19 000 €"));
         expect((await box(summary(page))).y).toBeGreaterThan((await box(legend(page))).y);
+    });
+
+    test("gives “Votre épargne”, then “Votre prêt” with its four lines: 176 000 € over 20 years at 3,69 %", async ({ page }) => {
+        await cell(page, "40 000 € d’apport, 20 ans").click();
+
+        await expect(summary(page).getByRole("heading", { level: 3 })).toHaveText(["Votre épargne", "Votre prêt"]);
+        await expect(block(page, "Votre épargne").locator("dt")).toHaveText([/^Épargne conservée/]);
+        await expect(block(page, "Votre prêt").locator("dl > div")).toHaveText(
+            [
+                "Capital emprunté.*216 000 € d’achat, moins 40 000 € d’apport.*176 000 €",
+                "Taux d’endettement.*1 038,00 € par mois sur un revenu de 3 600,00 €.*28,8 %",
+                "Coût total.*intérêts, assurance et frais.*74 119 €",
+                "TAEG partiel.*assurance non saisie.*3,82 %",
+            ].map((text) => new RegExp(`^${text.replace(/ /g, "\\s")}$`))
+        );
+    });
+
+    test("says under “Votre prêt” why there is no TAEG when the fees reach the capital", async ({ page }) => {
+        await field(page, "Frais de dossier et de courtage").fill("200000");
+
+        await expect(amountOf(page, "TAEG")).toHaveText("—");
+        await expect(
+            block(page, "Votre prêt").getByText(
+                "Les frais atteignent ou dépassent le capital emprunté : le TAEG et le taux effectif hors assurance ne sont pas calculables.",
+                { exact: true }
+            )
+        ).toBeVisible();
+        await expect(results(page).getByRole("status")).toContainText("le TAEG et le taux effectif hors assurance ne sont pas calculables.");
+    });
+
+    test("puts the missing sum between “Votre épargne” and “Votre prêt”", async ({ page }) => {
+        const [savings, missing, loan] = await Promise.all([
+            box(block(page, "Votre épargne")),
+            box(summary(page).getByRole("group", { name: spaced("Il vous manque 1 000 €") })),
+            box(block(page, "Votre prêt")),
+        ]);
+
+        expect(missing.y).toBeGreaterThan(savings.y + savings.height);
+        expect(loan.y).toBeGreaterThan(missing.y + missing.height);
     });
 
     test("follows the inputs: 29,0 % with an insurance of 0,30 %, and a verdict above the limit", async ({ page }) => {
@@ -563,6 +604,7 @@ test.describe("summary of the selected setting", () => {
         await field(page, "Apport disponible").fill("230000");
 
         await expect(summary(page).getByText("Aucun emprunt nécessaire")).toBeVisible();
+        await expect(summary(page).getByRole("heading", { level: 3 })).toHaveText(["Votre épargne"]);
         await expect(summary(page).locator("dt")).toHaveText([/^Épargne conservée/]);
         await expect(amountOf(page, "Épargne conservée")).toHaveText(spaced("14 000 €"));
         await expect(summary(page).getByRole("button")).toHaveCount(0);
@@ -730,7 +772,7 @@ test.describe("detail of the selected setting", () => {
     });
 
     test("has two buttons without help under the setting", async ({ page }) => {
-        const rowsBox = await box(summary(page).locator("dl"));
+        const rowsBox = await box(summary(page).locator("dl").last());
         const [detail, early] = await Promise.all([box(detailButton(page)), box(earlyRepaymentButton(page))]);
 
         expect(detail.y).toBeGreaterThanOrEqual(rowsBox.y + rowsBox.height);

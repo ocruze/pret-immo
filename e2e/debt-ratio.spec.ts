@@ -462,9 +462,9 @@ test.describe("the six boards", () => {
                 await expect(results(page).getByText("Capacité d’emprunt maximale", { exact: true }).locator("xpath=following-sibling::*[1]")).toHaveText(
                     "176 064 €"
                 );
-                await expect(results(page).getByRole("heading", { level: 3 })).toHaveText(["D’où vient ce montant", "Ce que ce prêt coûte"]);
+                await expect(results(page).getByRole("heading", { level: 3 })).toHaveText(["D’où vient ce montant", "Votre prêt"]);
                 await expect(gauge(page)).toHaveCount(0);
-                // The rate is in the block of the costs.
+                // The rate is in “Votre prêt”.
                 await expect(line(page, /^TAEG/)).toBeVisible();
             });
 
@@ -486,20 +486,20 @@ test.describe("panel of the amount", () => {
         await gotoAmount(page);
     });
 
-    test("the blocks come in this order: the way back, the origin, the costs", async ({ page }) => {
-        await expect(results(page).getByRole("heading", { level: 3 })).toHaveText(["Pour rester à 35 %", "D’où vient ce taux", "Ce que ce prêt coûte"]);
+    test("the blocks come in this order: the way back, the origin, the loan", async ({ page }) => {
+        await expect(results(page).getByRole("heading", { level: 3 })).toHaveText(["Pour rester à 35 %", "D’où vient ce taux", "Votre prêt"]);
     });
 
     test("under the limit, the way back is not in the panel", async ({ page }) => {
         await principalField(page).fill("150000");
 
-        await expect(results(page).getByRole("heading", { level: 3 })).toHaveText(["D’où vient ce taux", "Ce que ce prêt coûte"]);
+        await expect(results(page).getByRole("heading", { level: 3 })).toHaveText(["D’où vient ce taux", "Votre prêt"]);
     });
 
-    test("the TAEG is not in the list of origin: it is in the block of the costs", async ({ page }) => {
+    test("the TAEG is not in the list of origin: it is in “Votre prêt”", async ({ page }) => {
         const origin = blockTitle(page, "D’où vient ce taux").locator("xpath=..");
         await expect(origin.locator("dt", { hasText: /^TAEG/ })).toHaveCount(0);
-        await expect(blockTitle(page, "Ce que ce prêt coûte").locator("xpath=..").locator("dt", { hasText: /^TAEG/ })).toBeVisible();
+        await expect(blockTitle(page, "Votre prêt").locator("xpath=..").locator("dt", { hasText: /^TAEG/ })).toBeVisible();
     });
 
     test("the sentence of the fees says “le capital à emprunter”, not the capacity", async ({ page }) => {

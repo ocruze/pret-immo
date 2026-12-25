@@ -67,7 +67,7 @@
     font-size: var(--mantine-font-size-lg);
 }
 
-/* What the loan costs, then where to go from it. */
+/* “Votre prêt”, then where to go from it. */
 .loanBlock {
     display: flex;
     flex-direction: column;
