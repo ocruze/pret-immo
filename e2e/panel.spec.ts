@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import {
+    addFinancedGuarantee,
     backToLoan,
     box,
     clippedElements,
@@ -13,14 +14,14 @@ import {
     field,
     fillFullExample,
     horizontalOverflow,
+    increaseField,
     openDetail,
     openSection,
     results,
     section,
-    addFinancedGuarantee,
+    tableButton,
 } from "./helpers";
 
-const tableButton = (page: Page) => page.getByRole("button", { name: "Tableau d’amortissement" });
 const capacity = (page: Page) => results(page).getByText("Capacité d’emprunt maximale", { exact: true }).locator("xpath=following-sibling::*[1]");
 const assumptionsButton = (page: Page) => page.getByRole("button", { name: "Comment c’est calculé" });
 // A line of a list of a zone: the term (with its note), then its value.
@@ -235,7 +236,7 @@ test.describe("result card", () => {
             await page.setViewportSize({ width: 1280, height: 500 });
             await page.goto(path);
             const card = results(page).locator("[data-surface=result]");
-            if (path !== "./") await field(page, "Montant de la hausse").fill("100");
+            if (path !== "./") await increaseField(page).fill("100");
             await page.evaluate(() => window.scrollTo(0, 0));
             const start = (await box(card)).y;
 

@@ -91,7 +91,7 @@ const earlyRepaymentChart = ({
 const board = () =>
     earlyRepaymentChart({ increase: 100, insurance: initialRate, oneOffPayments: [payment(20000, 60), payment(15000, 120, "reduceInstallment")] });
 
-describe("on the screen of the early repayment", () => {
+describe("with a simulation of early repayments", () => {
     it.each([
         { name: "without any entry", oneOffPayments: [] },
         { name: "with a payment of 0 €", oneOffPayments: [payment(0, 60)] },

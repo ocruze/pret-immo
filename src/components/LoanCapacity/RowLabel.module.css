@@ -1,0 +1,28 @@
+.label {
+    display: block;
+}
+
+.note {
+    display: block;
+    color: var(--mantine-color-dimmed);
+    font-size: var(--mantine-font-size-sm);
+    font-weight: 400;
+}
+
+/* The color of a part of the gauge or of a bar, before its label. The part is also written: the swatch is a help. */
+.label[data-swatch] {
+    position: relative;
+    /* The swatch is 14 px wide, and keeps 10 px from the label. */
+    padding-left: 24px;
+
+    &::before {
+        content: "";
+        position: absolute;
+        top: 5px;
+        left: 0;
+        width: 14px;
+        height: 14px;
+        background-color: var(--part-color);
+        forced-color-adjust: none;
+    }
+}

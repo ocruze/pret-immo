@@ -3,6 +3,7 @@ import { Text, Title } from "@mantine/core";
 import { useClickOutside } from "@mantine/hooks";
 
 import { axisLabelFor, type YearlyChart as YearlyChartData, type YearlyTexts } from "../../lib/yearlyChart";
+import { partColor } from "./partColor";
 
 import charts from "./Charts.module.css";
 import classes from "./YearlyChart.module.css";
@@ -24,7 +25,7 @@ function TextLayer({ sentence, legend, isShown }: TextLayerProps) {
                 <dl className={classes.legend}>
                     {legend.map((row) => (
                         // The capital left is not in the column: its swatch has no color.
-                        <div key={row.key} className={row.key === "capitalAfter" ? classes.legendRow : `${classes.legendRow} ${charts[row.key]}`}>
+                        <div key={row.key} className={classes.legendRow} style={row.key === "capitalAfter" ? undefined : partColor(row.key)}>
                             <dt className={classes.legendTerm}>{row.label}</dt>
                             <dd className={classes.legendValue}>
                                 {row.values.map((value, index) => (
@@ -96,7 +97,7 @@ export default function YearlyChart({ chart }: YearlyChartProps) {
                         >
                             {/* A part of 0 € is not in the list: it would only add a separator. */}
                             {column.parts.map((part) => (
-                                <span key={part.key} className={`${charts.segment} ${charts[part.key]}`} style={{ flexGrow: part.share }} />
+                                <span key={part.key} className={charts.segment} style={{ ...partColor(part.key), flexGrow: part.share }} />
                             ))}
                         </div>
                     ))}
@@ -109,7 +110,7 @@ export default function YearlyChart({ chart }: YearlyChartProps) {
                     ))}
                 </div>
             </div>
-            <Text className={charts.note}>
+            <Text className={classes.note}>
                 Année du prêt. {chart.columns.some((column) => column.isGained) && "En pointillés : les années que vous ne payez plus. "}
                 Une année = 12 mensualités, à partir du début du prêt. Survolez ou touchez une colonne pour voir ses montants. Les montants de chaque année sont
                 dans le tableau d’amortissement.

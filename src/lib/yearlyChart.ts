@@ -24,7 +24,7 @@ export type YearlyColumn = {
 
 export type YearlyChart = YearlyTexts & { columns: YearlyColumn[] };
 
-// What the chart of the screen of the early repayment reads in the simulation.
+// What the chart reads in the simulation.
 type EarlyRepayment = Pick<ReturnType<typeof simulateEarlyRepayment>, "original" | "installmentIncrease">;
 
 const LABELS: Record<YearlyChartKey, string> = {

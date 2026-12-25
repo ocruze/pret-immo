@@ -14,7 +14,7 @@ import {
     hasEarlyRepayment,
 } from "./earlyRepaymentSummary";
 import type { FirstInstallment } from "./installmentDate";
-import { simulateLoan, type Insurance } from "./loan";
+import { calculateMaxLoanPrincipal, simulateLoan, type Insurance } from "./loan";
 import type { Loan } from "./loanDetail";
 
 // The texts hold no-break spaces: the tests read them as normal spaces.
@@ -250,6 +250,12 @@ describe("buildEarlyRepaymentSummary: the increase of the installment", () => {
         ]);
     });
 
+    it("writes “1re” for an increase from the first installment", () => {
+        expect(readCard(summarize([], noInsurance, { installmentIncrease: increase(100, 1) })).at(-1)).toBe(
+            "Mensualité de crédit : 1 010,00 € à partir de la 1re"
+        );
+    });
+
     it("has nothing to show with an increase without amount", () => {
         expect(summarize([], noInsurance, { installmentIncrease: { amount: undefined, installmentNumber: 13 } })).toBeNull();
     });
@@ -258,6 +264,33 @@ describe("buildEarlyRepaymentSummary: the increase of the installment", () => {
         const summary = summarize([shorten(60000, 60)], noInsurance, { installmentIncrease: increase(100, 250) });
 
         expect(summary?.card.detail).toBeUndefined();
+    });
+});
+
+describe("buildEarlyRepaymentSummary: the four simulations of the issue #45", () => {
+    // The capacity of a budget of 1 220 € over 25 years, 225 151 €, with an insurance on the remaining capital.
+    const insurance: Insurance = { mode: "rate", annualRate: 0.3, basis: "remaining" };
+    const principal = calculateMaxLoanPrincipal({ monthlyBudget: 1220, interestRate: 3.8, totalMonths: 300, insurance });
+
+    it.each<[string, OneOffPaymentInput[], InstallmentIncreaseInput | undefined, string, string | undefined, string]>([
+        ["an increase", [], increase(100, 13), "2 ans et 11 mois plus tôt", "Mensualité de crédit : 1 263,71 € à partir de la 13e", "16 862 €"],
+        ["a payment, to finish earlier", [shorten(20000, 60)], undefined, "2 ans et 10 mois plus tôt", undefined, "21 709 €"],
+        ["a payment, to pay less each month", [reduce(20000, 60)], undefined, "1 044,61 €", undefined, "8 881 €"],
+        [
+            "the increase and two payments",
+            [shorten(20000, 60), { ...reduce(15000, 120), earlyRepaymentFee: 0 }],
+            increase(100, 13),
+            "5 ans et 4 mois plus tôt",
+            "Mensualité de crédit : 1 108,90 € à partir de la 121e",
+            "37 523 €",
+        ],
+    ])("gives the card and the final saving with %s", (_, oneOffPayments, installmentIncrease, amount, detail, saving) => {
+        const simulation = simulateEarlyRepayment({ principal, interestRate: 3.8, totalMonths: 300, insurance, oneOffPayments, installmentIncrease });
+        const summary = buildEarlyRepaymentSummary({ simulation, insurance });
+
+        expect(asRead(summary?.card.amount ?? "")).toBe(amount);
+        expect(summary?.card.detail === undefined ? undefined : asRead(summary.card.detail)).toBe(detail);
+        expect(readSavings(summary).at(-1)).toEqual(["Économie finale", saving]);
     });
 });
 

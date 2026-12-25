@@ -1,4 +1,5 @@
 import type { LoanBar } from "../../lib/loanDetail";
+import { partColor } from "../LoanCapacity/partColor";
 
 import charts from "../LoanCapacity/Charts.module.css";
 import classes from "./LoanDetail.module.css";
@@ -15,9 +16,9 @@ export default function RepaymentBars({ bars }: { bars: LoanBar[] }) {
                             <strong>{total}</strong>
                         </div>
                     )}
-                    <div className={charts.stack} style={{ width: `${width * 100}%` }} aria-hidden="true">
+                    <div className={classes.stack} style={{ width: `${width * 100}%` }} aria-hidden="true">
                         {parts.map((part) => (
-                            <span key={part.key} className={`${charts.segment} ${charts[part.key]}`} style={{ flexGrow: part.share }} />
+                            <span key={part.key} className={charts.segment} style={{ ...partColor(part.key), flexGrow: part.share }} />
                         ))}
                     </div>
                 </div>

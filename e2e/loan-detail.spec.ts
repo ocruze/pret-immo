@@ -2,10 +2,12 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import {
+    addButton,
     addFinancedGuarantee,
+    addPayment,
+    amountField,
     backToLoan,
     box,
-    chooseInsuranceRate,
     clippedElements,
     compareButton,
     costsList,
@@ -18,26 +20,24 @@ import {
     earlyRepaymentButton,
     expectOpened,
     field,
+    fillYearExample,
     header,
     horizontalOverflow,
+    increaseField,
+    numberField,
     openDetail,
     openSection,
+    repaidSentence,
     results,
     simulationSwitch,
     simulationZone,
+    tableButton,
 } from "./helpers";
 
 const DETAIL_TAB_TITLE = "Votre prêt en détail – Prêt immo";
 
 const chartTitle = (page: Page) => page.getByRole("heading", { level: 2, name: "Votre prêt, année par année" });
-const tableButton = (page: Page) => page.getByRole("button", { name: "Tableau d’amortissement" });
 const assumptionsButton = (page: Page) => page.getByRole("button", { name: "Comment c’est calculé" });
-const repaidSentence = (page: Page) => costsZone(page).getByText(/^Vous rembourserez/);
-const views = (page: Page) => page.getByRole("navigation", { name: "Vues du prêt" });
-const addButton = (page: Page) => page.getByRole("button", { name: "Ajouter un versement" });
-const increaseField = (page: Page) => field(page, "Montant de la hausse");
-const paymentAmount = (page: Page) => page.getByRole("region", { name: /^Versement 1/ }).getByRole("textbox", { name: "Montant", exact: true });
-const paymentNumber = (page: Page) => page.getByRole("textbox", { name: "Avec la mensualité n°", exact: true });
 const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
 // The rates are the last list of the costs.
 const rates = (page: Page) => costsZone(page).locator("dl").last().locator("> div");
@@ -51,19 +51,10 @@ const block = (page: Page, name: string) => results(page).getByRole("heading", {
 // The loan of the mockup: 4 200 € of income, 250 € of loans, insurance of 0,30 % of the remaining capital,
 // 1 000 € of application fee, a guarantee of 2 000 € paid with the loan.
 const fillMockup = async (page: Page) => {
-    await field(page, "Revenu mensuel").fill("4200");
-    await field(page, "Crédits en cours").fill("250");
-    await chooseInsuranceRate(page);
-    await page.getByRole("radio", { name: "capital restant dû" }).check();
+    await fillYearExample(page);
     await addFinancedGuarantee(page, "2000");
     await openSection(page, "Frais de dossier et de courtage");
     await field(page, "Frais de dossier et de courtage").fill("1000");
-};
-
-const addPayment = async (page: Page, amount: string, installmentNumber: string) => {
-    await addButton(page).click();
-    await paymentAmount(page).fill(amount);
-    await paymentNumber(page).fill(installmentNumber);
 };
 
 test.beforeEach(async ({ page }) => {
@@ -188,7 +179,6 @@ test.describe("opening of the detail", () => {
             expect(await scrollY(page)).toBe(0);
             await expect(page).toHaveURL(address);
             await expect(page).toHaveTitle(DETAIL_TAB_TITLE);
-            await expect(views(page)).toHaveCount(0);
             await expect(simulationSwitch(page)).not.toBeChecked();
             await expect(header(page).locator("[aria-current]")).toHaveAttribute("aria-current", "true");
         });
@@ -269,6 +259,7 @@ test.describe("costs of the loan", () => {
         ]);
         await expect(rates(page)).toHaveText([line("TAEG estimé", "4,31 %"), line("Taux effectif hors assurance", "intérêts et frais", "4,00 %")]);
         await expect(costsZone(page).getByRole("table")).toHaveCount(0);
+        await expect(costsZone(page).getByText("intérêts, assurance et frais", { exact: true })).toHaveCSS("font-weight", "400");
         await expect(chartTitle(page)).toBeVisible();
         await expect(tableButton(page)).toBeVisible();
     });
@@ -352,7 +343,7 @@ test.describe("costs with a simulation", () => {
         const paymentsInChart = chartTitle(page).locator("xpath=..").locator("dl:visible").getByText("Versements en une fois");
         await expect(paymentsInChart).toBeVisible();
 
-        await paymentNumber(page).fill("320");
+        await numberField(page, 1).fill("320");
 
         await expect(results(page).getByRole("group", { name: "Résultat non calculé" })).toBeVisible();
         await expect(repaidSentence(page)).toHaveText(/^Vous rembourserez\s358\s900\s€\.$/);
@@ -361,7 +352,7 @@ test.describe("costs with a simulation", () => {
         await expect(paymentsInChart).toHaveCount(0);
         await expect(tableButton(page)).toBeVisible();
 
-        await paymentNumber(page).fill("60");
+        await numberField(page, 1).fill("60");
 
         await expect(repaidSentence(page)).toContainText("au lieu de");
         await expect(paymentsInChart).toBeVisible();
@@ -378,7 +369,7 @@ test.describe("costs with a simulation", () => {
         await expect(costsZone(page).getByRole("table")).toHaveCount(0);
         await backToLoan(page);
         await earlyRepaymentButton(page).click();
-        await expect(paymentAmount(page)).toHaveValue("20000");
+        await expect(amountField(page, 1)).toHaveValue("20000");
         await expect(repaidSentence(page)).toContainText("au lieu de");
     });
 
@@ -391,8 +382,8 @@ test.describe("costs with a simulation", () => {
         await expect(
             results(page).getByText("Saisissez une hausse ou ajoutez un versement pour voir la nouvelle date de fin et l’argent économisé.")
         ).toBeVisible();
-        await expect(results(page).getByRole("heading", { level: 3 })).toHaveCount(0);
-        await expect(results(page).getByRole("status")).toHaveText(/^Aucun remboursement anticipé compté\. Fin du prêt : \S+ \d{4}\.$/);
+        await expect(results(page).getByRole("heading")).toHaveText(["Ce que vous gagnez"]);
+        await expect(page.getByRole("status")).toHaveText(/^Aucun remboursement anticipé compté\. Fin du prêt : \S+ \d{4}\.$/);
         await expect(costsZone(page).getByRole("table")).toHaveCount(0);
     });
 

@@ -60,11 +60,24 @@
     min-width: 0;
 }
 
+/* The parts of the bar are 2 px apart: the background is the separator. */
+.stack {
+    display: flex;
+    gap: 2px;
+    height: 28px;
+}
+
 .barLegend {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 0 var(--mantine-spacing-md);
+
+    /* A long label wraps beside its amount. A much larger text puts the amount under it. */
+    span {
+        flex: 1 1 8rem;
+        min-width: 0;
+    }
 
     strong {
         margin-left: auto;
@@ -97,13 +110,6 @@
     gap: 10px;
     min-width: 0;
     container-type: inline-size;
-}
-
-.note {
-    display: block;
-    color: var(--mantine-color-dimmed);
-    font-size: var(--mantine-font-size-sm);
-    font-weight: 400;
 }
 
 /* A label, then the amounts without and with the simulation. */
@@ -145,23 +151,6 @@
         padding-left: 0;
         font-weight: 400;
         text-align: left;
-    }
-
-    /* The color of a part of the bar, before its label. The part is also written: the swatch is a help. */
-    tbody th[data-swatch] {
-        position: relative;
-        padding-left: 24px;
-
-        &::before {
-            content: "";
-            position: absolute;
-            top: 14px;
-            left: 0;
-            width: 14px;
-            height: 14px;
-            background-color: var(--part-color);
-            forced-color-adjust: none;
-        }
     }
 
     tbody tr + tr > * {

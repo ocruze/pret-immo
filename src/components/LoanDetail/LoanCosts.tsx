@@ -19,7 +19,8 @@ type LoanCostsProps = {
 // The section of the costs, over the full width: what is repaid, in a bar and a table, then what the loan costs and its rates.
 export default function LoanCosts({ loan, simulation }: LoanCostsProps) {
     const titleId = useId();
-    const { isCompared, sentence, bars, repaymentRows, costRows, rateRows, warning } = buildLoanDetail(loan, simulation);
+    const { sentence, bars, repaymentRows, costRows, rateRows, warning } = buildLoanDetail(loan, simulation);
+    const isCompared = simulation !== null;
 
     return (
         <section className={classes.costs} aria-labelledby={titleId}>

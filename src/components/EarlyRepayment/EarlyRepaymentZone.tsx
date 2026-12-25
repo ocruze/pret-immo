@@ -1,10 +1,9 @@
-import { Switch, Text, Title } from "@mantine/core";
-import { useId, type RefObject } from "react";
-import { flushSync } from "react-dom";
+import { Switch, Text, Title, VisuallyHidden } from "@mantine/core";
+import { useId, useRef, type RefObject } from "react";
 
-import { buildEarlyRepaymentSummary, describeEarlyRepaymentStatus } from "../../lib/earlyRepaymentSummary";
-import { describeErrorStatus, describeFieldsToCorrect, type ErrorFieldName } from "../../lib/errorFields";
-import type { Loan } from "../../lib/loanDetail";
+import { buildEarlyRepaymentSummary, describeEarlyRepaymentStatus, type EarlyRepaymentSummary } from "../../lib/earlyRepaymentSummary";
+import { describeErrorStatus, describeFieldsToCorrect, type ErrorField, type ErrorFieldName } from "../../lib/errorFields";
+import { describeSimulationOff, type Loan } from "../../lib/loanDetail";
 import CapacityCard from "../LoanCapacity/CapacityCard";
 import ResultPanel, { ERROR_TITLE } from "../LoanCapacity/ResultPanel";
 import { useFieldFocus } from "../LoanCapacity/useFieldFocus";
@@ -14,6 +13,7 @@ import InstallmentIncreaseFields from "./InstallmentIncreaseFields";
 import OneOffPayments, { type ShownPayment } from "./OneOffPayments";
 import type { EarlyRepaymentReading } from "./readEarlyRepayment";
 import type { EarlyRepaymentState } from "./useEarlyRepayment";
+import { useStillZone } from "./useStillZone";
 
 import zones from "../LoanCapacity/LoanCapacity.module.css";
 import classes from "./EarlyRepayment.module.css";
@@ -27,6 +27,15 @@ type EarlyRepaymentZoneProps = {
     onToggle: (isOn: boolean) => void;
 };
 
+const summarizeReading = ({ simulation, firstInstallment }: EarlyRepaymentReading, { insurance }: Loan): EarlyRepaymentSummary | null =>
+    simulation === null ? null : buildEarlyRepaymentSummary({ simulation, insurance, firstInstallment });
+
+// The message for screen readers with the simulation on. The year does not stop the calculation: it is not in the list of the errors.
+const describeReading = ({ errorFields, yearError, firstInstallment, simulation }: EarlyRepaymentReading, result: EarlyRepaymentSummary | null): string =>
+    simulation === null
+        ? [describeErrorStatus(ERROR_TITLE, errorFields), ...(yearError === undefined ? [] : [`${yearError}.`])].join(" ")
+        : describeEarlyRepaymentStatus({ result, simulation, yearError, firstInstallment });
+
 // The zone of the simulation, under the costs: its switch, then what the user enters, then what it changes.
 // The switch keeps its place in the page: it is the same element with the simulation on or off.
 export default function EarlyRepaymentZone({ earlyRepayment, reading, loan, switchRef, onToggle }: EarlyRepaymentZoneProps) {
@@ -34,16 +43,18 @@ export default function EarlyRepaymentZone({ earlyRepayment, reading, loan, swit
     const helpId = useId();
     const { focusField, revealWhileClosing, handleSectionTransitionEnd } = useFieldFocus(earlyRepayment.openSections, earlyRepayment.setOpenSections);
     const isOn = reading !== null;
-
-    // The simulation changes the costs, over the switch: the page scrolls by the same height, so that the switch keeps its place on the screen.
-    const toggle = (input: HTMLInputElement) => {
-        const { top } = input.getBoundingClientRect();
-        flushSync(() => onToggle(input.checked));
-        window.scrollBy(0, input.getBoundingClientRect().top - top);
-    };
+    const zone = useRef<HTMLDivElement>(null);
+    const holdPlace = useStillZone(zone);
+    const result = reading === null ? null : summarizeReading(reading, loan);
 
     return (
-        <div id="simulation" className={isOn ? `${zones.zones} ${classes.zone}` : classes.zone}>
+        <div
+            ref={zone}
+            id="simulation"
+            className={isOn ? `${zones.zones} ${classes.zone}` : classes.zone}
+            onInputCapture={holdPlace}
+            onClickCapture={holdPlace}
+        >
             <div className={`${zones.formZone} ${isOn ? classes.entries : classes.closed}`}>
                 <div className={classes.switchHeader}>
                     <div className={classes.switchRow}>
@@ -54,7 +65,7 @@ export default function EarlyRepaymentZone({ earlyRepayment, reading, loan, swit
                             ref={switchRef}
                             id={switchId}
                             checked={isOn}
-                            onChange={(event) => toggle(event.currentTarget)}
+                            onChange={(event) => onToggle(event.currentTarget.checked)}
                             aria-describedby={helpId}
                             // Right angles, without the dot of Mantine in the thumb.
                             radius={0}
@@ -70,6 +81,9 @@ export default function EarlyRepaymentZone({ earlyRepayment, reading, loan, swit
                         />
                     </div>
                     <Text id={helpId}>Facultatif. Testez une hausse de la mensualité, des versements en une fois, ou les deux.</Text>
+                    {/* Always in the page, with the simulation on or off: screen readers read each change of the message. */}
+                    {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the Mantine component renders the status role */}
+                    <VisuallyHidden role="status">{reading === null ? describeSimulationOff(loan) : describeReading(reading, result)}</VisuallyHidden>
                 </div>
                 {reading !== null && (
                     <SimulationForm
@@ -81,7 +95,7 @@ export default function EarlyRepaymentZone({ earlyRepayment, reading, loan, swit
                     />
                 )}
             </div>
-            {reading !== null && <SimulationGain reading={reading} insurance={loan.insurance} onFocusField={focusField} />}
+            {reading !== null && <SimulationGain result={result} errorFields={reading.errorFields} onFocusField={focusField} />}
         </div>
     );
 }
@@ -134,23 +148,16 @@ function SimulationForm({ earlyRepayment, reading, loan, onRevealNewField, onSec
 }
 
 type SimulationGainProps = {
-    reading: EarlyRepaymentReading;
-    insurance: Loan["insurance"];
+    result: EarlyRepaymentSummary | null;
+    errorFields: ErrorField[];
     onFocusField: (name: ErrorFieldName) => void;
 };
 
-// What the simulation changes.
-function SimulationGain({ reading, insurance, onFocusField }: SimulationGainProps) {
-    const { errorFields, yearError, firstInstallment, simulation } = reading;
-    const result = simulation === null ? null : buildEarlyRepaymentSummary({ simulation, insurance, firstInstallment });
-    // The year does not stop the calculation: it is not in the list of the errors.
-    const errorStatus = [describeErrorStatus(ERROR_TITLE, errorFields), ...(yearError === undefined ? [] : [`${yearError}.`])].join(" ");
-    const status = simulation === null ? errorStatus : describeEarlyRepaymentStatus({ result, simulation, yearError, firstInstallment });
-
+// What the simulation changes. Its message for screen readers is under the switch.
+function SimulationGain({ result, errorFields, onFocusField }: SimulationGainProps) {
     return (
         <ResultPanel
             title="Ce que vous gagnez"
-            status={status}
             errorFields={errorFields}
             errorIntro={`${describeFieldsToCorrect(errorFields.length)} pour voir ce que vous gagnez :`}
             blockerMessage={null}

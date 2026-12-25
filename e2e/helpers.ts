@@ -25,6 +25,22 @@ export const costLine = (page: Page, term: RegExp) =>
 export const detailButton = (page: Page) => results(page).getByRole("button", { name: "Voir ce prêt en détail" });
 export const earlyRepaymentButton = (page: Page) => results(page).getByRole("button", { name: "Simuler des remboursements anticipés" });
 export const compareButton = (page: Page) => results(page).getByRole("button", { name: "Comparer avec un autre apport ou une autre durée", exact: true });
+// The entries of the simulation. A payment is a section of an accordion, with its rank.
+export const increaseField = (page: Page) => field(page, "Montant de la hausse");
+export const addButton = (page: Page) => page.getByRole("button", { name: "Ajouter un versement" });
+export const paymentButton = (page: Page, rank: number) => page.getByRole("button", { name: new RegExp(`^Versement ${rank}(?!\\d)`) });
+export const payment = (page: Page, rank: number) => page.getByRole("region", { name: new RegExp(`^Versement ${rank}(?!\\d)`) });
+export const amountField = (page: Page, rank: number) => payment(page, rank).getByRole("textbox", { name: "Montant", exact: true });
+export const numberField = (page: Page, rank: number) => payment(page, rank).getByRole("textbox", { name: "Avec la mensualité n°", exact: true });
+export const addPayment = async (page: Page, amount: string, installmentNumber: string) => {
+    const rank = (await page.getByRole("button", { name: /^Versement \d/ }).count()) + 1;
+    await addButton(page).click();
+    await amountField(page, rank).fill(amount);
+    await numberField(page, rank).fill(installmentNumber);
+};
+// What the simulation changes in the page.
+export const repaidSentence = (page: Page) => costsZone(page).getByText(/^Vous rembourserez/);
+export const tableButton = (page: Page) => page.getByRole("button", { name: "Tableau d’amortissement" });
 // The form is on the screen of the loan, and the chart and the table are in the detail: goes back, changes the loan, opens the detail again.
 export const onLoan = async (page: Page, change: () => Promise<unknown>) => {
     await backToLoan(page);

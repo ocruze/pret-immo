@@ -158,3 +158,9 @@
     color: var(--mantine-color-text);
     font-weight: 700;
 }
+
+.note {
+    margin: 0;
+    color: var(--mantine-color-dimmed);
+    font-size: var(--mantine-font-size-sm);
+}

@@ -2,7 +2,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import {
-    expectChartStillOnEveryYear,
+    addButton,
+    addPayment,
+    amountField,
     box,
     chooseInsuranceRate,
     clippedElements,
@@ -10,31 +12,31 @@ import {
     costsZone,
     detailButton,
     detailHeader,
+    detailTitle,
     doubleTextSize,
+    earlyRepaymentButton,
+    expectChartStillOnEveryYear,
     expectOpened,
     field,
     fillYearExample,
     header,
     horizontalOverflow,
+    increaseField,
+    numberField,
     openSection,
+    payment,
+    paymentButton,
     results,
-    simulationSwitch,
     simulationZone,
+    tableButton,
 } from "./helpers";
 
-const BUTTON = "Simuler des remboursements anticipés";
-const TITLE = "Votre prêt en détail";
 const TAB_TITLE = "Votre prêt en détail – Prêt immo";
-
-const title = (page: Page) => page.getByRole("heading", { level: 1, name: TITLE });
-const markedObjective = (page: Page) => header(page).getByRole("navigation", { name: "Que voulez-vous calculer ?" }).locator("[aria-current]");
 
 // The amounts of the screen have no-break spaces.
 const asRead = (text: string) => new RegExp(`^${text.replace(/[.?*+()|[\]\\]/g, "\\$&").replace(/ /g, "\\s")}$`);
 const reminder = (page: Page) => page.getByText(/^Votre prêt\s:/);
 const chart = (page: Page) => page.locator("section", { has: page.getByRole("heading", { level: 2, name: "Votre prêt, année par année" }) });
-const tableButton = (page: Page) => page.getByRole("button", { name: "Tableau d’amortissement" });
-const openButton = (page: Page) => results(page).getByRole("button", { name: BUTTON });
 const resultCard = (page: Page) => results(page).locator("[data-surface=result]").first();
 
 test.beforeEach(async ({ page }) => {
@@ -50,9 +52,9 @@ test.describe("button in the panel of the result", () => {
         test(`${name} has it under the card, without help`, async ({ page }) => {
             await page.goto(path);
 
-            await expect(openButton(page)).not.toHaveAttribute("aria-describedby", /.+/);
+            await expect(earlyRepaymentButton(page)).not.toHaveAttribute("aria-describedby", /.+/);
             const card = await box(resultCard(page));
-            const button = await box(openButton(page));
+            const button = await box(earlyRepaymentButton(page));
             expect(button.y).toBeGreaterThanOrEqual(card.y + card.height);
             expect(button.height).toBeGreaterThanOrEqual(48);
         });
@@ -62,56 +64,13 @@ test.describe("button in the panel of the result", () => {
         await field(page, "Taux d’intérêt").fill("");
 
         await expect(results(page).getByRole("group", { name: /^Résultat non calculé/ })).toBeVisible();
-        await expect(openButton(page)).toHaveCount(0);
+        await expect(earlyRepaymentButton(page)).toHaveCount(0);
     });
 });
 
-const ORIGINS = [
-    {
-        name: "the capacity",
-        path: "./",
-        marked: "Ma capacité maximale",
-        address: /\/pret-immo\/\?ecran=remboursements$/,
-    },
-    {
-        name: "the amount",
-        path: "./?objectif=montant",
-        marked: "Un montant précis",
-        address: /\/pret-immo\/\?objectif=montant&ecran=remboursements$/,
-    },
-] as const;
-
-test.describe("opening of the screen", () => {
-    for (const { name, path, marked, address } of ORIGINS) {
-        test(`from ${name}: its address, its tab title, ${marked} marked, and the focus on the switch of the simulation`, async ({ page }) => {
-            await page.setViewportSize({ width: 1280, height: 500 });
-            await page.goto(path);
-            await openButton(page).focus();
-
-            await page.keyboard.press("Enter");
-
-            await expect(simulationSwitch(page)).toBeFocused();
-            await expect(simulationSwitch(page)).toBeChecked();
-            await expect(page).toHaveURL(address);
-            await expect(page).toHaveTitle(TAB_TITLE);
-            await expect(markedObjective(page)).toHaveText(marked, { useInnerText: true });
-            await expect(markedObjective(page)).toHaveAttribute("aria-current", "true");
-        });
-
-        test(`the address opens it from a fresh load, for ${name}`, async ({ page }) => {
-            await page.goto(`${path}${path.includes("?") ? "&" : "?"}ecran=remboursements`);
-
-            await expect(title(page)).toBeVisible();
-            await expect(page).toHaveURL(address);
-            await expect(page).toHaveTitle(TAB_TITLE);
-            await expect(markedObjective(page)).toHaveText(marked, { useInnerText: true });
-        });
-    }
-});
-
 const openFromButton = async (page: Page) => {
-    await openButton(page).click();
-    await expect(title(page)).toBeVisible();
+    await earlyRepaymentButton(page).click();
+    await expect(detailTitle(page)).toBeVisible();
 };
 
 test.describe("content of the screen", () => {
@@ -138,16 +97,6 @@ test.describe("content of the screen", () => {
         await openFromButton(page);
 
         await expect(reminder(page)).toContainText("d’assurance le premier mois.");
-    });
-
-    test("invites to enter a payment, in the panel", async ({ page }) => {
-        await openFromButton(page);
-
-        await expect(results(page).getByRole("heading", { level: 2, name: "Ce que vous gagnez" })).toBeVisible();
-        await expect(
-            results(page).getByText("Saisissez une hausse ou ajoutez un versement pour voir la nouvelle date de fin et l’argent économisé.")
-        ).toBeVisible();
-        await expect(results(page).getByRole("heading", { level: 3 })).toHaveCount(0);
     });
 });
 
@@ -183,7 +132,7 @@ test.describe("way back to the loan", () => {
         await expectOriginKept(page);
         // The link adds an entry to the history, like the objectives.
         await page.goBack();
-        await expect(title(page)).toBeVisible();
+        await expect(detailTitle(page)).toBeVisible();
     });
 
     test("for the amount, the link goes back to the amount, with the entered capital", async ({ page }) => {
@@ -230,54 +179,23 @@ test.describe("way back to the loan", () => {
         await expect(page).toHaveURL(/\/pret-immo\/$/);
         await expectOriginKept(page);
         await page.goForward();
-        await expect(title(page)).toBeFocused();
+        await expect(detailTitle(page)).toBeFocused();
         await expect(page).toHaveURL(/\?ecran=remboursements$/);
         await expect(page).toHaveTitle(TAB_TITLE);
     });
 });
 
-test.describe("an address that asks for the screen without a loan", () => {
-    const historyLength = (page: Page) => page.evaluate(() => window.history.length);
-
-    test("without a result, the screen of the loan shows and replaces the address", async ({ page }) => {
-        await openFromButton(page);
-        await page.goBack();
-        await field(page, "Taux d’intérêt").fill("");
-        const length = await historyLength(page);
-
-        await page.goForward();
-
-        await expect(page).toHaveURL(/\/pret-immo\/$/);
-        await expect(originTitle(page, "Combien pouvez-vous emprunter ?")).toBeVisible();
-        await expect(results(page).getByRole("group", { name: /^Résultat non calculé/ })).toBeVisible();
-        await expect(page).toHaveTitle(/^(?!Votre prêt en détail)/);
-        expect(await historyLength(page)).toBe(length);
-    });
-});
-
 // The first of the two parts of the zone of the simulation: the form.
 const formZone = (page: Page) => simulationZone(page).locator("> div").first();
-const addButton = (page: Page) => page.getByRole("button", { name: "Ajouter un versement" });
-const paymentButton = (page: Page, rank: number) => page.getByRole("button", { name: new RegExp(`^Versement ${rank}(?!\\d)`) });
-const payment = (page: Page, rank: number) => page.getByRole("region", { name: new RegExp(`^Versement ${rank}(?!\\d)`) });
-const amountField = (page: Page, rank: number) => payment(page, rank).getByRole("textbox", { name: "Montant", exact: true });
-const numberField = (page: Page, rank: number) => payment(page, rank).getByRole("textbox", { name: "Avec la mensualité n°", exact: true });
 const feeField = (page: Page, rank: number) => payment(page, rank).getByRole("textbox", { name: "Indemnités de remboursement anticipé", exact: true });
 const choice = (page: Page, rank: number, name: "Finir plus tôt" | "Payer moins chaque mois") => payment(page, rank).getByRole("radio", { name });
 const removeButton = (page: Page, rank: number) => payment(page, rank).getByRole("button", { name: "Supprimer ce versement" });
 // A line of “Ce que vous remboursez” with a simulation: its amounts without and with it.
 const repaidCells = (page: Page, row: RegExp) => costsTable(page, "Ce que vous remboursez").getByRole("row", { name: row }).getByRole("cell");
 const savings = (page: Page) => results(page).locator("dl > div");
-const status = (page: Page) => results(page).getByRole("status");
+const status = (page: Page) => page.getByRole("status");
 const invitation = (page: Page) =>
     results(page).getByText("Saisissez une hausse ou ajoutez un versement pour voir la nouvelle date de fin et l’argent économisé.");
-
-const addPayment = async (page: Page, amount: string, installmentNumber: string) => {
-    const rank = (await page.getByRole("button", { name: /^Versement \d/ }).count()) + 1;
-    await addButton(page).click();
-    await amountField(page, rank).fill(amount);
-    await numberField(page, rank).fill(installmentNumber);
-};
 
 // The screen reads the month of the first installment in the browser: a fixed clock makes the dates known.
 const openInMonth = async (page: Page, month: string) => {
@@ -520,7 +438,6 @@ test.describe("one-off payments", () => {
 
 const monthField = (page: Page) => page.getByRole("combobox", { name: "Mois", exact: true });
 const yearField = (page: Page) => field(page, "Année");
-const increaseField = (page: Page) => field(page, "Montant de la hausse");
 const startField = (page: Page) => field(page, "À partir de la mensualité n°");
 const errorGroup = (page: Page) => results(page).getByRole("group", { name: "Résultat non calculé" });
 
@@ -1077,9 +994,9 @@ test.describe("page quality", () => {
             await page.setViewportSize({ width, height: 900 });
             await doubleTextSize(page);
 
-            expect(await clippedElements(openButton(page))).toEqual([]);
+            expect(await clippedElements(earlyRepaymentButton(page))).toEqual([]);
             const card = await box(resultCard(page));
-            const button = await box(openButton(page));
+            const button = await box(earlyRepaymentButton(page));
             expect(button.x + button.width).toBeLessThanOrEqual(card.x + card.width + 1);
             await openFromButton(page);
 
@@ -1115,7 +1032,7 @@ test.describe("what screen readers get", () => {
         await page.goto("./?objectif=montant");
         await doubleTextSize(page);
         await field(page, "Capital à emprunter").fill("300000");
-        await openButton(page).click();
+        await earlyRepaymentButton(page).click();
         await addPayment(page, "20000", "60");
 
         // The width of the text, which can be larger than its cell.
@@ -1159,8 +1076,8 @@ test.describe("what screen readers get", () => {
 test("a capital under one cent opens the screen", async ({ page }) => {
     await page.goto("./?objectif=montant");
     await field(page, "Capital à emprunter").fill("0,004");
-    await openButton(page).click();
+    await earlyRepaymentButton(page).click();
 
-    await expect(title(page)).toBeVisible();
+    await expect(detailTitle(page)).toBeVisible();
     await expect(chart(page)).toBeVisible();
 });

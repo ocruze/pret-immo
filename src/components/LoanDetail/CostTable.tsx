@@ -2,7 +2,7 @@ import { Title } from "@mantine/core";
 import { useId } from "react";
 
 import type { LoanRow } from "../../lib/loanDetail";
-import { partColor } from "../LoanCapacity/partColor";
+import RowLabel from "../LoanCapacity/RowLabel";
 import SummaryList from "../LoanCapacity/SummaryList";
 
 import zones from "../LoanCapacity/LoanCapacity.module.css";
@@ -36,15 +36,8 @@ export default function CostTable({ title, rows, isCompared }: CostTableProps) {
                     <tbody>
                         {rows.map(({ label, note, value, simulatedValue, swatch, emphasized }) => (
                             <tr key={label} data-emphasized={emphasized || undefined}>
-                                <th scope="row" data-swatch={swatch} style={swatch === undefined ? undefined : partColor(swatch)}>
-                                    {label}
-                                    {/* The note is a block: the space only separates the words for the text of the page and the screen readers. */}
-                                    {note !== undefined && (
-                                        <>
-                                            {" "}
-                                            <span className={classes.note}>{note}</span>
-                                        </>
-                                    )}
+                                <th scope="row">
+                                    <RowLabel label={label} note={note} swatch={swatch} />
                                 </th>
                                 <td>{value}</td>
                                 <td>{simulatedValue}</td>

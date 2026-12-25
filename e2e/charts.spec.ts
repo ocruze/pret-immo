@@ -1,8 +1,20 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { box, chooseInsuranceRate, clippedElements, costsList, costsZone, doubleTextSize, earlyRepaymentButton, field, onLoan, openDetail } from "./helpers";
+import {
+    box,
+    chooseInsuranceRate,
+    clippedElements,
+    costsList,
+    costsZone,
+    doubleTextSize,
+    earlyRepaymentButton,
+    field,
+    increaseField,
+    onLoan,
+    openDetail,
+    repaidSentence,
+} from "./helpers";
 
-const repaidSentence = (page: Page) => costsZone(page).getByText(/^Vous rembourserez/);
 // The bars are pictures: they are the only hidden elements of the costs.
 const bars = (page: Page) => costsZone(page).locator("[aria-hidden='true']");
 const bar = (page: Page) => bars(page).first();
@@ -64,7 +76,7 @@ test.describe("what you will repay", () => {
         await chooseInitialCapital(page);
 
         const background = (target: Locator) => target.evaluate((element) => getComputedStyle(element).backgroundColor);
-        const swatch = (line: Locator) => line.locator("dt").evaluate((element) => getComputedStyle(element, "::before").backgroundColor);
+        const swatch = (line: Locator) => line.locator("dt > [data-swatch]").evaluate((element) => getComputedStyle(element, "::before").backgroundColor);
         const colors = ["rgb(0, 137, 123)", "rgb(183, 121, 0)", "rgb(90, 106, 214)"];
         const parts = await Promise.all(colors.map((_, index) => background(segments(page).nth(index))));
         const swatches = await Promise.all(colors.map((_, index) => swatch(legendRows(page).nth(index))));
@@ -109,7 +121,7 @@ test.describe("layout of the costs", () => {
     test("with a simulation, two bars at the same scale: the second is shorter", async ({ page }) => {
         await page.getByRole("link", { name: "Modifier ce prêt" }).click();
         await earlyRepaymentButton(page).click();
-        await field(page, "Montant de la hausse").fill("100");
+        await increaseField(page).fill("100");
 
         await expect(bars(page)).toHaveCount(2);
         const [without, withIncrease] = await Promise.all([box(bars(page).nth(0)), box(bars(page).nth(1))]);

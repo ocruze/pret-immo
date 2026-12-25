@@ -65,7 +65,7 @@ const describeCard = (simulation: Simulation, firstInstallment: FirstInstallment
     // The amount is not the installment: the card gives the new one too, after an increase or a lower installment.
     const newInstallment =
         hasReducedInstallment || installmentIncrease === "counted"
-            ? { detail: `Mensualité de crédit : ${installment} à partir de la ${simulated.installmentStart}e` }
+            ? { detail: `Mensualité de crédit : ${installment} à partir de la ${simulated.installmentStart === 1 ? "1re" : `${simulated.installmentStart}e`}` }
             : {};
     if (monthsGained > 0) {
         return {

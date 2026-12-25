@@ -1,34 +1,5 @@
-/* The bar of the costs and the columns of the chart “année par année”. Each part also has its label and its amount in ink. */
-.note {
-    margin: 0;
-    color: var(--mantine-color-dimmed);
-    font-size: var(--mantine-font-size-sm);
-}
-
-/* The colors of the parts. A forced palette (Windows high contrast) would erase them: they stay, as the parts are also written. */
-.capital {
-    --part-color: var(--pi-chart-capital);
-}
-
-.oneOffPayment {
-    --part-color: var(--pi-chart-one-off-payment);
-}
-
-.interest {
-    --part-color: var(--pi-chart-interest);
-}
-
-.insurance {
-    --part-color: var(--pi-chart-insurance);
-}
-
-/* The parts of the bar are 2 px apart: the background is the separator. */
-.stack {
-    display: flex;
-    gap: 2px;
-    height: 28px;
-}
-
+/* A part of the bar of the costs, or of a column of the chart “année par année”. Its color is that of `partColor`.
+   A forced palette (Windows high contrast) would erase it: it stays, as the parts are also written. */
 .segment {
     flex-basis: 0;
     flex-shrink: 1;

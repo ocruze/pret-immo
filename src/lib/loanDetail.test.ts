@@ -75,7 +75,6 @@ describe("the costs of the detail, without simulation", () => {
     it("gives the sentence, one bar, what is repaid, what the loan costs and the rates, as in the mockup", () => {
         const costs = detail(mockup);
 
-        expect(costs.isCompared).toBe(false);
         expect(asRead(costs.sentence)).toBe("Vous rembourserez 358 900 €.");
         expect(costs.bars.map(({ label, total, width }) => ({ label, total: asRead(total), width }))).toEqual([
             { label: undefined, total: "358 900 €", width: 1 },
@@ -221,7 +220,6 @@ describe("the costs of the detail, with a simulation", () => {
     ])("gives the total repaid and the total cost with %s", (_, entry, totalRepaid, totalCost) => {
         const costs = compared(mockup, entry);
 
-        expect(costs.isCompared).toBe(true);
         expect(lines(costs.repaymentRows).at(-1)).toEqual(["Total remboursé", "", "358 900 €", totalRepaid]);
         expect(lines(costs.costRows).at(-1)).toEqual(["Coût total", "intérêts, assurance et frais", "136 748 €", totalCost]);
         expect(asRead(costs.sentence)).toBe(`Vous rembourserez ${totalRepaid} au lieu de 358 900 €.`);

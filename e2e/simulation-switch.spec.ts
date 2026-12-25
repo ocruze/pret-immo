@@ -1,21 +1,24 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import {
-    addFinancedGuarantee,
+    addPayment,
+    amountField,
     box,
-    costLine,
-    costsTable,
     costsZone,
-    detailButton,
     detailTitle,
     doubleTextSize,
     earlyRepaymentButton,
     expectOpened,
-    field,
+    header,
+    increaseField,
+    numberField,
     openDetail,
+    paymentButton,
+    repaidSentence,
     results,
     simulationSwitch,
     simulationZone,
+    tableButton,
 } from "./helpers";
 
 const HELP = "Facultatif. Testez une hausse de la mensualité, des versements en une fois, ou les deux.";
@@ -23,22 +26,9 @@ const HELP = "Facultatif. Testez une hausse de la mensualité, des versements en
 const gain = (page: Page) => results(page).getByRole("heading", { level: 2, name: "Ce que vous gagnez" });
 const historyLength = (page: Page) => page.evaluate(() => window.history.length);
 const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
-const increaseField = (page: Page) => field(page, "Montant de la hausse");
-const addButton = (page: Page) => page.getByRole("button", { name: "Ajouter un versement" });
-const paymentButton = (page: Page, rank: number) => page.getByRole("button", { name: new RegExp(`^Versement ${rank}(?!\\d)`) });
-const payment = (page: Page, rank: number) => page.getByRole("region", { name: new RegExp(`^Versement ${rank}(?!\\d)`) });
-const amountField = (page: Page, rank: number) => payment(page, rank).getByRole("textbox", { name: "Montant", exact: true });
-const numberField = (page: Page, rank: number) => payment(page, rank).getByRole("textbox", { name: "Avec la mensualité n°", exact: true });
-const addPayment = async (page: Page, rank: number, amount: string, installmentNumber: string) => {
-    await addButton(page).click();
-    await amountField(page, rank).fill(amount);
-    await numberField(page, rank).fill(installmentNumber);
-};
 // What the simulation changes under and over its zone.
-const repaidSentence = (page: Page) => costsZone(page).getByText(/^Vous rembourserez/);
 const chart = (page: Page) => page.locator("section", { has: page.getByRole("heading", { level: 2, name: "Votre prêt, année par année" }) });
 const paymentsInChart = (page: Page) => chart(page).locator("dl:visible").getByText("Versements en une fois");
-const tableButton = (page: Page) => page.getByRole("button", { name: "Tableau d’amortissement" });
 const paymentsColumn = (page: Page) => page.getByRole("columnheader", { name: "Versements en une fois" });
 const originTitle = (page: Page) => page.getByRole("heading", { level: 1, name: "Combien pouvez-vous emprunter ?" });
 
@@ -54,7 +44,7 @@ test.describe("switch of the simulation", () => {
         await expect(simulationSwitch(page)).not.toBeChecked();
         await expect(simulationSwitch(page)).toHaveAccessibleDescription(HELP);
         await expect(simulationZone(page).getByRole("heading", { level: 2, name: "Simuler des remboursements anticipés" })).toBeVisible();
-        await expect(simulationZone(page)).toHaveText(`Simuler des remboursements anticipés${HELP}`);
+        await expect(simulationZone(page).getByRole("heading")).toHaveCount(1);
         await expect(simulationZone(page).getByRole("textbox")).toHaveCount(0);
     });
 
@@ -105,25 +95,13 @@ test.describe("switch of the simulation", () => {
 });
 
 const ORIGINS = [
-    ["the capacity", "./", "?"],
-    ["the amount", "./?objectif=montant", "?objectif=montant&"],
-    ["the purchase", "./?objectif=achat", "?objectif=achat&"],
+    ["the capacity", "./", "?", "Ma capacité maximale"],
+    ["the amount", "./?objectif=montant", "?objectif=montant&", "Un montant précis"],
+    ["the purchase", "./?objectif=achat", "?objectif=achat&", "Financer un achat"],
 ] as const;
 
 test.describe("arrival on the detail", () => {
-    for (const [name, path, query] of ORIGINS) {
-        test(`from ${name}, “Voir ce prêt en détail” opens the top of the page, on its title, with the simulation off`, async ({ page }) => {
-            await page.setViewportSize({ width: 1280, height: 500 });
-            await page.goto(path);
-
-            await detailButton(page).click();
-
-            await expect(detailTitle(page)).toBeFocused();
-            expect(await scrollY(page)).toBe(0);
-            await expect(simulationSwitch(page)).not.toBeChecked();
-            await expect(page).toHaveURL(`${query}ecran=detail`);
-        });
-
+    for (const [name, path, query, objective] of ORIGINS) {
         for (const [width, height] of [
             [1280, 500],
             [320, 640],
@@ -148,6 +126,8 @@ test.describe("arrival on the detail", () => {
 
             await expect(simulationSwitch(page)).toBeChecked();
             await expect(detailTitle(page)).toBeVisible();
+            await expect(page).toHaveTitle("Votre prêt en détail – Prêt immo");
+            await expect(header(page).locator("[aria-current]")).toHaveText(objective, { useInnerText: true });
             expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
             expect(await scrollY(page)).toBe(0);
         });
@@ -299,8 +279,8 @@ test.describe("turned off, then on again", () => {
     test("off shows the loan alone, and on gives back the amounts, the payments and the open sections", async ({ page }) => {
         await earlyRepaymentButton(page).click();
         await increaseField(page).fill("100");
-        await addPayment(page, 1, "20000", "60");
-        await addPayment(page, 2, "15000", "120");
+        await addPayment(page, "20000", "60");
+        await addPayment(page, "15000", "120");
         await paymentButton(page, 1).click();
         await expectOpened(paymentButton(page, 1));
         await tableButton(page).click();
@@ -327,7 +307,7 @@ test.describe("turned off, then on again", () => {
 
     test("a wrong field replaces the gain by a link to it, and off shows the loan alone too", async ({ page }) => {
         await earlyRepaymentButton(page).click();
-        await addPayment(page, 1, "20000", "60");
+        await addPayment(page, "20000", "60");
         await tableButton(page).click();
         await numberField(page, 1).fill("320");
         const alert = results(page).getByRole("group", { name: "Résultat non calculé" });
@@ -345,6 +325,45 @@ test.describe("turned off, then on again", () => {
         await expect(numberField(page, 1)).toHaveValue("320");
         await expect(alert).toBeVisible();
     });
+});
+
+test.describe("what screen readers get from the switch", () => {
+    test("one message stays in the page, and says the state and the result at each change", async ({ page }) => {
+        await openDetail(page);
+        const status = page.getByRole("status");
+        await expect(status).toHaveText(/^Simulation désactivée\. Vous rembourserez\s273\s000\s€\.$/);
+        // The same element: a screen reader does not read a message that arrives with its text.
+        const element = await status.elementHandle();
+
+        await simulationSwitch(page).click();
+        await expect(status).toContainText("Aucun remboursement anticipé compté.");
+        await increaseField(page).fill("100");
+        await expect(status).toHaveText(/^Votre prêt finit 3 ans et 7 mois plus tôt, économie finale : 15\s040\s€\.$/);
+        await simulationSwitch(page).click();
+
+        await expect(status).toHaveText(/^Simulation désactivée\./);
+        await expect(status).toHaveCount(1);
+        expect(await element?.evaluate((node) => node.isConnected)).toBe(true);
+    });
+});
+
+test.describe("the entries do not move while the user types", () => {
+    for (const width of [320, 768, 1280]) {
+        test(`at ${width} px, the increase keeps its place on the screen when the result comes, and when it goes`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 700 });
+            await earlyRepaymentButton(page).click();
+            await increaseField(page).focus();
+            const { y } = await box(increaseField(page));
+
+            await page.keyboard.type("1");
+            await expect(costsZone(page).getByRole("table")).toHaveCount(2);
+            await expect.poll(async () => Math.abs((await box(increaseField(page))).y - y)).toBeLessThanOrEqual(1);
+
+            await page.keyboard.press("Backspace");
+            await expect(costsZone(page).getByRole("table")).toHaveCount(0);
+            await expect.poll(async () => Math.abs((await box(increaseField(page))).y - y)).toBeLessThanOrEqual(1);
+        });
+    }
 });
 
 test.describe("layout of the zone", () => {
@@ -373,15 +392,4 @@ test.describe("layout of the zone", () => {
             }
         });
     }
-});
-
-test("at 320 px, the costs say that a guarantee paid with the loan leaves less for the project", async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 640 });
-    await addFinancedGuarantee(page, "2000");
-    await openDetail(page);
-
-    const fee = costLine(page, /^Frais de garantie/);
-    await expect(fee).toContainText(/payés avec le prêt : il vous reste 174\s064\s€ pour votre projet/);
-    await expect(fee.getByText(/^payés avec le prêt/)).toBeVisible();
-    await expect(costsTable(page, "Ce que le prêt coûte")).toHaveCount(0);
 });

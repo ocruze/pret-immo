@@ -557,7 +557,7 @@ test.describe("gauge", () => {
         // The list is the one under the title “D’où vient ce taux”.
         const origin = blockTitle(page, "D’où vient ce taux").locator("xpath=..");
         const swatchColor = (term: RegExp) =>
-            origin.locator("dt", { hasText: term }).evaluate((element) => getComputedStyle(element, "::before").backgroundColor);
+            origin.locator("dt > [data-swatch]", { hasText: term }).evaluate((element) => getComputedStyle(element, "::before").backgroundColor);
 
         expect(await swatchColor(/^Crédits en cours/)).toBe(await partColor("currentLoans"));
         expect(await swatchColor(/^Mensualité de crédit/)).toBe(await partColor("installment"));

@@ -2,7 +2,7 @@ import { calculateDebtRatio } from "./debtRatio";
 import type { simulateEarlyRepayment } from "./earlyRepayment";
 import { describeFeeSource, listCountedPayments } from "./earlyRepaymentSummary";
 import { describeMissingRates } from "./feeNote";
-import { hasInsurance, type GuaranteeType, type Insurance, type simulateLoan } from "./loan";
+import { calculateTotalCostWithFees, hasInsurance, type GuaranteeType, type Insurance, type simulateLoan } from "./loan";
 import { formatCurrency, formatDebtRatio, formatExactCurrency, formatFlooredCurrency, formatWholeCurrency } from "./number";
 import { buildRateRow, formatOptionalRate, type ChartPartKey, type SummaryRow } from "./resultSummary";
 
@@ -160,7 +160,13 @@ const buildCostRows = (loan: Loan, simulation: Simulation | null): LoanRow[] => 
             totals.totalCostIncludingFees,
             simulation === null
                 ? undefined
-                : simulation.simulated.interest + simulation.simulated.insurance + applicationFee + guaranteeFee + simulation.earlyRepaymentFees
+                : simulation.earlyRepaymentFees +
+                      calculateTotalCostWithFees({
+                          totalInterest: simulation.simulated.interest,
+                          totalInsurance: simulation.simulated.insurance,
+                          applicationFee,
+                          guaranteeFee,
+                      })
         ),
     ];
 };
@@ -176,6 +182,9 @@ const buildRateRows = (loan: Loan, isCompared: boolean): SummaryRow[] => {
     ];
 };
 
+// For screen readers: what the switch of the simulation shows when it is off.
+export const describeSimulationOff = (loan: Loan): string => `Simulation désactivée. ${buildLoanDetail(loan).sentence}`;
+
 // Everything that the section of the costs says in words and amounts.
 // `simulation`: only an early repayment with a result, which the section then compares with the loan.
 export const buildLoanDetail = (loan: Loan, simulation: Simulation | null = null) => {
@@ -187,7 +196,6 @@ export const buildLoanDetail = (loan: Loan, simulation: Simulation | null = null
     const longest = Math.max(repaid.total, withSimulation?.total ?? 0);
 
     return {
-        isCompared: simulation !== null,
         sentence:
             withSimulation === null ? `Vous rembourserez ${total}.` : `Vous rembourserez ${formatWholeCurrency(withSimulation.total)} au lieu de ${total}.`,
         bars:

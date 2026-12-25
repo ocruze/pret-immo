@@ -796,6 +796,7 @@ test.describe("detail of the selected setting", () => {
         await expect(page).toHaveURL(DETAIL_ADDRESS);
         await expect(page).toHaveTitle("Votre prêt en détail – Prêt immo");
         await expect(purchaseLink(page)).toHaveAttribute("aria-current", "true");
+        await expect(page.getByRole("switch", { name: "Simuler des remboursements anticipés" })).not.toBeChecked();
         await expect(reminder(page)).toHaveText(spaced("Votre prêt : 176 000 € à 3,69 % sur 20 ans, 1 038,00 € par mois, sans assurance."));
         await expect(backLink(page)).toHaveAttribute("href", "/pret-immo/?objectif=achat");
         await expect(costsZone(page).getByText(spaced("Vous rembourserez 249 119 €."))).toBeVisible();
