@@ -1,0 +1,14 @@
+/* A line of its own, over what follows: the help of a field. */
+.warning {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 2px;
+    color: var(--mantine-color-attention-6);
+    font-size: var(--mantine-font-size-sm);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+
+    svg {
+        flex-shrink: 0;
+    }
+}

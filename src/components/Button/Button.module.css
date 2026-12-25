@@ -1,0 +1,13 @@
+/* The size of every button. At a large text size, the label goes on several lines and the button grows. */
+.root {
+    height: auto;
+    min-height: 48px;
+    max-width: 100%;
+    padding: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
+}
+
+.label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+}

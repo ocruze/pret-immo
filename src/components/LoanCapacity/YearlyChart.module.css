@@ -11,10 +11,6 @@
     margin: 0;
     font-size: 1.25rem;
     line-height: 1.3;
-
-    @media (min-width: $mantine-breakpoint-sm) {
-        font-size: 1.5rem;
-    }
 }
 
 /* The texts of the loan and of each year are in one cell: the highest one gives its height. Only one is visible. */

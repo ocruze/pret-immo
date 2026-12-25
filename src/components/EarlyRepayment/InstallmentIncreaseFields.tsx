@@ -24,7 +24,6 @@ type InstallmentIncreaseFieldsProps = {
 
 export default function InstallmentIncreaseFields(props: InstallmentIncreaseFieldsProps) {
     const { amount, onAmountChange, start, onStartChange, errors, status, totalMonths, firstInstallment } = props;
-    const problem = describeIncreaseProblem(status);
 
     return (
         <div className={classes.block}>
@@ -43,17 +42,8 @@ export default function InstallmentIncreaseFields(props: InstallmentIncreaseFiel
                 <FrenchNumberInput
                     id={installmentIncreaseFieldName("installmentNumber")}
                     label={INSTALLMENT_INCREASE_LABELS.installmentNumber}
-                    description={
-                        <>
-                            {describeIncreaseStart(numberFromInput(start), totalMonths, firstInstallment)}
-                            {problem !== undefined && (
-                                <>
-                                    {" "}
-                                    <span className={classes.increaseProblem}>{problem}</span>
-                                </>
-                            )}
-                        </>
-                    }
+                    description={describeIncreaseStart(numberFromInput(start), totalMonths, firstInstallment)}
+                    warning={describeIncreaseProblem(status)}
                     value={start}
                     onChange={onStartChange}
                     error={errors.installmentNumber}

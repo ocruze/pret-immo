@@ -44,7 +44,7 @@
     }
 
     & thead th {
-        border-bottom: 2px solid var(--mantine-color-gray-4);
+        border-bottom: 2px solid var(--mantine-color-black);
         vertical-align: bottom;
         font-weight: 700;
         white-space: normal;

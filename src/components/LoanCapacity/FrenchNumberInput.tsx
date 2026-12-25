@@ -3,6 +3,7 @@ import { IconAlertCircle } from "@tabler/icons-react";
 import type { ClipboardEvent, DragEvent, InputEvent, KeyboardEvent } from "react";
 
 import { parseFrenchNumber } from "../../lib/number";
+import Warning from "../Warning/Warning";
 
 import classes from "./FrenchNumberInput.module.css";
 
@@ -18,12 +19,14 @@ const insertNumber = (text: string) => {
 type FrenchNumberInputProps = NumberInputProps & {
     // Shown at the right, inside the frame: "€", "€ par mois", "% par an". A number without unit, as a rank, has none.
     unit?: string;
+    // A value to check, which does not stop the calculation: between the field and its help.
+    warning?: string;
 };
 
 // Number field for French users. NumberInput handles the typed keys, but it removes the dot of an inserted "3.8".
-// The unit is read through the description, which is the only list of ids that Mantine lets through to `aria-describedby`.
+// The unit and the warning are read through the description, which is the only list of ids that Mantine lets through to `aria-describedby`.
 // The visible unit is hidden from screen readers: they would read it twice.
-export default function FrenchNumberInput({ unit, description, error, ...props }: FrenchNumberInputProps) {
+export default function FrenchNumberInput({ unit, warning, description, error, ...props }: FrenchNumberInputProps) {
     // NumberInput inserts the pasted text too. Stop the event before it, or the number is inserted twice.
     const handlePasteCapture = (event: ClipboardEvent<HTMLInputElement>) => {
         event.preventDefault();
@@ -51,6 +54,16 @@ export default function FrenchNumberInput({ unit, description, error, ...props }
         if (event.key === "PageUp" || event.key === "PageDown") event.stopPropagation();
     };
 
+    const help =
+        warning === undefined ? (
+            description
+        ) : (
+            <>
+                <Warning>{warning}</Warning>
+                {description}
+            </>
+        );
+
     return (
         <NumberInput
             decimalSeparator=","
@@ -65,11 +78,11 @@ export default function FrenchNumberInput({ unit, description, error, ...props }
             classNames={{ label: classes.label, input: classes.input, section: classes.unit, error: classes.error }}
             description={
                 unit === undefined ? (
-                    description
+                    help
                 ) : (
                     <>
                         <VisuallyHidden component="span">{unit}. </VisuallyHidden>
-                        {description}
+                        {help}
                     </>
                 )
             }

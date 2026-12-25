@@ -573,8 +573,9 @@ test.describe("increase of the installment", () => {
         await increaseField(page).fill("100");
         await startField(page).fill("250");
 
+        // The message of a value to check comes before the help.
         await expect(startField(page)).toHaveAccessibleDescription(
-            "De 1 à 299. Après 20 ans et 9 mois, en novembre 2047. Souvent possible après un ou deux ans. Le prêt est déjà remboursé : cette hausse ne compte pas"
+            "Le prêt est déjà remboursé : cette hausse ne compte pas De 1 à 299. Après 20 ans et 9 mois, en novembre 2047. Souvent possible après un ou deux ans."
         );
         await expect(resultCard(page)).toContainText("9 ans et 8 mois plus tôt");
         await expect(resultCard(page)).not.toContainText("Mensualité de crédit");

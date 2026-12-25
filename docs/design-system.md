@@ -20,8 +20,8 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 | Séparateurs et cadres                    | `#cfdad7`                                             | Cadres, séparateurs, tableaux, accordéons (`gray-3`)       |
 | Erreur                                   | `#a8201a`                                             | Erreurs de champ, alerte de saisie (`red-6`)               |
 | Fond d'erreur                            | `#fdeeec`                                             | Fond de l'alerte de saisie                                 |
-| Attention                                | `#7a4b00`                                             | Avertissement de taux, alerte « Aucune capacité »          |
-| Fond d'attention                         | `#fff4dc`                                             | Fond de l'alerte « Aucune capacité »                       |
+| Attention                                | `#7a4b00`                                             | Message à vérifier, encadré ocre                           |
+| Fond d'attention                         | `#fff4dc`                                             | Fond d'un encadré ocre                                     |
 | Texte doux sur vert                      | `#c9e0db`                                             | Libellés sur la carte de capacité                          |
 | Quadrillage                              | `#1d5c54`                                             | Fond de la carte de capacité                               |
 | Graphique : capital, intérêts, assurance | `#00897b`, `#b77900`, `#5a6ad6`                       | Barres des coûts du prêt, colonnes                         |
@@ -50,9 +50,10 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 - La section « Coûts du prêt » a un titre de niveau 2. Une phrase donne le total remboursé. Une barre le découpe en capital, intérêts et assurance. Avec un résultat de simulation, deux barres à la même échelle comparent le prêt sans et avec la simulation.
 - Les barres des coûts sont masquées aux lecteurs d’écran : la phrase, les listes et les tableaux écrivent les montants.
 - « Ce que vous remboursez » et « Ce que le prêt coûte » sont côte à côte quand chaque colonne a 20rem. Sans simulation, chacun est une liste d’un montant par ligne. Avec un résultat de simulation, chacun est un tableau à deux colonnes, « Sans » et « Avec ».
+- La note sous « Coût total » nomme seulement ce que le prêt contient : les intérêts, l’assurance saisie, les frais et les indemnités de remboursement anticipé.
 - Dans ces listes et ces tableaux, un carré de couleur relie une ligne à sa part de la barre. La ligne d’un total a un trait plus épais, à l’encre, et elle est en gras.
 - Un tableau des coûts étroit, de moins de 17em, place le libellé au-dessus de ses deux montants. Il ne défile pas.
-- Le graphique « Votre prêt, année par année » est dans le détail seulement, sur fond blanc, dans la zone basse, hors accordéon. Ses colonnes empilent de bas en haut le capital, les intérêts et l'assurance, avec les mêmes couleurs et le même séparateur de 2 px. Sa légende écrit les montants à l'encre, sans centimes.
+- Le graphique « Votre prêt, année par année » est dans le détail seulement, sur fond blanc, dans la zone basse, hors accordéon. Son titre mesure 20 px à toutes les largeurs. Ses colonnes empilent de bas en haut le capital, les intérêts et l'assurance, avec les mêmes couleurs et le même séparateur de 2 px. Sa légende écrit les montants à l'encre, sans centimes.
 - Avec une simulation, les colonnes empilent de bas en haut le capital des mensualités, les versements en une fois, les intérêts et l’assurance. La part des versements prend la couleur du Résultat (`--pi-chart-one-off-payment`). Elle existe seulement si un versement compte. Sans hausse ni versement compté, le graphique a les mots du prêt d’origine.
 - Une année que les remboursements anticipés font gagner est une colonne vide à bordure en pointillés (`gray-4`). Une note l’explique sous l’axe.
 - Exception : sans année choisie, ce graphique écrit les montants de la première et de la dernière année seulement. Le tableau d'amortissement donne les montants de chaque année. La note sous l’axe commence par le titre de l’axe, « Année du prêt ».
@@ -109,11 +110,49 @@ Une situation a un seul composant, sur tous les écrans.
 
 ### Pour les deux
 
-- Chaque groupe a un nom, à 8 px au-dessus du choix. Le nom est visible ou réservé aux lecteurs d’écran.
+- Chaque groupe a un nom. Un nom visible est à 8 px au-dessus du choix. Sinon le nom est réservé aux lecteurs d’écran.
 - Les flèches du clavier changent l’option. Le contour de focus entoure la tuile ou l’option.
 - En couleurs forcées, la tuile choisie garde sa coche et son cadre de 2 px. L’option choisie de la barre garde un cadre de 2 px.
 - Si l’utilisateur demande moins de mouvement, les tuiles et la barre changent sans animation.
 - Le thème n’active pas `respectReducedMotion`. Avec ce réglage, un accordéon n’annonce plus la fin de son ouverture, et le champ visé ne prend pas le focus.
+
+## Messages
+
+| Ce que l’écran dit                                  | Composant                                                      |
+| --------------------------------------------------- | -------------------------------------------------------------- |
+| Un champ est faux                                   | Message rouge sous le champ, et encadré rouge dans le panneau  |
+| Un champ est à vérifier                             | Message ocre sous le champ                                     |
+| Un champ de la carte d’achat est faux ou à vérifier | Encadré au-dessus de la carte, qui nomme la durée ou l’apport  |
+| Le résultat demande une décision                    | Encadré ocre : aucune capacité, somme qui manque, taux anciens |
+| Une section fermée contient un problème             | Texte rouge « à corriger » ou message ocre dans son titre      |
+| Il manque une saisie ou un choix pour calculer      | Phrase simple de 18 px dans le panneau, sans couleur           |
+| Un montant a une précision                          | Note de 14 px sous le libellé, en texte secondaire, sans icône |
+
+- Le message rouge et le message ocre ont une icône de 20 px, masquée aux lecteurs d’écran. Le texte est en 14 px et en graisse 600, à 6 px de l’icône.
+- Le message ocre est le composant `Warning`. Le calcul continue et le résultat reste affiché.
+- Sous un champ, le message est entre le champ et son aide. Le message décrit le champ pour les lecteurs d’écran. `FrenchNumberInput` a la propriété `warning` pour cela.
+- Un champ en erreur n’a pas de message ocre.
+- Dans le titre d’un versement, une erreur est en rouge et en graisse 600, comme la valeur « à corriger » d’une section.
+- Dans un encadré rouge, chaque lien vers un champ à corriger est en graisse 600.
+- Un taux très élevé dans la carte d’achat a pour titre « Taux très élevé sur 25 ans ». Le titre nomme chaque durée concernée, et « l’autre durée » pour la colonne libre.
+
+## Boutons
+
+| Besoin                            | Composant                                    |
+| --------------------------------- | -------------------------------------------- |
+| L’action principale d’un bloc     | Bouton plein, un seul par bloc               |
+| Une autre action                  | Bouton à contour                             |
+| Retirer une saisie                | Bouton à contour rouge, à la fin de son bloc |
+| Remettre une valeur dans un champ | Lien sous le champ                           |
+
+- Tous les boutons ont un texte de 16 px, une marge intérieure de 20 px sur les côtés et une hauteur de 48 px au moins.
+- Le thème porte ces réglages. Un composant ne choisit pas la taille d’un bouton.
+- Le libellé d’un bouton passe à la ligne quand la place manque. Le bouton grandit.
+
+## Tableaux
+
+- Les titres de colonnes ont un trait de 2 px à l’encre dessous et une graisse de 700. La règle vaut pour le tableau d’amortissement, les coûts « Sans » et « Avec » et la carte d’achat.
+- La carte d’achat a deux lignes d’en-tête, chacune sous ce trait. Les durées sont les titres de colonnes. « Apport utilisé » et « Taux » sont en 14 px et en graisse 600.
 
 ## Contrastes
 

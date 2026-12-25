@@ -30,7 +30,14 @@ import { buildYourLoan, type Loan } from "../../lib/loanDetail";
 import { formatCurrency, formatExactCurrency, numberFromInput } from "../../lib/number";
 import { objectiveSearch, type Objective, type Screen } from "../../lib/objective";
 import { validatePurchaseInputs, type PurchaseInputs } from "../../lib/purchase";
-import { buildPurchaseCard, buildPurchaseComparison, buildPurchaseLoan, INITIAL_PURCHASE_SELECTION, keepSelection } from "../../lib/purchaseCard";
+import {
+    buildPurchaseCard,
+    buildPurchaseComparison,
+    buildPurchaseLoan,
+    describeHighRates,
+    INITIAL_PURCHASE_SELECTION,
+    keepSelection,
+} from "../../lib/purchaseCard";
 import { PURCHASE_RATES } from "../../lib/purchaseRates";
 import { buildPurchaseSummary } from "../../lib/purchaseSummary";
 import { buildResultSummary } from "../../lib/resultSummary";
@@ -284,9 +291,6 @@ export default function LoanCapacity(props: LoanCapacityProps) {
     if (isPurchase && keptSelection !== purchaseSelection) setPurchaseSelection(keptSelection);
     // The errors of the card, after the errors of the form.
     const purchaseErrorFields = listErrorFields({ ...fieldErrors, ...purchaseErrors }, insuranceMode);
-    const purchaseRateWarning = [...Object.values(purchaseInputs.rates), purchaseInputs.otherRate]
-        .map((rate) => getInterestRateWarning(rate))
-        .find((warning) => warning !== undefined);
     const purchaseSetting = { ...purchaseCardParams, card: purchaseCard, selection: keptSelection, guaranteeType };
     const purchaseSummary = isPurchase ? buildPurchaseSummary(purchaseSetting) : null;
     const summary =
@@ -423,7 +427,7 @@ export default function LoanCapacity(props: LoanCapacityProps) {
                             summary={purchaseSummary}
                             errors={purchaseErrors}
                             errorFields={purchaseErrorFields}
-                            rateWarning={purchaseRateWarning}
+                            highRates={describeHighRates(purchaseInputs)}
                             form={form}
                             selection={keptSelection}
                             onSelectionChange={setPurchaseSelection}

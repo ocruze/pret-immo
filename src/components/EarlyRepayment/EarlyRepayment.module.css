@@ -1,8 +1,3 @@
-.paymentButtonLabel {
-    white-space: normal;
-    overflow-wrap: anywhere;
-}
-
 /* The zone of the simulation starts under a green line. */
 .zone {
     border-top: 2px solid var(--mantine-primary-color-filled);
@@ -239,9 +234,7 @@
 }
 
 .paymentName,
-.paymentSummary,
-.paymentProblem,
-.increaseProblem {
+.paymentSummary {
     display: block;
     overflow-wrap: anywhere;
 }
@@ -255,14 +248,8 @@
 
     &[data-error] {
         color: var(--mantine-color-error);
+        font-weight: 600;
     }
-}
-
-.paymentProblem,
-.increaseProblem {
-    color: var(--mantine-color-attention-6);
-    font-size: var(--mantine-font-size-sm);
-    font-weight: 600;
 }
 
 .paymentContent {
@@ -272,18 +259,8 @@
     gap: var(--mantine-spacing-md);
 }
 
-.warning {
-    padding: var(--mantine-spacing-md);
-    background-color: var(--mantine-color-attention-1);
-}
-
-/* At a large text size, the label goes on several lines and the button grows. */
 .paymentButton {
     align-self: flex-start;
-    height: auto;
-    min-height: 48px;
-    max-width: 100%;
-    padding-block: var(--mantine-spacing-sm);
 }
 
 .firstInstallment {

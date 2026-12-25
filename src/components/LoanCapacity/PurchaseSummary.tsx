@@ -18,7 +18,7 @@ type PurchaseSummaryProps = {
 
 // The selected setting, under the card: the installment and its verdict, the savings, the loan, then the way to its detail.
 export default function PurchaseSummary({ summary, onOpenDetail }: PurchaseSummaryProps) {
-    if (summary.kind === "unavailable") return <Text fw={600}>{summary.message}</Text>;
+    if (summary.kind === "unavailable") return <Text size="lg">{summary.message}</Text>;
 
     const { context, loan, savings, yourLoan, shortfall } = summary;
 

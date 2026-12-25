@@ -8,6 +8,7 @@ import {
     buildPurchaseCard,
     buildPurchaseComparison,
     buildPurchaseLoan,
+    describeHighRates,
     describePurchaseCell,
     findSelectedCell,
     INITIAL_PURCHASE_SELECTION,
@@ -411,5 +412,31 @@ describe("buildPurchaseLoan", () => {
         ["a free setting that is not calculated", { selection: { row: "other", column: "other" } }],
     ])("gives nothing with %s", (_, options) => {
         expect(loanOf(options)).toBeNull();
+    });
+});
+
+describe("the title of the warning about a very high rate", () => {
+    const title = (rates: Partial<PurchaseInputs["rates"]>, otherRate?: number) => {
+        const result = describeHighRates({ rates: { ...INPUTS.rates, ...rates }, otherRate });
+        return result === undefined ? undefined : plain(result);
+    };
+
+    // 10 % is the limit of the form: only a rate above it is very high.
+    it("is absent up to 10 %", () => {
+        expect(title({ 25: 10 }, 10)).toBeUndefined();
+    });
+
+    it("names the duration with a rate above 10 %", () => {
+        expect(title({ 25: 12 })).toBe("Taux très élevé sur 25 ans");
+    });
+
+    it("names each duration, and the free column last", () => {
+        expect(title({ 20: 11, 25: 12 })).toBe("Taux très élevé sur 20 ans et sur 25 ans");
+        expect(title({}, 12)).toBe("Taux très élevé sur l’autre durée");
+        expect(title({ 15: 11 }, 12)).toBe("Taux très élevé sur 15 ans et sur l’autre durée");
+    });
+
+    it("ignores an empty rate, and a rate in error", () => {
+        expect(title({ 15: undefined, 20: 101, 25: -3 })).toBeUndefined();
     });
 });

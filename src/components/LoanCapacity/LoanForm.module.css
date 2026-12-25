@@ -13,10 +13,6 @@
     gap: var(--mantine-spacing-lg);
 }
 
-.helpLine {
-    display: block;
-}
-
 .durationHeader {
     display: flex;
     align-items: baseline;

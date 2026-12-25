@@ -83,8 +83,10 @@
         background-color: var(--mantine-color-gray-0);
     }
 
+    /* “Taux” names a row of fields, not a column. */
     & thead tr:last-child th {
         font-size: var(--mantine-font-size-sm);
+        font-weight: 600;
         text-align: left;
     }
 }

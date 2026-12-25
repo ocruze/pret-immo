@@ -247,7 +247,7 @@ test.describe("form", () => {
         expect((await box(error)).y).toBeGreaterThanOrEqual((await box(rate)).y + (await box(rate)).height);
 
         await rate.fill("15");
-        const warning = page.getByText(/^Attention : Ce taux est très élevé/);
+        const warning = page.getByText("Ce taux est très élevé. Vérifiez votre saisie.", { exact: true });
         await expect(warning).toBeVisible();
         expect((await box(warning)).y).toBeGreaterThanOrEqual((await box(rate)).y + (await box(rate)).height);
     });

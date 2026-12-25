@@ -193,16 +193,8 @@ export default function LoanForm({
                             label={FIELD_LABELS.interestRate}
                             required
                             unit="% par an"
-                            description={
-                                <>
-                                    <span className={classes.helpLine}>Taux nominal, sans l’assurance.</span>
-                                    {interestRateWarning !== undefined && (
-                                        <Text component="span" className={classes.helpLine} size="sm" fw={600} c="attention">
-                                            Attention : {interestRateWarning}
-                                        </Text>
-                                    )}
-                                </>
-                            }
+                            description="Taux nominal, sans l’assurance."
+                            warning={interestRateWarning}
                             step={0.1}
                             {...form.getInputProps("interestRate")}
                             error={errors.interestRate}

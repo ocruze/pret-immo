@@ -131,7 +131,7 @@ describe("the costs of the detail: without fees or insurance", () => {
         ]);
         expect(lines(costs.costRows)).toEqual([
             ["Intérêts", "", "96 936 €"],
-            ["Coût total", "intérêts et assurance", "96 936 €"],
+            ["Coût total", "intérêts", "96 936 €"],
         ]);
         expect(costs.bars[0].parts.map((part) => part.key)).toEqual(["capital", "interest"]);
     });
@@ -169,7 +169,7 @@ describe("the costs of the detail: the guarantee fee", () => {
         const { costRows } = detail({ principal: 176064, guaranteeFee: 2000 });
 
         expect(lines(costRows)[1]).toEqual(["Frais de garantie", "payés comptant", "2 000 €"]);
-        expect(lines(costRows).at(-1)).toEqual(["Coût total", "intérêts, assurance et frais", "98 936 €"]);
+        expect(lines(costRows).at(-1)).toEqual(["Coût total", "intérêts et frais", "98 936 €"]);
     });
 });
 
@@ -277,8 +277,8 @@ describe("the costs of the detail, with a simulation", () => {
         const withPayment = compared({ principal: 200000 }, { oneOffPayments: [shorten(20000, 60)] });
         const withIncrease = compared({ principal: 200000 }, { installmentIncrease: increase });
 
-        expect(withPayment.costRows.at(-1)?.note).toBe("intérêts, assurance et frais");
-        expect(withIncrease.costRows.at(-1)?.note).toBe("intérêts et assurance");
+        expect(withPayment.costRows.at(-1)?.note).toBe("intérêts et frais");
+        expect(withIncrease.costRows.at(-1)?.note).toBe("intérêts");
     });
 
     it("says after the missing elements of a partial TAEG that it is the one of the loan without the simulation", () => {
@@ -305,7 +305,7 @@ describe("the costs of the detail of a purchase", () => {
         expect(lines(costs.costRows)).toEqual([
             ["Intérêts", "", "73 119 €"],
             ["Frais de dossier et de courtage", "payés comptant", "1 000 €"],
-            ["Coût total", "intérêts, assurance et frais", "74 119 €"],
+            ["Coût total", "intérêts et frais", "74 119 €"],
         ]);
         expect(costs.rateRows.map(({ label, note = "", value }) => [label, note, asRead(value)])).toEqual([
             ["TAEG partiel", "assurance non saisie", "3,82 %"],
@@ -368,7 +368,7 @@ describe("the block “Votre prêt”", () => {
         expect(buildYourLoan(loan, { objective: "capacity", income: null })).toEqual({
             rows: [
                 { label: "Taux d’endettement", value: "non calculé", note: "il dépend de votre revenu, non saisi" },
-                { label: "Coût total", value: `106${NNBSP}523${EURO}`, note: "intérêts et assurance" },
+                { label: "Coût total", value: `106${NNBSP}523${EURO}`, note: "intérêts" },
                 { label: "TAEG partiel", value: `3,87${NBSP}%`, note: "assurance et frais de dossier et de courtage non saisis" },
             ],
             warning: null,
@@ -397,7 +397,7 @@ describe("the block “Votre prêt”", () => {
             rows: [
                 { label: "Capital emprunté", value: `176${NNBSP}000${EURO}`, note: capitalNote },
                 { label: "Taux d’endettement", value: `28,8${NBSP}%`, note: `1${NNBSP}038,00${EURO} par mois sur un revenu de 3${NNBSP}600,00${EURO}` },
-                { label: "Coût total", value: `74${NNBSP}119${EURO}`, note: "intérêts, assurance et frais" },
+                { label: "Coût total", value: `74${NNBSP}119${EURO}`, note: "intérêts et frais" },
                 { label: "TAEG partiel", value: `3,82${NBSP}%`, note: "assurance non saisie" },
             ],
             warning: null,
@@ -411,5 +411,31 @@ describe("the block “Votre prêt”", () => {
 
         expect(rows.at(-1)?.value).toBe("—");
         expect(warning).toBe("Les frais atteignent ou dépassent la capacité d’emprunt : le TAEG et le taux effectif hors assurance ne sont pas calculables.");
+    });
+});
+
+// The note names only what the loan has: the insurance when one is entered, and the fees, those of the early repayment included.
+describe("the note of the total cost", () => {
+    const insurance: Insurance = { mode: "flat", monthlyPremium: 30 };
+
+    it.each<[string, string, Omit<Scenario, "principal">]>([
+        ["without insurance or fees", "intérêts", {}],
+        ["with an insurance, without fees", "intérêts et assurance", { insurance }],
+        ["with fees, without insurance", "intérêts et frais", { applicationFee: 1000 }],
+        ["with an insurance and fees", "intérêts, assurance et frais", { insurance, guaranteeFee: 2000 }],
+    ])("says, %s, “%s” in the detail and in “Votre prêt”", (_, note, scenario) => {
+        const loan = loanOf({ principal: 200000, ...scenario });
+
+        expect(buildLoanDetail(loan).costRows.at(-1)?.note).toBe(note);
+        expect(buildYourLoan(loan, { objective: "amount" }).rows.find((row) => row.label === "Coût total")?.note).toBe(note);
+    });
+
+    it.each<[string, string, Omit<Scenario, "principal">]>([
+        ["without insurance", "intérêts et frais", {}],
+        ["with an insurance", "intérêts, assurance et frais", { insurance }],
+    ])("counts the fees of the early repayment as fees, %s: “%s”", (_, note, scenario) => {
+        const costs = compared({ principal: 200000, ...scenario }, { oneOffPayments: [shorten(20000, 60)] });
+
+        expect(costs.costRows.at(-1)?.note).toBe(note);
     });
 });

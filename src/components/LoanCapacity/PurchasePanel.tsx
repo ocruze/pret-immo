@@ -27,6 +27,8 @@ const VIEW_OPTIONS: { value: PurchaseView; label: string }[] = [
     { value: "installment", label: "Mensualités" },
     { value: "interest", label: "Intérêts" },
 ];
+// Under the title of the warning about a very high rate.
+const HIGH_RATES_ADVICE = "Vérifiez votre saisie. Le calcul utilise ce taux.";
 // The sentence over a narrow card, which shows one value in each cell.
 const VIEW_CAPTIONS: Record<PurchaseView, string> = {
     installment: "Mensualités de crédit, en euros par mois. Touchez une case pour voir le détail.",
@@ -40,7 +42,8 @@ type PurchasePanelProps = {
     errors: PurchaseInputErrors;
     // The fields in error, of the form and of the card.
     errorFields: ErrorField[];
-    rateWarning: string | undefined;
+    // The title of the warning about a very high rate, which names its durations.
+    highRates: string | undefined;
     form: UseFormReturnType<LoanFormValues>;
     selection: PurchaseSelection;
     onSelectionChange: (selection: PurchaseSelection) => void;
@@ -52,7 +55,7 @@ type PurchasePanelProps = {
 
 // The panel of the purchase: the card that compares the contributions and the durations, then the selected setting.
 export default function PurchasePanel(props: PurchasePanelProps) {
-    const { card, summary, errors, errorFields, rateWarning, form, selection, onSelectionChange, view, onViewChange, onFocusField, onOpenDetail } = props;
+    const { card, summary, errors, errorFields, highRates, form, selection, onSelectionChange, view, onViewChange, onFocusField, onOpenDetail } = props;
     const errorSummary = errorFields.length === 0 ? null : describePurchaseErrors(errorFields);
     const selectedCell = findSelectedCell(card, selection);
 
@@ -63,6 +66,7 @@ export default function PurchasePanel(props: PurchasePanelProps) {
         const cell = selectedCell === null ? missing : `${describePurchaseCell(selectedCell, selection.column)}.`;
         const shortfall = summary?.kind === "setting" && summary.shortfall !== null ? `${summary.shortfall.title}.` : "";
         const missingRates = summary?.kind === "setting" ? summary.yourLoan?.warning : null;
+        const rateWarning = highRates === undefined ? "" : `${highRates}. ${HIGH_RATES_ADVICE}`;
         return [cell, shortfall, missingRates, rateWarning].filter(Boolean).join(" ");
     };
 
@@ -99,10 +103,17 @@ export default function PurchasePanel(props: PurchasePanelProps) {
                 />
             )}
 
-            {rateWarning !== undefined && (
-                <Text size="sm" fw={600} c="attention">
-                    Attention : {rateWarning}
-                </Text>
+            {highRates !== undefined && (
+                <Alert
+                    color="attention"
+                    title={highRates}
+                    icon={<IconAlertCircle aria-hidden="true" />}
+                    classNames={{ root: classes.alert, title: classes.alertTitle, message: classes.alertMessage }}
+                    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the Mantine component renders the group role
+                    role="group"
+                >
+                    {HIGH_RATES_ADVICE}
+                </Alert>
             )}
 
             {errorSummary !== null && <ErrorAlert {...errorSummary} errorFields={errorFields} onFocusField={onFocusField} />}

@@ -209,7 +209,7 @@ test.describe("visual identity", () => {
         const error = "rgb(168, 32, 26)";
 
         await field(page, INTEREST_RATE_FIELD).fill("15");
-        await expect(page.getByText(/^Attention :/)).toHaveCSS("color", attention);
+        await expect(page.getByText("Ce taux est très élevé. Vérifiez votre saisie.", { exact: true })).toHaveCSS("color", attention);
         await field(page, CURRENT_LOANS_FIELD).fill("1000");
         await expect(page.getByText("Aucune capacité d’emprunt calculable", { exact: true })).toHaveCSS("color", attention);
 
