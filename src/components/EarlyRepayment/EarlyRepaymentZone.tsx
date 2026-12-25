@@ -1,4 +1,4 @@
-import { Switch, Text, Title, VisuallyHidden } from "@mantine/core";
+import { Text, Title, VisuallyHidden } from "@mantine/core";
 import { useId, useRef, type RefObject } from "react";
 
 import { buildEarlyRepaymentSummary, describeEarlyRepaymentStatus, type EarlyRepaymentSummary } from "../../lib/earlyRepaymentSummary";
@@ -61,24 +61,23 @@ export default function EarlyRepaymentZone({ earlyRepayment, reading, loan, swit
                         <Title order={2} className={`${zones.panelTitle} ${classes.switchTitle}`}>
                             <label htmlFor={switchId}>Simuler des remboursements anticipés</label>
                         </Title>
-                        <Switch
-                            ref={switchRef}
-                            id={switchId}
-                            checked={isOn}
-                            onChange={(event) => onToggle(event.currentTarget.checked)}
-                            aria-describedby={helpId}
-                            // Right angles, without the dot of Mantine in the thumb.
-                            radius={0}
-                            withThumbIndicator={false}
-                            classNames={{
-                                root: classes.switch,
-                                body: classes.switchBody,
-                                input: classes.switchInput,
-                                track: classes.track,
-                                thumb: classes.thumb,
-                                trackLabel: classes.trackLabel,
-                            }}
-                        />
+                        {/* A native field: the Switch of Mantine puts a block inside a label, which HTML does not allow. */}
+                        <span className={classes.switch}>
+                            <input
+                                ref={switchRef}
+                                id={switchId}
+                                type="checkbox"
+                                // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- a native checkbox gives its state: HTML forbids `aria-checked` on it
+                                role="switch"
+                                className={classes.switchInput}
+                                checked={isOn}
+                                onChange={(event) => onToggle(event.currentTarget.checked)}
+                                aria-describedby={helpId}
+                            />
+                            <span className={classes.track} aria-hidden="true">
+                                <span className={classes.thumb} />
+                            </span>
+                        </span>
                     </div>
                     <Text id={helpId}>Facultatif. Testez une hausse de la mensualité, des versements en une fois, ou les deux.</Text>
                     {/* Always in the page, with the simulation on or off: screen readers read each change of the message. */}

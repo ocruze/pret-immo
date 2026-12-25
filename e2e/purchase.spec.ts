@@ -297,6 +297,38 @@ test.describe("card", () => {
         await expect(page.getByRole("contentinfo").getByRole("link", { name: /^Taux moyens \(Observatoire Crédit Logement\/CSA\)/ })).toBeVisible();
     });
 
+    test("the three rates are mandatory, and the free fields are not", async ({ page }) => {
+        await expect(table(page).getByRole("rowheader", { name: /^Taux/ })).toHaveText(/^Taux \*/);
+        for (const years of [15, 20, 25]) {
+            // oxlint-disable-next-line no-await-in-loop -- one assertion after the other keeps the failure readable
+            await expect(rate(page, years)).toHaveAttribute("required");
+        }
+        for (const free of [otherRate(page), otherDuration(page), otherContribution(page)]) {
+            // oxlint-disable-next-line no-await-in-loop -- one assertion after the other keeps the failure readable
+            await expect(free).not.toHaveAttribute("required");
+        }
+    });
+
+    test("the limits of the free fields are over the card, before any error, and are read with the fields", async ({ page }) => {
+        const durationRange = results(page).getByText(spaced("« Autre durée » : de 1 à 25 ans."));
+        const contributionRange = results(page).getByText(spaced("« Autre apport » : 60 000 € au plus."));
+
+        await expect(durationRange).toBeVisible();
+        await expect(contributionRange).toBeVisible();
+        expect((await box(contributionRange)).y).toBeLessThan((await box(table(page))).y);
+        await expect(otherDuration(page)).toHaveAccessibleDescription(spaced("ans. « Autre durée » : de 1 à 25 ans."));
+        await expect(otherContribution(page)).toHaveAccessibleDescription(spaced("€. « Autre apport » : 60 000 € au plus."));
+
+        await field(page, "Apport disponible").fill("30000");
+        await expect(otherContribution(page)).toHaveAccessibleDescription(spaced("€. « Autre apport » : 30 000 € au plus."));
+
+        // Without the price, the maximum is not known.
+        await field(page, "Prix du bien").fill("");
+        await expect(durationRange).toBeVisible();
+        await expect(results(page).getByText(/« Autre apport » :/)).toHaveCount(0);
+        await expect(otherContribution(page)).toHaveAccessibleDescription("€.");
+    });
+
     test("a cell gives the installment and the interest: 1 000,05 € for 40 000 € over 20 years", async ({ page }) => {
         await rate(page, 20).fill("3,27");
         const target = cell(page, "40 000 € d’apport, 20 ans");
@@ -357,8 +389,10 @@ test.describe("card", () => {
         const [background, stripe] = ["rgb(255, 244, 220)", "rgb(236, 210, 154)"];
         await expect(target).toHaveCSS(
             "background-image",
-            `repeating-linear-gradient(45deg, ${background} 0px, ${background} 7px, ${stripe} 7px, ${stripe} 10px)`
+            // The dark corner is what the eye sees: the hatching alone has too little contrast.
+            `linear-gradient(225deg, rgb(122, 75, 0) 0px, rgb(122, 75, 0) 9px, rgba(0, 0, 0, 0) 9px), repeating-linear-gradient(45deg, ${background} 0px, ${background} 7px, ${stripe} 7px, ${stripe} 10px)`
         );
+        await expect(legend(page).locator("xpath=following-sibling::*/span")).toHaveCSS("background-image", /^linear-gradient\(225deg, rgb\(122, 75, 0\)/);
         await expect(legend(page).locator("xpath=following-sibling::*/span")).toHaveCSS("border-color", stripe);
         await expect(cell(page, "30 000 € d’apport, 25 ans")).toHaveCSS("background-image", "none");
     });
@@ -482,7 +516,10 @@ test.describe("errors", () => {
             "Taux sur 25 ans : le taux d’intérêt ne peut pas être négatif",
         ]);
         await expect(rate(page, 20)).toHaveAttribute("aria-invalid", "true");
-        await expect(rate(page, 20)).toHaveAccessibleDescription(/Veuillez saisir le taux d’intérêt/);
+        // The message that the screen shows is the one that is read with the field.
+        const line = alert(page).getByRole("listitem").first();
+        await expect(rate(page, 20)).toHaveAttribute("aria-describedby", new RegExp(`^${await line.getAttribute("id")} `));
+        await expect(rate(page, 20)).toHaveAccessibleDescription("Taux sur 20 ans : veuillez saisir le taux d’intérêt %.");
         await expect(rows(page).first().getByRole("button")).toHaveCount(1);
         await expect(cell(page, "60 000 € d’apport, 15 ans")).toBeVisible();
         await expect(legend(page)).toBeVisible();
@@ -502,6 +539,9 @@ test.describe("errors", () => {
             "Autre durée : la durée doit être comprise entre 1 et 25 ans",
             spaced("Autre apport : l’apport ne peut pas dépasser 60 000 €"),
         ]);
+        await expect(otherDuration(page)).toHaveAccessibleDescription(
+            spaced("Autre durée : la durée doit être comprise entre 1 et 25 ans ans. « Autre durée » : de 1 à 25 ans.")
+        );
         await expect(rows(page).last().getByRole("button")).toHaveCount(0);
         await expect(rows(page).first().getByRole("button")).toHaveCount(3);
 

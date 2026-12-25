@@ -134,9 +134,9 @@ test.describe("arrival on the detail", () => {
     }
 });
 
-// The track and the thumb are a decoration of Mantine, next to the input that has the role.
-const track = (page: Page) => simulationZone(page).locator(".mantine-Switch-track");
-const thumb = (page: Page) => simulationZone(page).locator(".mantine-Switch-thumb");
+// The track and the thumb are a decoration, next to the input that has the role.
+const track = (page: Page) => simulationSwitch(page).locator("xpath=following-sibling::span");
+const thumb = (page: Page) => track(page).locator("span");
 
 const look = async (page: Page) => {
     const [trackBox, thumbBox] = await Promise.all([box(track(page)), box(thumb(page))]);
@@ -181,6 +181,13 @@ test.describe("look of the switch", () => {
         expect((await box(title)).height).toBeGreaterThanOrEqual(44);
         await title.click();
         await expect(simulationSwitch(page)).toBeChecked();
+    });
+
+    test("has no block inside a label: HTML allows only text and inline elements there", async ({ page }) => {
+        await openDetail(page);
+
+        await expect(simulationZone(page).locator("label")).toHaveCount(1);
+        await expect(simulationZone(page).locator("label :is(div, p)")).toHaveCount(0);
     });
 
     test("shows the focus outline of the page around its track", async ({ page }) => {

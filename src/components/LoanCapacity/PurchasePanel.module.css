@@ -19,6 +19,10 @@
     margin-bottom: 10px;
 }
 
+.ranges {
+    display: block;
+}
+
 .legend {
     display: flex;
     flex-wrap: wrap;
@@ -52,5 +56,5 @@
 .hatchSwatch {
     width: 22px;
     border: 1px solid var(--pi-hatch-stripe);
-    background-image: var(--pi-hatch);
+    background-image: linear-gradient(225deg, var(--pi-over-limit) 0 6px, transparent 6px), var(--pi-hatch);
 }

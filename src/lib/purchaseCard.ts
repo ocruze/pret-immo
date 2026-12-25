@@ -72,7 +72,12 @@ export const buildPurchaseCard = (params: PurchaseCardParams) => {
     const addShade = (cell: ReturnType<typeof buildCell>) =>
         cell === null ? null : { ...cell, shade: cell.hasLoan && !cell.isOverLimit ? interestShade(cell.setting.totalInterest, maxInterest) : null };
 
-    return { rows: rows.map((row) => ({ contribution: row.contribution, cells: row.cells.map(addShade) })), otherRow: otherRow.map(addShade) };
+    return {
+        rows: rows.map((row) => ({ contribution: row.contribution, cells: row.cells.map(addShade) })),
+        otherRow: otherRow.map(addShade),
+        // The limit of the free contribution. An error in the form leaves it unknown.
+        maxContribution: isFormValid ? maxContribution : undefined,
+    };
 };
 
 export type PurchaseCard = ReturnType<typeof buildPurchaseCard>;

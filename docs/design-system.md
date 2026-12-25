@@ -27,7 +27,7 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 | Graphique : capital, intérêts, assurance | `#00897b`, `#b77900`, `#5a6ad6`                       | Barres des coûts du prêt, colonnes                         |
 | Graphique : versements en une fois       | `#0a433d` (Résultat)                                  | Colonnes et légende des remboursements anticipés           |
 | Carte d’achat : intérêts, 5 teintes      | `#e6f0ed`, `#c9ded9`, `#acccc5`, `#8fbab1`, `#60a193` | Cases de la carte et légende (`interest-0` à `interest-4`) |
-| Carte d’achat : plus de 35 %             | `#fff4dc` rayé de `#ecd29a`                           | Hachures d’une case et de la légende                       |
+| Carte d’achat : plus de 35 %             | `#fff4dc` rayé de `#ecd29a`, coin `#7a4b00`           | Hachures et coin d’une case et de la légende               |
 
 ## Règles d'emploi
 
@@ -40,7 +40,7 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 - L’écran « Votre prêt en détail » est une suite de zones sur toute la largeur, de haut en bas : en-tête, « Coûts du prêt », simulation, zone basse. L’en-tête a le retour, le titre et le rappel du prêt. Un trait vert de 2 px (Action) sépare les zones, à toutes les largeurs. Ce trait est une bordure : il reste visible en couleurs forcées.
 - La simulation est toujours dans le détail. Un interrupteur l’active. Désactivée, la zone n’a que l’interrupteur et sa phrase d’aide, sur fond blanc et sur toute la largeur. Les coûts, le graphique et le tableau montrent alors le prêt d’origine. La saisie est gardée.
 - Activée, la simulation a deux parties, la saisie et « Ce que vous gagnez », côte à côte à partir de 992 px et l’une sous l’autre en dessous.
-- L’interrupteur (`Switch` de Mantine) a pour libellé le titre de niveau 2 « Simuler des remboursements anticipés ». Il mesure 52 × 28 px, avec des angles droits et un curseur carré. Désactivé, il a un cadre gris (`gray-4`) et un curseur gris. Activé, il est vert plein (Action) avec un curseur blanc. Sa cible mesure au moins 44 px. En couleurs forcées, il prend les couleurs du système.
+- L’interrupteur est une case à cocher native avec le rôle `switch` : le `Switch` de Mantine place un bloc dans un `label`, ce que HTML interdit. L’interrupteur a pour libellé le titre de niveau 2 « Simuler des remboursements anticipés ». Il mesure 52 × 28 px, avec des angles droits et un curseur carré. Désactivé, il a un cadre gris (`gray-4`) et un curseur gris. Activé, il est vert plein (Action) avec un curseur blanc. Sa cible mesure au moins 44 px. En couleurs forcées, il prend les couleurs du système.
 - L’interrupteur ne change pas de place quand on l’actionne. À partir de 992 px, son titre garde la largeur de la colonne de saisie dans les deux états. Quand une saisie ou l’interrupteur change la hauteur des coûts au-dessus, la page défile de la même hauteur : le champ saisi reste au même endroit de l’écran. Sous 768 px, l’interrupteur est au bord droit.
 - La saisie a trois blocs, chacun sous un trait fin (`gray-3`) : « Début du prêt », la hausse de la mensualité et les versements en une fois. Les deux derniers ont une étiquette (« Chaque mois », « Ponctuel »), un titre de niveau 3 et une phrase d’aide.
 - Une étiquette dit quand la somme est payée. Elle est au-dessus d’un titre, sur fond doux (`#dde8e5`), en 14 px et en graisse 600. Elle n’est pas un bouton.
@@ -64,9 +64,10 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 - Quand la souris quitte le graphique, les textes du prêt reviennent. Avec le doigt, l’année reste choisie. Un toucher sur la même année ou en dehors du graphique la retire. Le défilement de la page reste possible depuis le graphique.
 - Les colonnes et l'axe sont masqués aux lecteurs d'écran et ne prennent pas le focus : la phrase, la légende et le tableau portent l'information.
 - Dans la carte d’achat, plus une case est foncée, plus les intérêts sont élevés. Le fond remplit toute la cellule. La case écrit aussi les montants.
-- Une case au-dessus de la limite d’endettement est hachurée, sans teinte. Les lecteurs d’écran entendent « plus de 35 % d’endettement ».
+- Une case au-dessus de la limite d’endettement est hachurée, sans teinte, avec un coin foncé en haut à droite. Le contraste des hachures seules est de 1,35 : le coin rend la case visible. Les lecteurs d’écran entendent « plus de 35 % d’endettement ».
 - Une case « Aucun emprunt » n’a ni teinte ni hachure.
 - Les en-têtes de la ligne « Autre apport » et de la colonne « Autre durée », et les cases non calculées, sont sur fond blanc. Un champ de la carte a un trait dessous, pas de cadre.
+- Une phrase au-dessus de la carte donne les limites de « Autre durée » et de « Autre apport ». L’étoile des taux obligatoires est dans le titre de la ligne « Taux ». La ligne d’un champ dans le message d’erreur décrit ce champ (`aria-describedby`).
 - La case sélectionnée a un cadre intérieur de 3 px à l’encre. Le contour de focus est à l’intérieur de ce cadre.
 - Les teintes, les hachures et le cadre de sélection restent en mode couleurs forcées (`forced-color-adjust: none`).
 - Dans un tableau qui défile, la première colonne reste visible. Pendant le défilement, une ombre à sa droite montre que le contenu passe dessous.
@@ -217,28 +218,29 @@ Le seuil est 4,5 pour un texte et 3 pour un composant. Playwright contrôle les 
 
 Axe ne contrôle ni les composants, ni un texte sur le quadrillage. Si tu changes une de ces couleurs, recalcule son rapport :
 
-| Couleur                       | Rapport |
-| ----------------------------- | ------- |
-| Bordure de champ sur blanc    | 4,0     |
-| Cote ocre du logo sur blanc   | 3,7     |
-| Cote jaune sur quadrillage    | 5,9     |
-| Texte doux sur quadrillage    | 5,6     |
-| Montant blanc sur quadrillage | 7,8     |
-| Encre sur la teinte 1         | 14,4    |
-| Encre sur la teinte 2         | 11,9    |
-| Encre sur la teinte 3         | 9,7     |
-| Encre sur la teinte 4         | 7,8     |
-| Encre sur la teinte 5         | 5,6     |
-| Encre sur les rayures         | 11,4    |
-| Bordure de champ sur panneau  | 3,6     |
-| Curseur vert sur fond doux    | 6,4     |
-| Capital sur fond du panneau   | 3,9     |
-| Intérêts sur fond du panneau  | 3,3     |
-| Assurance sur fond du panneau | 4,2     |
-| Capital sur fond blanc        | 4,3     |
-| Intérêts sur fond blanc       | 3,7     |
-| Assurance sur fond blanc      | 4,7     |
-| Versements sur fond blanc     | 11,2    |
+| Couleur                                             | Rapport |
+| --------------------------------------------------- | ------- |
+| Bordure de champ sur blanc                          | 4,0     |
+| Coin d’une case à plus de 35 % sur fond d’attention | 6,8     |
+| Cote ocre du logo sur blanc                         | 3,7     |
+| Cote jaune sur quadrillage                          | 5,9     |
+| Texte doux sur quadrillage                          | 5,6     |
+| Montant blanc sur quadrillage                       | 7,8     |
+| Encre sur la teinte 1                               | 14,4    |
+| Encre sur la teinte 2                               | 11,9    |
+| Encre sur la teinte 3                               | 9,7     |
+| Encre sur la teinte 4                               | 7,8     |
+| Encre sur la teinte 5                               | 5,6     |
+| Encre sur les rayures                               | 11,4    |
+| Bordure de champ sur panneau                        | 3,6     |
+| Curseur vert sur fond doux                          | 6,4     |
+| Capital sur fond du panneau                         | 3,9     |
+| Intérêts sur fond du panneau                        | 3,3     |
+| Assurance sur fond du panneau                       | 4,2     |
+| Capital sur fond blanc                              | 4,3     |
+| Intérêts sur fond blanc                             | 3,7     |
+| Assurance sur fond blanc                            | 4,7     |
+| Versements sur fond blanc                           | 11,2    |
 
 Au survol, le fond ou la couleur d’un texte change :
 

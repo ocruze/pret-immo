@@ -215,7 +215,7 @@ export const describeInstallmentNumber = (installmentNumber: number | undefined,
 // Under the number of the increase: its range, always, then the installments already paid when it starts, and its month.
 // Without an amount, the number is not checked: a wrong one has no delay.
 export const describeIncreaseStart = (installmentNumber: number | undefined, totalMonths: number, firstInstallment?: FirstInstallment): string => {
-    const range = `De 1 à ${totalMonths - 1}.`;
+    const range = `De 1 à ${totalMonths - 1}, obligatoire avec une hausse.`;
     const advice = "Souvent possible après un ou deux ans.";
     if (installmentNumber === undefined || !Number.isInteger(installmentNumber) || installmentNumber < 1 || installmentNumber >= totalMonths) {
         return `${range} ${advice}`;

@@ -56,6 +56,7 @@ describe("buildPurchaseCard", () => {
         const card = buildCard();
 
         expect(card.rows.map((row) => row.contribution)).toEqual([60000, 50000, 40000, 30000, 20000, 10000, 0]);
+        expect(card.maxContribution).toBe(60000);
         const cell = stepRow(card, 40000).cells[Y20];
         expect(installment(cell)).toBe("1000.05");
         expect(interest(cell)).toBe(64012);

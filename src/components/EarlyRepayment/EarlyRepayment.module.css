@@ -51,53 +51,65 @@
     }
 }
 
-/* A square switch of 52 × 28 px, which grows with the text. */
+/* A square switch of 52 × 28 px, which grows with the text, in a target of 44 px. */
 .switch {
+    position: relative;
+    display: flex;
     flex: none;
-    --switch-width: 3.25rem;
-    --switch-height: 1.75rem;
-    --switch-thumb-size: 1rem;
-    --switch-track-label-padding: 0.25rem;
-}
-
-/* A target of 44 px around the track. */
-.switchBody {
     align-items: center;
     min-height: 44px;
 }
 
 /* The input covers the target, over the track. */
 .switchInput {
+    position: absolute;
+    inset: 0;
     z-index: 1;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
     cursor: pointer;
 }
 
-.switch .track {
-    background-color: var(--mantine-color-white);
+.track {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 3.25rem;
+    height: 1.75rem;
     border: 2px solid var(--mantine-color-gray-4);
+    background-color: var(--mantine-color-white);
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease;
 }
 
-.switch .thumb {
+.thumb {
+    position: absolute;
+    inset-inline-start: 0.25rem;
+    width: 1rem;
+    height: 1rem;
     background-color: var(--mantine-color-gray-4);
+    transition: inset-inline-start 150ms ease;
 }
 
-/* The switch has no text in its track. Empty, the block of Mantine still goes beyond the track. */
-.switch .trackLabel {
-    display: none;
+.switchInput:checked + .track .thumb {
+    inset-inline-start: calc(100% - 1.25rem);
 }
 
-.switch .switchInput:checked + .track {
+.switchInput:checked + .track {
     background-color: var(--mantine-primary-color-filled);
     border-color: var(--mantine-primary-color-filled);
 }
 
-.switch .switchInput:checked + .track .thumb {
+.switchInput:checked + .track .thumb {
     background-color: var(--mantine-color-white);
 }
 
 /* The input covers the track: the hover is read on it. */
 @media (forced-colors: none) {
-    .switch .switchInput {
+    .switchInput {
         @mixin hover {
             & + .track {
                 background-color: var(--mantine-color-gray-1);
@@ -111,33 +123,33 @@
     }
 }
 
-.switch .switchInput:focus-visible + .track {
+.switchInput:focus-visible + .track {
     outline: 3px solid var(--mantine-color-black);
     outline-offset: 2px;
 }
 
 /* In forced colors, the backgrounds go away: the thumb and the state take the colors of the system. */
 @media (forced-colors: active) {
-    .switch .track {
+    .track {
         forced-color-adjust: none;
         background-color: Canvas;
         border-color: CanvasText;
     }
 
-    .switch .thumb {
+    .thumb {
         background-color: CanvasText;
     }
 
-    .switch .switchInput:checked + .track {
+    .switchInput:checked + .track {
         background-color: Highlight;
         border-color: Highlight;
     }
 
-    .switch .switchInput:checked + .track .thumb {
+    .switchInput:checked + .track .thumb {
         background-color: HighlightText;
     }
 
-    .switch .switchInput:focus-visible + .track {
+    .switchInput:focus-visible + .track {
         outline-color: Highlight;
     }
 }

@@ -473,7 +473,9 @@ test.describe("start of the loan", () => {
         );
         await expect(monthField(page).locator("option:checked")).toHaveText("décembre");
         await expect(yearField(page)).toHaveValue("2026");
-        await expect(startField(page)).toHaveAccessibleDescription("De 1 à 299. Après 1 an, en décembre 2027. Souvent possible après un ou deux ans.");
+        await expect(startField(page)).toHaveAccessibleDescription(
+            "De 1 à 299, obligatoire avec une hausse. Après 1 an, en décembre 2027. Souvent possible après un ou deux ans."
+        );
     });
 
     test("a change of year moves the dates to the next year", async ({ page }) => {
@@ -483,7 +485,9 @@ test.describe("start of the loan", () => {
         await addPayment(page, "20000", "60");
 
         await expect(numberField(page, 1)).toHaveAccessibleDescription("Après 5 ans, en janvier 2032.");
-        await expect(startField(page)).toHaveAccessibleDescription("De 1 à 299. Après 1 an, en février 2028. Souvent possible après un ou deux ans.");
+        await expect(startField(page)).toHaveAccessibleDescription(
+            "De 1 à 299, obligatoire avec une hausse. Après 1 an, en février 2028. Souvent possible après un ou deux ans."
+        );
         await expect(resultCard(page)).toContainText("en juin 2048 au lieu de janvier 2052");
     });
 
@@ -498,7 +502,9 @@ test.describe("start of the loan", () => {
             await empty(page);
 
             await expect(numberField(page, 1)).toHaveAccessibleDescription("Après 5 ans.");
-            await expect(startField(page)).toHaveAccessibleDescription("De 1 à 299. Après 1 an. Souvent possible après un ou deux ans.");
+            await expect(startField(page)).toHaveAccessibleDescription(
+                "De 1 à 299, obligatoire avec une hausse. Après 1 an. Souvent possible après un ou deux ans."
+            );
             await expect(resultCard(page)).toContainText("après 21 ans et 5 mois au lieu de 25 ans");
         });
     }
@@ -571,7 +577,7 @@ test.describe("increase of the installment", () => {
 
         // The message of a value to check comes before the help.
         await expect(startField(page)).toHaveAccessibleDescription(
-            "Le prêt est déjà remboursé : cette hausse ne compte pas. De 1 à 299. Après 20 ans et 9 mois, en novembre 2047. Souvent possible après un ou deux ans."
+            "Le prêt est déjà remboursé : cette hausse ne compte pas. De 1 à 299, obligatoire avec une hausse. Après 20 ans et 9 mois, en novembre 2047. Souvent possible après un ou deux ans."
         );
         await expect(resultCard(page)).toContainText("9 ans et 8 mois plus tôt");
         await expect(resultCard(page)).not.toContainText("Mensualité de crédit");
@@ -581,7 +587,7 @@ test.describe("increase of the installment", () => {
         await startField(page).fill("400");
 
         await expect(startField(page)).not.toHaveAttribute("aria-invalid", "true");
-        await expect(startField(page)).toHaveAccessibleDescription("De 1 à 299. Souvent possible après un ou deux ans.");
+        await expect(startField(page)).toHaveAccessibleDescription("De 1 à 299, obligatoire avec une hausse. Souvent possible après un ou deux ans.");
         await increaseField(page).fill("0");
         await expect(errorGroup(page)).toHaveCount(0);
     });
@@ -592,7 +598,7 @@ test.describe("increase of the installment", () => {
 
         await expect(startField(page)).toHaveAttribute("aria-invalid", "true");
         await expect(startField(page)).toHaveAccessibleDescription(
-            "Veuillez saisir le numéro de la mensualité De 1 à 299. Souvent possible après un ou deux ans."
+            "Veuillez saisir le numéro de la mensualité De 1 à 299, obligatoire avec une hausse. Souvent possible après un ou deux ans."
         );
         await expect(errorGroup(page)).toContainText("Corrigez ce champ pour voir ce que vous gagnez :");
         await expect(resultCard(page)).toHaveCount(0);

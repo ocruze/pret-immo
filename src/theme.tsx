@@ -155,7 +155,8 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
         "--pi-part-currentLoans": "var(--mantine-color-gray-4)",
         "--pi-part-installment": "var(--mantine-primary-color-filled)",
         "--pi-part-insurance": "var(--pi-chart-insurance)",
-        // A cell of the purchase card over the debt limit.
+        // A cell of the purchase card over the debt limit: a dark corner, which the eye sees, on a light hatching.
+        "--pi-over-limit": palette.attention,
         "--pi-hatch-stripe": palette.hatchStripe,
         "--pi-hatch": `repeating-linear-gradient(45deg, ${palette.attentionBackground} 0 7px, ${palette.hatchStripe} 7px 10px)`,
         "--pi-result": palette.result,

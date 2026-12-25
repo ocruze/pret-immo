@@ -83,11 +83,15 @@ test.describe("a value to check under its field", () => {
         await increaseField(page).fill("100");
         await startField(page).fill("250");
 
-        await expect(startField(page)).toHaveAccessibleDescription(inOrder(NO_EFFECT, "De 1 à 299."));
+        await expect(startField(page)).toHaveAccessibleDescription(inOrder(NO_EFFECT, "De 1 à 299, obligatoire avec une hausse."));
         const message = warning(page.locator("#simulation"), NO_EFFECT);
         await expectWarningStyle(message);
         await expect(message).toHaveText(NO_EFFECT);
-        await expectBetween(message, startField(page), page.locator(".mantine-InputWrapper-description", { hasText: "De 1 à 299." }));
+        await expectBetween(
+            message,
+            startField(page),
+            page.locator(".mantine-InputWrapper-description", { hasText: "De 1 à 299, obligatoire avec une hausse." })
+        );
     });
 
     test("a problem in the title of a payment has the same message", async ({ page }) => {
