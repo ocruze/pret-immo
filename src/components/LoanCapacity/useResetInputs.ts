@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type InputEvent } from "react";
 
 import { getInitialInputs, haveSameValues, type Inputs } from "../../lib/savedInputs";
 
@@ -26,5 +26,10 @@ export function useResetInputs(inputs: Inputs, replaceInputs: (inputs: Inputs) =
         replaceInputs(reset.before);
     };
 
-    return { isReset: reset !== null, resetInputs, undoReset };
+    // The same value typed over itself changes nothing in the inputs, but it is an entry. Every text field of the page is an input.
+    const endResetOnTyping = ({ target }: InputEvent<HTMLElement>) => {
+        if (target instanceof HTMLInputElement && target.type === "text") setReset(null);
+    };
+
+    return { isReset: reset !== null, resetInputs, undoReset, endResetOnTyping };
 }

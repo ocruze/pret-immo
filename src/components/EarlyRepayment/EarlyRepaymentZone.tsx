@@ -110,7 +110,7 @@ type SimulationFormProps = {
 // What the user enters.
 function SimulationForm({ earlyRepayment, reading, loan, onRevealNewField, onSectionTransitionEnd }: SimulationFormProps) {
     const { totalMonths, inputs, increaseStart, errors, errorFields, yearError, firstInstallment, simulation } = reading;
-    const payments: ShownPayment[] = earlyRepayment.oneOffPayments.map((values, index) => ({
+    const payments: ShownPayment[] = earlyRepayment.values.oneOffPayments.map((values, index) => ({
         values,
         input: inputs[index],
         errors: errors.oneOffPayments[index],
@@ -123,10 +123,10 @@ function SimulationForm({ earlyRepayment, reading, loan, onRevealNewField, onSec
                 <FirstInstallmentFields state={earlyRepayment} yearError={yearError} />
             </div>
             <InstallmentIncreaseFields
-                amount={earlyRepayment.increaseAmount}
-                onAmountChange={earlyRepayment.setIncreaseAmount}
+                amount={earlyRepayment.values.increaseAmount}
+                onAmountChange={(increaseAmount) => earlyRepayment.change({ increaseAmount })}
                 start={increaseStart}
-                onStartChange={earlyRepayment.setIncreaseStart}
+                onStartChange={(start) => earlyRepayment.change({ increaseStart: start })}
                 errors={errors.installmentIncrease}
                 status={simulation?.installmentIncrease}
                 totalMonths={totalMonths}

@@ -128,6 +128,12 @@ const isOneOf =
     (value): value is T =>
         choices.some((choice) => choice === value);
 
+// The table must have every choice of the type: a forgotten one would lose the inputs of the user.
+const isChoice =
+    <T extends string>(choices: Record<T, true>): Check<T> =>
+    (value): value is T =>
+        typeof value === "string" && Object.hasOwn(choices, value);
+
 const orNull =
     <T>(check: Check<T>): Check<T | null> =>
     (value): value is T | null =>
@@ -147,7 +153,7 @@ const isOneOffPayment = matches<OneOffPaymentValues>({
     id: isIdentifier,
     amount: isNumberOrText,
     installmentNumber: isNumberOrText,
-    effect: isOneOf<OneOffPaymentEffect>(["shorten", "reduceInstallment"]),
+    effect: isChoice<OneOffPaymentEffect>({ shorten: true, reduceInstallment: true }),
     earlyRepaymentFee: orNull(isNumberOrText),
 });
 
@@ -157,18 +163,18 @@ const areOneOffPayments = (value: unknown): value is OneOffPaymentValues[] =>
 const isInputs = matches<Inputs>({
     form: matches<LoanFormValues>({
         principal: isNumberOrText,
-        inputMode: isOneOf<InputMode>(["income", "installment"]),
+        inputMode: isChoice<InputMode>({ income: true, installment: true }),
         monthlyIncome: isNumberOrText,
         currentLoanInstallments: isNumberOrText,
         monthlyBudget: isNumberOrText,
         applicationFee: isNumberOrText,
-        insuranceMode: isOneOf<InsuranceMode>(["flat", "rate"]),
+        insuranceMode: isChoice<InsuranceMode>({ flat: true, rate: true }),
         insuranceMonthly: isNumberOrText,
         insuranceRateAnnual: isNumberOrText,
-        insuranceBasis: isOneOf<InsuranceBasis>(["initial", "remaining"]),
-        guaranteeType: isOneOf<GuaranteeType>(["none", "caution", "mortgage"]),
+        insuranceBasis: isChoice<InsuranceBasis>({ initial: true, remaining: true }),
+        guaranteeType: isChoice<GuaranteeType>({ none: true, caution: true, mortgage: true }),
         guaranteeFee: isNumberOrText,
-        guaranteePayment: isOneOf<GuaranteePayment>(["upfront", "financed"]),
+        guaranteePayment: isChoice<GuaranteePayment>({ upfront: true, financed: true }),
         interestRate: isNumberOrText,
         durationYears: isDuration,
         price: isNumberOrText,
@@ -207,15 +213,6 @@ export const parseInputs = (text: string): Inputs | null => {
 };
 
 // A number and its text are the same value: a field can give back one for the other, without an entry of the user.
-const isSameValue = (first: unknown, second: unknown): boolean => {
-    if (typeof first === "number" && typeof second === "string") return String(first) === second;
-    if (typeof first === "string" && typeof second === "number") return first === String(second);
-    if (typeof first !== "object" || first === null || typeof second !== "object" || second === null) return first === second;
-    const keys = Object.keys(first);
-    return (
-        keys.length === Object.keys(second).length &&
-        keys.every((key) => isSameValue((first as Record<string, unknown>)[key], (second as Record<string, unknown>)[key]))
-    );
-};
+const toComparableText = (inputs: Inputs): string => JSON.stringify(inputs, (_, value: unknown) => (typeof value === "number" ? String(value) : value));
 
-export const haveSameValues = (first: Inputs, second: Inputs): boolean => isSameValue(first, second);
+export const haveSameValues = (first: Inputs, second: Inputs): boolean => toComparableText(first) === toComparableText(second);

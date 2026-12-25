@@ -2,8 +2,9 @@ import { Alert, Box, SegmentedControl, Text, Title, VisuallyHidden } from "@mant
 import type { UseFormReturnType } from "@mantine/form";
 
 import { describeErrorStatus, describePurchaseErrors, type ErrorField, type ErrorFieldName } from "../../lib/errorFields";
+import { MAX_LOAN_DURATION_YEARS } from "../../lib/loan";
 import { formatExactCurrency } from "../../lib/number";
-import { MAX_DURATION_YEARS, type PurchaseInputErrors } from "../../lib/purchase";
+import type { PurchaseInputErrors } from "../../lib/purchase";
 import { describePurchaseCell, findSelectedCell, type PurchaseCard as Card, type PurchaseSelection } from "../../lib/purchaseCard";
 import { areRatesStale, describeRatesMonth, PURCHASE_RATES } from "../../lib/purchaseRates";
 import type { PurchaseSummary as Summary } from "../../lib/purchaseSummary";
@@ -119,7 +120,7 @@ export default function PurchasePanel(props: PurchasePanelProps) {
                         {VIEW_CAPTIONS[view]}
                     </Box>
                     <span className={panelClasses.ranges}>
-                        <span id={DURATION_RANGE_ID}>«&nbsp;Autre&nbsp;durée&nbsp;»&nbsp;: de 1 à {MAX_DURATION_YEARS} ans.</span>
+                        <span id={DURATION_RANGE_ID}>«&nbsp;Autre&nbsp;durée&nbsp;»&nbsp;: de 1 à {MAX_LOAN_DURATION_YEARS} ans.</span>
                         {card.maxContribution !== undefined && (
                             <>
                                 {" "}

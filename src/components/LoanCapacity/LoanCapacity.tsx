@@ -199,13 +199,8 @@ export default function LoanCapacity(props: LoanCapacityProps) {
     };
 
     // The inputs are kept for a reload of the page. What only changes the display is not.
-    const { firstMonth, firstYear, increaseAmount, increaseStart, oneOffPayments } = earlyRepayment;
-    const inputs: Inputs = {
-        form: values,
-        purchaseSelection,
-        earlyRepayment: { firstMonth, firstYear, increaseAmount, increaseStart, oneOffPayments },
-    };
-    const { isReset, resetInputs, undoReset } = useResetInputs(inputs, replaceInputs);
+    const inputs: Inputs = { form: values, purchaseSelection, earlyRepayment: earlyRepayment.values };
+    const { isReset, resetInputs, undoReset, endResetOnTyping } = useResetInputs(inputs, replaceInputs);
     const savedInputs = serializeInputs(inputs);
     useEffect(() => storeInputs(savedInputs), [savedInputs]);
 
@@ -327,7 +322,7 @@ export default function LoanCapacity(props: LoanCapacityProps) {
     }, [isScreenUnavailable, onScreenUnavailable]);
 
     const detailLoan = screen === "loan" ? null : loan;
-    const reading = screen === "simulation" && detailLoan !== null ? readEarlyRepayment(earlyRepayment, detailLoan) : null;
+    const reading = screen === "simulation" && detailLoan !== null ? readEarlyRepayment(earlyRepayment.values, detailLoan) : null;
     // The simulation that changes the costs, the chart and the table: only one with a result. Without it, they show the loan.
     const simulated = reading !== null && reading.simulation !== null && hasEarlyRepayment(reading.simulation) ? reading.simulation : null;
     // The loan of the chart and the table, on the detail only.
@@ -384,7 +379,7 @@ export default function LoanCapacity(props: LoanCapacityProps) {
     };
 
     return (
-        <div id="loan-capacity">
+        <div id="loan-capacity" onInput={endResetOnTyping}>
             {detailLoan === null ? (
                 <div className={classes.zones}>
                     <div className={classes.formZone}>

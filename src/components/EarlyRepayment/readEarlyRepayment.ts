@@ -3,8 +3,7 @@ import { listInstallmentIncreaseErrorFields, listOneOffPaymentErrorFields } from
 import { readFirstInstallment, validateFirstYear } from "../../lib/installmentDate";
 import type { Insurance } from "../../lib/loan";
 import { numberFromInput } from "../../lib/number";
-import type { OneOffPaymentValues } from "../../lib/savedInputs";
-import type { EarlyRepaymentState } from "./useEarlyRepayment";
+import type { EarlyRepaymentValues, OneOffPaymentValues } from "../../lib/savedInputs";
 
 const toInput = ({ amount, installmentNumber, effect, earlyRepaymentFee }: OneOffPaymentValues): OneOffPaymentInput => ({
     amount: numberFromInput(amount),
@@ -18,18 +17,18 @@ type Loan = { principal: number; interestRate: number; durationYears: number; in
 
 // What the user entered in the simulation of early repayments, and what it changes on the loan.
 // The screen and the chart and table under it read the same result.
-export const readEarlyRepayment = (state: EarlyRepaymentState, { principal, interestRate, durationYears, insurance }: Loan) => {
+export const readEarlyRepayment = (values: EarlyRepaymentValues, { principal, interestRate, durationYears, insurance }: Loan) => {
     const totalMonths = durationYears * 12;
-    const inputs = state.oneOffPayments.map(toInput);
-    const increaseStart = state.increaseStart ?? getDefaultIncreaseStart(totalMonths);
-    const installmentIncrease = { amount: numberFromInput(state.increaseAmount), installmentNumber: numberFromInput(increaseStart) };
-    const firstYear = numberFromInput(state.firstYear);
+    const inputs = values.oneOffPayments.map(toInput);
+    const increaseStart = values.increaseStart ?? getDefaultIncreaseStart(totalMonths);
+    const installmentIncrease = { amount: numberFromInput(values.increaseAmount), installmentNumber: numberFromInput(increaseStart) };
+    const firstYear = numberFromInput(values.firstYear);
     const errors = validateEarlyRepayment({ oneOffPayments: inputs, installmentIncrease, totalMonths });
     const errorFields = [
         ...listInstallmentIncreaseErrorFields(errors.installmentIncrease),
-        ...listOneOffPaymentErrorFields(state.oneOffPayments.map(({ id }, index) => ({ id, errors: errors.oneOffPayments[index] }))),
+        ...listOneOffPaymentErrorFields(values.oneOffPayments.map(({ id }, index) => ({ id, errors: errors.oneOffPayments[index] }))),
     ];
-    const firstInstallment = readFirstInstallment(numberFromInput(state.firstMonth), firstYear);
+    const firstInstallment = readFirstInstallment(numberFromInput(values.firstMonth), firstYear);
     // Null during an error: nothing is calculated.
     const simulation =
         errorFields.length > 0

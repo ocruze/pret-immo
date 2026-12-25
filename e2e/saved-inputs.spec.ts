@@ -8,8 +8,10 @@ import {
     backToLoan,
     chooseInsuranceRate,
     detailTitle,
+    feeField,
     field,
     header,
+    income,
     increaseField,
     numberField,
     openDetail,
@@ -17,8 +19,12 @@ import {
     openSimulation,
     payment,
     paymentButton,
-    results,
+    purchaseTable,
+    rate,
+    reminder,
+    resultCard,
     section,
+    selectedCell,
     startField,
     tableButton,
 } from "./helpers";
@@ -26,18 +32,11 @@ import {
 // The amounts of the screen have no-break spaces: a space of the text matches any of them.
 const spaced = (text: string) => new RegExp(text.replace(/[.?*+()|[\]\\]/g, "\\$&").replace(/ /g, "\\s"));
 
-const income = (page: Page) => field(page, "Revenu mensuel");
 const duration = (page: Page) => page.getByRole("slider", { name: "Durée du prêt" });
-const resultCard = (page: Page) => results(page).locator("[data-surface=result]").first();
-const reminder = (page: Page) => page.getByText(/^Votre prêt\s:/);
-const feeField = (page: Page, rank: number) => payment(page, rank).getByRole("textbox", { name: "Indemnités de remboursement anticipé", exact: true });
 const objectiveLink = (page: Page, name: string) =>
     header(page).getByRole("navigation", { name: "Que voulez-vous calculer ?" }).getByRole("link", { name, exact: true });
 // The purchase: its table, a cell by the start of its name, a rate, and the selected cell.
-const table = (page: Page) => results(page).getByRole("table", { name: "Carte de l’apport et de la durée" });
-const cell = (page: Page, name: string) => table(page).getByRole("button", { name: spaced(name) });
-const selected = (page: Page) => table(page).getByRole("button", { pressed: true });
-const rate = (page: Page, years: number) => field(page, `Taux d’intérêt sur ${years} ans, en % par an`);
+const cell = (page: Page, name: string) => purchaseTable(page).getByRole("button", { name: spaced(name) });
 
 test.beforeEach(async ({ page }) => {
     await page.goto("./");
@@ -132,22 +131,22 @@ test.describe("card of the purchase after a reload", () => {
         await expect(rate(page, 15)).toHaveValue("3,11");
         await expect(rate(page, 20)).toHaveValue("3,27");
         await expect(rate(page, 25)).toHaveValue("3,53");
-        await expect(selected(page)).toHaveAccessibleName(spaced("40 000 € d’apport, 20 ans : 1 000,05 € par mois"));
+        await expect(selectedCell(page)).toHaveAccessibleName(spaced("40 000 € d’apport, 20 ans : 1 000,05 € par mois"));
     });
 
     test("the free contribution, duration and rate stay, with their selected cell", async ({ page }) => {
         await field(page, "Autre apport").fill("42500");
         await field(page, "Autre durée").fill("22");
         await field(page, "Taux d’intérêt sur l’autre durée, en % par an").fill("3,30");
-        await expect(selected(page)).toHaveAccessibleName(spaced("42 500 € d’apport, 22 ans à 3,30 %"));
-        const name = (await selected(page).textContent())!;
+        await expect(selectedCell(page)).toHaveAccessibleName(spaced("42 500 € d’apport, 22 ans à 3,30 %"));
+        const name = (await selectedCell(page).textContent())!;
 
         await page.reload();
 
         await expect(field(page, "Autre apport")).toHaveValue("42500");
         await expect(field(page, "Autre durée")).toHaveValue("22");
         await expect(field(page, "Taux d’intérêt sur l’autre durée, en % par an")).toHaveValue("3,30");
-        await expect(selected(page)).toHaveText(name);
+        await expect(selectedCell(page)).toHaveText(name);
     });
 });
 
@@ -228,7 +227,7 @@ test.describe("loan in detail after a reload", () => {
 });
 
 test.describe("what the page does not keep", () => {
-    test("the open sections, the view of the table and the value of the card come back to their start", async ({ page }) => {
+    test("the open sections and the view of the table come back to their start", async ({ page }) => {
         await openSection(page, "Assurance emprunteur");
         await openDetail(page);
         await tableButton(page).click();
@@ -241,6 +240,16 @@ test.describe("what the page does not keep", () => {
         await expect(page.getByRole("radio", { name: "par année" })).toBeChecked();
         await backToLoan(page);
         await expect(section(page, "Assurance emprunteur")).toHaveAttribute("aria-expanded", "false");
+    });
+
+    test("the value of the card comes back to its start", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 800 });
+        await page.goto("./?objectif=achat");
+        await page.getByRole("radio", { name: "Intérêts" }).check({ force: true });
+
+        await page.reload();
+
+        await expect(page.getByRole("radio", { name: "Mensualités" })).toBeChecked();
     });
 
     test("a new tab starts with the values of a first visit", async ({ page, context }) => {

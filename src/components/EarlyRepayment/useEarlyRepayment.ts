@@ -5,51 +5,38 @@ import type { EarlyRepaymentValues, OneOffPaymentValues } from "../../lib/savedI
 
 // What the user enters in the simulation of early repayments, and its open sections.
 export function useEarlyRepayment(initial: EarlyRepaymentValues) {
-    const [oneOffPayments, setOneOffPayments] = useState(initial.oneOffPayments);
+    const [values, setValues] = useState(initial);
     const [openSections, setOpenSections] = useState<string[]>([]);
-    const [firstMonth, setFirstMonth] = useState(initial.firstMonth);
-    const [firstYear, setFirstYear] = useState(initial.firstYear);
-    const [increaseAmount, setIncreaseAmount] = useState(initial.increaseAmount);
-    const [increaseStart, setIncreaseStart] = useState(initial.increaseStart);
+
+    const change = (changes: Partial<EarlyRepaymentValues>) => setValues((current) => ({ ...current, ...changes }));
 
     // The new payment takes the choice of the last one, and it is the only open one. Returns its identifier.
     const addOneOffPayment = () => {
+        const { oneOffPayments } = values;
         // Never the identifier of another payment, whatever the payments that the page starts with.
         const id = Math.max(0, ...oneOffPayments.map((payment) => payment.id)) + 1;
         const effect = oneOffPayments.at(-1)?.effect ?? "shorten";
-        setOneOffPayments([...oneOffPayments, { id, amount: "", installmentNumber: "", effect, earlyRepaymentFee: null }]);
+        change({ oneOffPayments: [...oneOffPayments, { id, amount: "", installmentNumber: "", effect, earlyRepaymentFee: null }] });
         setOpenSections([oneOffPaymentSection(id)]);
         return id;
     };
 
+    const updatePayments = (update: (payments: OneOffPaymentValues[]) => OneOffPaymentValues[]) =>
+        setValues((current) => ({ ...current, oneOffPayments: update(current.oneOffPayments) }));
+
     const changeOneOffPayment = (id: number, changes: Partial<OneOffPaymentValues>) =>
-        setOneOffPayments((payments) => payments.map((payment) => (payment.id === id ? { ...payment, ...changes } : payment)));
+        updatePayments((payments) => payments.map((payment) => (payment.id === id ? { ...payment, ...changes } : payment)));
 
     const removeOneOffPayment = (id: number) => {
-        setOneOffPayments((payments) => payments.filter((payment) => payment.id !== id));
+        updatePayments((payments) => payments.filter((payment) => payment.id !== id));
         setOpenSections((sections) => sections.filter((section) => section !== oneOffPaymentSection(id)));
     };
 
-    // All the values at once. The open sections stay.
-    const replaceValues = (values: EarlyRepaymentValues) => {
-        setOneOffPayments(values.oneOffPayments);
-        setFirstMonth(values.firstMonth);
-        setFirstYear(values.firstYear);
-        setIncreaseAmount(values.increaseAmount);
-        setIncreaseStart(values.increaseStart);
-    };
-
     return {
-        replaceValues,
-        firstMonth,
-        setFirstMonth,
-        firstYear,
-        setFirstYear,
-        increaseAmount,
-        setIncreaseAmount,
-        increaseStart,
-        setIncreaseStart,
-        oneOffPayments,
+        values,
+        change,
+        // All the values at once. The open sections stay.
+        replaceValues: setValues,
         openSections,
         setOpenSections,
         addOneOffPayment,

@@ -17,6 +17,7 @@ import {
     earlyRepaymentButton,
     expectChartStillOnEveryYear,
     expectOpened,
+    feeField,
     field,
     fillYearExample,
     header,
@@ -24,22 +25,22 @@ import {
     increaseField,
     numberField,
     openSection,
+    openSimulation,
     payment,
     paymentButton,
+    reminder,
+    resultCard,
     results,
     simulationZone,
-    tableButton,
-    openSimulation,
     startField,
+    tableButton,
 } from "./helpers";
 
 const TAB_TITLE = "Votre prêt en détail – Prêt immo";
 
 // The amounts of the screen have no-break spaces.
 const asRead = (text: string) => new RegExp(`^${text.replace(/[.?*+()|[\]\\]/g, "\\$&").replace(/ /g, "\\s")}$`);
-const reminder = (page: Page) => page.getByText(/^Votre prêt\s:/);
 const chart = (page: Page) => page.locator("section", { has: page.getByRole("heading", { level: 2, name: "Votre prêt, année par année" }) });
-const resultCard = (page: Page) => results(page).locator("[data-surface=result]").first();
 
 test.beforeEach(async ({ page }) => {
     await page.goto("./");
@@ -184,7 +185,6 @@ test.describe("way back to the loan", () => {
 
 // The first of the two parts of the zone of the simulation: the form.
 const formZone = (page: Page) => simulationZone(page).locator("> div").first();
-const feeField = (page: Page, rank: number) => payment(page, rank).getByRole("textbox", { name: "Indemnités de remboursement anticipé", exact: true });
 const choice = (page: Page, rank: number, name: "Finir plus tôt" | "Payer moins chaque mois") => payment(page, rank).getByRole("radio", { name });
 const removeButton = (page: Page, rank: number) => payment(page, rank).getByRole("button", { name: "Supprimer ce versement" });
 // A line of “Ce que vous remboursez” with a simulation: its amounts without and with it.

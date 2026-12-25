@@ -13,25 +13,25 @@ import {
     field,
     header,
     horizontalOverflow,
+    income,
     increaseField,
     openDetail,
     openSection,
     openSimulation,
     paymentButton,
+    rate,
+    resultCard,
     results,
     section,
+    selectedCell,
     startField,
     tableButton,
 } from "./helpers";
 
-const income = (page: Page) => field(page, "Revenu mensuel");
 const resetButton = (page: Page) => page.getByRole("button", { name: "Réinitialiser", exact: true });
 const payments = (page: Page) => page.getByRole("button", { name: /^Versement \d/ });
 const objectiveLink = (page: Page, name: string) =>
     header(page).getByRole("navigation", { name: "Que voulez-vous calculer ?" }).getByRole("link", { name, exact: true });
-const resultCard = (page: Page) => results(page).locator("[data-surface=result]").first();
-const selected = (page: Page) => results(page).getByRole("table").getByRole("button", { pressed: true });
-const rate = (page: Page, years: number) => field(page, `Taux d’intérêt sur ${years} ans, en % par an`);
 const monthField = (page: Page) => page.getByRole("combobox", { name: "Mois" });
 const sentence = (page: Page) => page.locator("form").getByText("Toutes les saisies sont réinitialisées.", { exact: true });
 const undoLink = (page: Page) => page.getByRole("button", { name: "Annuler", exact: true });
@@ -76,7 +76,7 @@ test.describe("what the reset changes", () => {
 
     test("the rates, the free fields and the selected cell of the card come back", async ({ page }) => {
         await objectiveLink(page, "Financer un achat").click();
-        const name = (await selected(page).textContent())!;
+        const name = (await selectedCell(page).textContent())!;
         await rate(page, 20).fill("5");
         await field(page, "Autre apport").fill("42500");
         await field(page, "Autre durée").fill("22");
@@ -86,7 +86,7 @@ test.describe("what the reset changes", () => {
         await expect(rate(page, 20)).toHaveValue("3,69");
         await expect(field(page, "Autre apport")).toHaveValue("");
         await expect(field(page, "Autre durée")).toHaveValue("");
-        await expect(selected(page)).toHaveText(name);
+        await expect(selectedCell(page)).toHaveText(name);
     });
 
     test("the start of the loan comes back to the month of the click, with no increase", async ({ page }) => {
@@ -162,7 +162,7 @@ test.describe("“Annuler”", () => {
             .getByRole("table")
             .getByRole("button", { name: /40\s000\s€ d’apport, 25 ans/ })
             .click();
-        const name = (await selected(page).textContent())!;
+        const name = (await selectedCell(page).textContent())!;
 
         await resetButton(page).click();
         await resetButton(page).click();
@@ -173,7 +173,7 @@ test.describe("“Annuler”", () => {
         await expect(resetButton(page)).toBeFocused();
         await expect(income(page)).toHaveValue("3000");
         await expect(rate(page, 20)).toHaveValue("5");
-        await expect(selected(page)).toHaveText(name);
+        await expect(selectedCell(page)).toHaveText(name);
         await objectiveLink(page, "Ma capacité maximale").click();
         await openSimulation(page);
         await expect(monthField(page).locator("option:checked")).toHaveText("mars");
@@ -217,6 +217,24 @@ test.describe("next entry after the reset", () => {
 
         await expectGone(page);
     });
+
+    test("the value of the start typed over itself is an entry", async ({ page }) => {
+        await field(page, "Crédits en cours").selectText();
+        await page.keyboard.press("0");
+
+        await expect(field(page, "Crédits en cours")).toHaveValue("0");
+        await expectGone(page);
+    });
+
+    test("a change of the shown value of the card is not an entry", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 800 });
+        await objectiveLink(page, "Achat").click();
+        await page.getByRole("radio", { name: "Intérêts" }).check({ force: true });
+
+        await expect(page.getByRole("radio", { name: "Intérêts" })).toBeChecked();
+        await expect(sentence(page)).toBeVisible();
+    });
+
     test("a choice is an entry", async ({ page }) => {
         await page.getByRole("radio", { name: "mon budget" }).check();
 
