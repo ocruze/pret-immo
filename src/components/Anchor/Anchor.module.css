@@ -1,0 +1,8 @@
+/* The hover of a text link: a thicker line, which does not move the text, and the color of the result.
+   A link with a color prop (red to a field to correct, white on green) keeps it: Mantine writes it in the style of the element. */
+.root {
+    @mixin hover {
+        color: var(--pi-result);
+        text-decoration-thickness: 3px;
+    }
+}

@@ -16,6 +16,12 @@
     &:not(:focus) {
         transform: translateY(-200%);
     }
+
+    /* A plain link, without the styles of the theme: the same hover as the other links. */
+    @mixin hover {
+        color: var(--pi-result);
+        text-decoration-thickness: 3px;
+    }
 }
 
 /* The main content takes the focus only from this link. A frame around the whole page would say nothing. */

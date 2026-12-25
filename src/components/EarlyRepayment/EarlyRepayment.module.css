@@ -95,6 +95,22 @@
     background-color: var(--mantine-color-white);
 }
 
+/* The input covers the track: the hover is read on it. */
+@media (forced-colors: none) {
+    .switch .switchInput {
+        @mixin hover {
+            & + .track {
+                background-color: var(--mantine-color-gray-1);
+            }
+
+            &:checked + .track {
+                border-color: var(--pi-result);
+                background-color: var(--pi-result);
+            }
+        }
+    }
+}
+
 .switch .switchInput:focus-visible + .track {
     outline: 3px solid var(--mantine-color-black);
     outline-offset: 2px;

@@ -39,6 +39,12 @@
         background-color 0.15s,
         box-shadow 0.15s;
 
+    /* The chosen tile does not change: its selector below is more specific. */
+    @mixin hover {
+        border-color: var(--mantine-color-black);
+        background-color: var(--mantine-color-gray-0);
+    }
+
     /* The radio button covers the tile: a click anywhere on the tile reaches it. */
     input {
         position: absolute;

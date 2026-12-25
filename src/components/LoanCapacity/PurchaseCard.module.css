@@ -192,6 +192,13 @@
         background-image: var(--pi-hatch);
     }
 
+    /* The chosen cell keeps its frame of 3 px. */
+    @mixin hover {
+        &:where(:not([aria-pressed="true"])) {
+            box-shadow: inset 0 0 0 1px var(--mantine-color-black);
+        }
+    }
+
     &[aria-pressed="true"] {
         box-shadow: inset 0 0 0 3px var(--mantine-color-black);
     }

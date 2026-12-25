@@ -75,7 +75,7 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 - Un lien dans un texte est souligné. La couleur seule ne le distingue pas.
 - Un lien vers un autre site s'ouvre dans un nouvel onglet. Utilise `ExternalLink` : une icône l'indique à l'écran, et « (nouvel onglet) » aux lecteurs d'écran.
 - Le curseur est une main sur les liens et les accordéons (`cursorType` du thème).
-- Les traits d'un accordéon et son fond au survol (`#dde8e5`) débordent du texte de 8 px de chaque côté. Le texte reste aligné avec la page.
+- Les traits d'un accordéon et son fond au survol débordent du texte de 8 px de chaque côté. Le texte reste aligné avec la page.
 - Un versement en une fois est un accordéon encadré (`gray-4`) : c’est un bloc de saisie, pas une ligne d’une liste.
 - Un champ qui refuse une valeur vide porte un astérisque. Une phrase l'explique avant le premier champ.
 - Quand deux champs sont sur la même ligne, leurs libellés, leurs contrôles et leurs textes d’aide sont à la même hauteur.
@@ -149,6 +149,33 @@ Une situation a un seul composant, sur tous les écrans.
 - Le thème porte ces réglages. Un composant ne choisit pas la taille d’un bouton.
 - Le libellé d’un bouton passe à la ligne quand la place manque. Le bouton grandit.
 
+## Survol
+
+Tout élément que l’on peut activer a un survol, sauf le curseur.
+
+| Élément                               | Au survol                        | Ne change pas                          |
+| ------------------------------------- | -------------------------------- | -------------------------------------- |
+| Bouton plein                          | Fond `#0a433d`                   |                                        |
+| Bouton à contour                      | Fond `#dde8e5`                   |                                        |
+| Bouton de suppression                 | Fond `#fdeeec`                   |                                        |
+| Lien                                  | Trait de 3 px, couleur `#0a433d` |                                        |
+| Champ et liste                        | Bordure à l’encre                | Un champ en erreur                     |
+| Tuile non choisie                     | Fond `#eef4f2`, cadre à l’encre  | La tuile choisie                       |
+| Barre d’affichage, option non choisie | Texte vert souligné              | L’option choisie                       |
+| Lien du menu                          | Trait gris (`gray-4`) de 4 px    | La page courante                       |
+| Case de la carte d’achat              | Cadre de 1 px à l’encre          | La case choisie, une case non calculée |
+| Champ de la carte d’achat             | Trait à l’encre                  | Un champ en erreur                     |
+| Section d’un accordéon, fermée        | Fond `#eef4f2`                   |                                        |
+| Section d’un accordéon, ouverte       | Fond `#cfdad7`                   |                                        |
+| Interrupteur désactivé                | Fond `#dde8e5`                   |                                        |
+| Interrupteur activé                   | Fond et cadre `#0a433d`          |                                        |
+
+- Un lien rouge vers un champ à corriger garde le rouge. Sur fond vert, un lien reste blanc. Dans les deux cas, seul le trait épaissit.
+- Un survol ne déplace ni le texte ni les éléments voisins.
+- Un bouton descend de 1 px à l’appui. Mantine le fait par défaut.
+- Un toucher ne laisse pas un état de survol. Écris un survol avec `@mixin hover` : sur un écran tactile, le style dure le temps de l’appui.
+- Le thème porte le survol des boutons, des liens, des champs et de la barre d’affichage. Les couleurs des boutons sont les variables `--mantine-color-*-hover` de `cssVariablesResolver`.
+
 ## Tableaux
 
 - Les titres de colonnes ont un trait de 2 px à l’encre dessous et une graisse de 700. La règle vaut pour le tableau d’amortissement, les coûts « Sans » et « Avec » et la carte d’achat.
@@ -182,6 +209,16 @@ Axe ne contrôle ni les composants, ni un texte sur le quadrillage. Si tu change
 | Intérêts sur fond blanc       | 3,7     |
 | Assurance sur fond blanc      | 4,7     |
 | Versements sur fond blanc     | 11,2    |
+
+Au survol, le fond ou la couleur d’un texte change :
+
+| Couleur au survol                               | Rapport |
+| ----------------------------------------------- | ------- |
+| Blanc sur bouton plein (Résultat)               | 11,2    |
+| Vert (Action) sur fond doux : bouton, option    | 6,4     |
+| Rouge sur fond d’erreur : bouton de suppression | 6,4     |
+| Texte secondaire sur tuile survolée             | 6,5     |
+| Lien (Résultat) sur fond du panneau             | 10,0    |
 
 ## Logo
 

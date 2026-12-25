@@ -79,6 +79,12 @@
     font-weight: 600;
     text-decoration: none;
 
+    @mixin hover {
+        &:where(:not([aria-current])) {
+            border-bottom-color: var(--mantine-color-gray-4);
+        }
+    }
+
     &[aria-current] {
         border-bottom-color: var(--mantine-primary-color-filled);
         color: var(--mantine-primary-color-filled);

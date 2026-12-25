@@ -6,6 +6,7 @@ import {
     Button,
     ComboboxChevron,
     createTheme,
+    Input,
     NativeSelect,
     rem,
     SegmentedControl,
@@ -14,8 +15,10 @@ import {
 } from "@mantine/core";
 
 import accordion from "./components/Accordion/Accordion.module.css";
+import anchor from "./components/Anchor/Anchor.module.css";
 import button from "./components/Button/Button.module.css";
 import displayBar from "./components/DisplayBar/DisplayBar.module.css";
+import input from "./components/Input/Input.module.css";
 
 // The only place where a color is written. Components and CSS files use variables.
 // Roles and rules of use: docs/design-system.md.
@@ -91,10 +94,12 @@ export const theme = createTheme({
             classNames: { item: accordion.item, control: accordion.control, label: accordion.label, content: accordion.content },
         }),
         Button: Button.extend({ defaultProps: { size: "md" }, classNames: { root: button.root, label: button.label } }),
+        // Every field and list: `Input` is the base of NumberInput and NativeSelect.
+        Input: Input.extend({ classNames: { input: input.input } }),
         // The arrow of the list is a decoration.
         NativeSelect: NativeSelect.extend({ defaultProps: { rightSection: <ComboboxChevron size="sm" aria-hidden="true" /> } }),
         // A link inside a text is underlined, so that its color is not the only cue.
-        Anchor: Anchor.extend({ defaultProps: { underline: "always" } }),
+        Anchor: Anchor.extend({ defaultProps: { underline: "always" }, classNames: { root: anchor.root } }),
         Alert: Alert.extend({ styles: { root: { borderColor: "currentColor" } } }),
         SegmentedControl: SegmentedControl.extend({
             defaultProps: {
@@ -140,6 +145,11 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
         "--pi-dimension": palette.dimension,
         "--pi-dimension-on-light": palette.dimensionOnLight,
     },
-    light: {},
+    // Mantine sets the hover of its buttons for each color scheme: its variables are replaced here.
+    light: {
+        "--mantine-color-action-filled-hover": palette.result,
+        "--mantine-color-action-outline-hover": palette.softBackground,
+        "--mantine-color-red-outline-hover": palette.errorBackground,
+    },
     dark: {},
 });

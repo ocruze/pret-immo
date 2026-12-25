@@ -44,6 +44,14 @@
 
 .root .control {
     min-width: 0;
+
+    /* The radio button covers its label: the hover is read on the option that holds both. */
+    @mixin hover {
+        .label:not([data-active]) {
+            color: var(--mantine-primary-color-filled);
+            text-decoration: underline;
+        }
+    }
 }
 
 /* The border of the cursor has its color. In forced colors, the background goes away and the border stays. */
