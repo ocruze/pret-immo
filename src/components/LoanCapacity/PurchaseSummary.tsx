@@ -1,9 +1,10 @@
-import { Alert, Text, Title } from "@mantine/core";
+import { Alert, Text } from "@mantine/core";
 import { IconAlertCircle } from "@tabler/icons-react";
 
 import type { PurchaseSummary as Summary } from "../../lib/purchaseSummary";
 import CapacityCard from "./CapacityCard";
 import LoanActions from "./LoanActions";
+import ResultBlock from "./ResultBlock";
 import SummaryList from "./SummaryList";
 import YourLoanBlock from "./YourLoanBlock";
 
@@ -41,12 +42,9 @@ export default function PurchaseSummary({ summary, onOpenDetail }: PurchaseSumma
                 />
             )}
 
-            <div className={classes.block}>
-                <Title order={3} className={classes.blockTitle}>
-                    Votre épargne
-                </Title>
+            <ResultBlock title="Votre épargne">
                 <SummaryList rows={[savings]} />
-            </div>
+            </ResultBlock>
 
             {shortfall !== null && (
                 <Alert

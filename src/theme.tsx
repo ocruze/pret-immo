@@ -84,7 +84,19 @@ export const theme = createTheme({
             h2: { fontSize: "clamp(1.125rem, 1rem + 0.6vw, 1.5rem)", lineHeight: "1.3" },
         },
     },
-    spacing: { xs: rem(4), sm: rem(8), md: rem(12), lg: rem(20), xl: rem(32), "2xl": rem(48) },
+    // The only scale of the room between two blocks, or between a block and the edge of its zone: 4, 8, 12, 16, 20, 24, 32, 40 and 48 px.
+    // A “-plus” name is the step just above the name without it: 16, 24 and 40 px.
+    spacing: {
+        xs: rem(4),
+        sm: rem(8),
+        md: rem(12),
+        "md-plus": rem(16),
+        lg: rem(20),
+        "lg-plus": rem(24),
+        xl: rem(32),
+        "xl-plus": rem(40),
+        "2xl": rem(48),
+    },
     // Right angles. Radio buttons stay round: Mantine draws them as circles when no radius is set.
     defaultRadius: 0,
     components: {

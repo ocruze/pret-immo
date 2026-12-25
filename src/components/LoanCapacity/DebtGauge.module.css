@@ -55,7 +55,7 @@
     display: flex;
     justify-content: space-between;
     gap: var(--mantine-spacing-md);
-    padding-top: 8px;
+    padding-top: var(--mantine-spacing-sm);
     color: var(--mantine-color-dimmed);
     font-size: var(--mantine-font-size-sm);
 }

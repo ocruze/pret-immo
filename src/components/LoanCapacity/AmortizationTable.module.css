@@ -2,7 +2,7 @@
     container-type: inline-size;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--mantine-spacing-md-plus);
     padding-bottom: var(--mantine-spacing-md);
 }
 

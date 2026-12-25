@@ -83,6 +83,35 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 - Le contour de focus fait 3 px : encre sur fond clair, blanc sur fond vert. Aucun parent ne le coupe.
 - Les montants utilisent des chiffres de même largeur (`tnum`).
 
+## Espacements
+
+Un espacement entre deux blocs, ou entre un bloc et le bord de sa zone, vient du thème (`src/theme.tsx`).
+
+| Nom       | Valeur |
+| --------- | ------ |
+| `xs`      | 4 px   |
+| `sm`      | 8 px   |
+| `md`      | 12 px  |
+| `md-plus` | 16 px  |
+| `lg`      | 20 px  |
+| `lg-plus` | 24 px  |
+| `xl`      | 32 px  |
+| `xl-plus` | 40 px  |
+| `2xl`     | 48 px  |
+
+- Un nom en `-plus` est le pas juste au-dessus du nom sans `-plus`.
+- En CSS, utilise la variable `--mantine-spacing-<nom>`. Dans un composant Mantine, donne le nom : `gap="md-plus"`.
+- Les valeurs du tableau sont celles de la taille de texte normale. Une valeur du thème grandit avec la taille du texte.
+- Le site n’a pas d’espacement de 28 px. Entre deux blocs d’une même zone, utilise 24 px (`lg-plus`) à la place. En haut ou en bas d’une zone, utilise 32 px (`xl`) à la place.
+
+Un ajustement à l’intérieur d’un composant peut rester en dur. Exemples : le remplissage d’une tuile, d’une cellule ou d’un onglet, une bordure compensée, l’alignement d’une icône.
+
+Trois espacements restent en `px`, car ils ne doivent pas grandir avec le texte :
+
+- les marges latérales de 16 px de la page sur un écran étroit ;
+- les 8 px de débord d’un accordéon, pour garder le contour de focus sur l’écran ;
+- la marge intérieure de 20 px d’un encadré du panneau, pour ne pas couper son message.
+
 ## Choix
 
 Une situation a un seul composant, sur tous les écrans.

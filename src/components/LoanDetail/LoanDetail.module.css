@@ -4,14 +4,14 @@
     flex-direction: column;
     gap: var(--mantine-spacing-sm);
     min-width: 0;
-    padding: var(--mantine-spacing-md) 16px 1.5rem;
+    padding: var(--mantine-spacing-md) 16px var(--mantine-spacing-lg-plus);
 
     @media (min-width: $mantine-breakpoint-sm) {
-        padding: 1.5rem 2.5rem 1.75rem;
+        padding: var(--mantine-spacing-lg-plus) var(--mantine-spacing-xl-plus) var(--mantine-spacing-xl);
     }
 
     @media (min-width: $mantine-breakpoint-md) {
-        padding: var(--mantine-spacing-xl) var(--mantine-spacing-2xl) 1.75rem;
+        padding: var(--mantine-spacing-xl) var(--mantine-spacing-2xl);
     }
 }
 
@@ -35,15 +35,15 @@
     flex-direction: column;
     gap: var(--mantine-spacing-lg);
     min-width: 0;
-    padding: var(--mantine-spacing-lg) 16px 1.75rem;
+    padding: var(--mantine-spacing-lg) 16px var(--mantine-spacing-xl);
     border-top: 2px solid var(--mantine-primary-color-filled);
 
     @media (min-width: $mantine-breakpoint-sm) {
-        padding: 1.75rem 2.5rem var(--mantine-spacing-xl);
+        padding: var(--mantine-spacing-xl) var(--mantine-spacing-xl-plus);
     }
 
     @media (min-width: $mantine-breakpoint-md) {
-        padding: var(--mantine-spacing-xl) var(--mantine-spacing-2xl) 2.5rem;
+        padding: var(--mantine-spacing-xl) var(--mantine-spacing-2xl) var(--mantine-spacing-xl-plus);
     }
 }
 
@@ -90,7 +90,7 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
     align-items: start;
-    gap: 1.5rem var(--mantine-spacing-xl);
+    gap: var(--mantine-spacing-lg-plus) var(--mantine-spacing-xl);
 
     @media (min-width: $mantine-breakpoint-md) {
         column-gap: var(--mantine-spacing-2xl);
@@ -100,7 +100,7 @@
 .costColumn {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: var(--mantine-spacing-lg-plus);
     min-width: 0;
 }
 

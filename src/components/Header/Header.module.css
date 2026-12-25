@@ -14,7 +14,7 @@
     padding: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
 
     @media (min-width: $mantine-breakpoint-sm) {
-        padding-inline: 2.5rem;
+        padding-inline: var(--mantine-spacing-xl-plus);
     }
 
     @media (min-width: $mantine-breakpoint-lg) {
@@ -50,8 +50,8 @@
     border-top: 1px solid var(--mantine-color-gray-3);
 
     @media (min-width: $mantine-breakpoint-sm) {
-        margin-inline: -2.5rem;
-        padding-inline: 2.5rem;
+        margin-inline: calc(-1 * var(--mantine-spacing-xl-plus));
+        padding-inline: var(--mantine-spacing-xl-plus);
     }
 
     @media (min-width: $mantine-breakpoint-md) {
