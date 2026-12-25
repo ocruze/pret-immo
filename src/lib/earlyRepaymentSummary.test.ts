@@ -375,7 +375,7 @@ describe("describeIncreaseStart", () => {
 
 describe("describeIncreaseProblem", () => {
     it("says that an increase after the end of the loan does not count", () => {
-        expect(describeIncreaseProblem("afterEnd")).toBe("Le prêt est déjà remboursé : cette hausse ne compte pas");
+        expect(describeIncreaseProblem("afterEnd")).toBe("Le prêt est déjà remboursé : cette hausse ne compte pas.");
     });
 
     it.each(["none", "counted", undefined] as const)("says nothing for %s", (status) => {

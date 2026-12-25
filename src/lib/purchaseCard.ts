@@ -1,4 +1,4 @@
-import { simulateLoan, type GuaranteeType, type InputMode, type Insurance } from "./loan";
+import { getInterestRateWarning, simulateLoan, type GuaranteeType, type InputMode, type Insurance } from "./loan";
 import type { Loan } from "./loanDetail";
 import { floorToEuro, formatCardRate, formatCurrency, formatExactCurrency, formatWholeCurrency, formatYears, removeResidue } from "./number";
 import {
@@ -181,4 +181,14 @@ export const buildPurchaseLoan = (
         guaranteeType,
         simulation: simulateLoan({ ...terms, totalMonths: durationYears * 12 }),
     };
+};
+
+// The title of the warning over the card: it names each duration with a very high rate, the free column included. Undefined without one.
+export const describeHighRates = ({ rates, otherRate }: Pick<PurchaseInputs, "rates" | "otherRate">): string | undefined => {
+    const columns = [
+        ...PURCHASE_DURATIONS.map((duration) => ({ name: formatYears(duration), rate: rates[duration] })),
+        { name: "l’autre durée", rate: otherRate },
+    ];
+    const names = columns.filter(({ rate }) => getInterestRateWarning(rate) !== undefined).map(({ name }) => `sur ${name}`);
+    return names.length === 0 ? undefined : `Taux très élevé ${names.join(" et ")}`;
 };

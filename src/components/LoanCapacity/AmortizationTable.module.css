@@ -2,7 +2,7 @@
     container-type: inline-size;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--mantine-spacing-md-plus);
     padding-bottom: var(--mantine-spacing-md);
 }
 
@@ -11,6 +11,11 @@
     @media (min-width: $mantine-breakpoint-sm) {
         width: 340px;
     }
+}
+
+.choiceName {
+    padding-bottom: var(--mantine-spacing-sm);
+    font-weight: 600;
 }
 
 /* The table scrolls here, and the keyboard reaches it. The margins of the accordion leave room for the outline, outside: the first column would hide an inner one. */
@@ -39,7 +44,7 @@
     }
 
     & thead th {
-        border-bottom: 2px solid var(--mantine-color-gray-4);
+        border-bottom: 2px solid var(--mantine-color-black);
         vertical-align: bottom;
         font-weight: 700;
         white-space: normal;

@@ -47,6 +47,8 @@ const otherDuration = (page: Page) => field(page, "Autre durée");
 const otherContribution = (page: Page) => field(page, "Autre apport");
 const alert = (page: Page) => results(page).getByRole("group", { name: /^Résultat non calculé/ });
 const legend = (page: Page) => results(page).getByText("Plus la case est foncée, plus vous payez d’intérêts.");
+// The box over the card about a very high rate, by its title.
+const highRates = (page: Page, durations = /.*/) => results(page).getByRole("group", { name: new RegExp(`^Taux très élevé ${durations.source}$`) });
 
 // The summary of the selected setting, under the legend.
 const summary = (page: Page) => results(page).getByRole("region", { name: "Réglage choisi" });
@@ -372,13 +374,29 @@ test.describe("card", () => {
         await expect(target).toHaveCSS("background-color", "rgb(255, 255, 255)");
     });
 
-    test("a rate above 10 % gives a warning over the card, and the calculation goes on", async ({ page }) => {
-        await rate(page, 20).fill("11");
+    test("a rate above 10 % gives a warning over the card that names its duration, and the calculation goes on", async ({ page }) => {
+        await rate(page, 25).fill("12");
 
-        const warning = results(page).getByText("Attention : Ce taux est très élevé. Vérifiez votre saisie.");
-        await expect(warning).toBeVisible();
+        const warning = highRates(page, /sur 25 ans/);
+        await expect(warning).toContainText(/Vérifiez votre saisie\.$/);
+        await expect(rate(page, 25)).toHaveAccessibleDescription(/Ce taux est très élevé\. Vérifiez votre saisie\./);
+        await expect(rate(page, 20)).not.toHaveAccessibleDescription(/très élevé/);
+        await expect(warning.locator("svg.tabler-icon-alert-circle")).toHaveAttribute("aria-hidden", "true");
+        await expect(warning).toHaveCSS("border-top-color", "rgb(122, 75, 0)");
+        await expect(warning).toHaveCSS("background-color", "rgb(255, 244, 220)");
         expect((await box(warning)).y).toBeLessThan((await box(table(page))).y);
-        await expect(cell(page, "40 000 € d’apport, 20 ans")).toBeVisible();
+        await expect(cell(page, "40 000 € d’apport, 25 ans")).toBeVisible();
+        await expect(page.getByRole("status")).toHaveText(/Taux très élevé sur 25 ans\. Vérifiez votre saisie\.$/);
+    });
+
+    test("names every duration with a very high rate, the free column included", async ({ page }) => {
+        await rate(page, 20).fill("11");
+        await rate(page, 25).fill("12");
+        await expect(highRates(page, /sur 20 ans et sur 25 ans/)).toBeVisible();
+
+        await otherRate(page).fill("15");
+        await expect(highRates(page, /sur 20 ans et sur 25 ans et sur l’autre durée/)).toBeVisible();
+        await expect(results(page).getByRole("group", { name: /^Taux très élevé/ })).toHaveCount(1);
     });
 });
 
@@ -541,7 +559,7 @@ test.describe("summary of the selected setting", () => {
             [
                 "Capital emprunté.*216 000 € d’achat, moins 40 000 € d’apport.*176 000 €",
                 "Taux d’endettement.*1 038,00 € par mois sur un revenu de 3 600,00 €.*28,8 %",
-                "Coût total.*intérêts, assurance et frais.*74 119 €",
+                "Coût total.*intérêts et frais.*74 119 €",
                 "TAEG partiel.*assurance non saisie.*3,82 %",
             ].map((text) => new RegExp(`^${text.replace(/ /g, "\\s")}$`))
         );
@@ -639,7 +657,11 @@ test.describe("summary of the selected setting", () => {
         test(`a sentence replaces it when ${name}, and the screen readers hear it`, async ({ page }) => {
             await prepare(page);
 
-            await expect(results(page).locator("p", { hasText: spaced(sentence) })).toBeVisible();
+            const shown = results(page).locator("p", { hasText: spaced(sentence) });
+            await expect(shown).toBeVisible();
+            // A missing result is a plain sentence, as in the other panels.
+            await expect(shown).toHaveCSS("font-size", "18px");
+            await expect(shown).toHaveCSS("font-weight", "400");
             await expect(page.getByRole("status")).toHaveText(spaced(sentence));
             await expect(summary(page)).toHaveCount(0);
         });
@@ -973,7 +995,7 @@ test.describe("old rates", () => {
             await rate(page, 20).fill("11");
 
             await expect(staleWarning(page)).toBeVisible();
-            const rateWarning = results(page).getByText("Attention : Ce taux est très élevé. Vérifiez votre saisie.");
+            const rateWarning = highRates(page);
             expect((await box(staleWarning(page))).y).toBeLessThan((await box(rateWarning)).y);
             expect((await box(rateWarning)).y).toBeLessThan((await box(table(page))).y);
             const { violations } = await new AxeBuilder({ page }).analyze();
@@ -1010,7 +1032,7 @@ test.describe("small screen", () => {
         await gotoPurchase(page, 320);
         await rate(page, 20).fill("3,27");
         const target = cell(page, "40 000 € d’apport, 20 ans");
-        const views = results(page).getByRole("group", { name: "Valeur affichée dans la carte" });
+        const views = results(page).getByRole("radiogroup", { name: "Valeur affichée dans la carte" });
 
         await expect(views.getByRole("radio", { name: "Mensualités" })).toBeChecked();
         expect(await shownText(target)).toBe("1 000,05");
@@ -1027,7 +1049,7 @@ test.describe("small screen", () => {
             await gotoPurchase(page, width);
             await rate(page, 20).fill("3,27");
 
-            await expect(results(page).getByRole("group", { name: "Valeur affichée dans la carte" })).toBeHidden();
+            await expect(results(page).getByRole("radiogroup", { name: "Valeur affichée dans la carte" })).toBeHidden();
             expect(await shownText(cell(page, "40 000 € d’apport, 20 ans"))).toBe("1 000,05 €64 012 €");
             await expect(results(page).getByText("Dans chaque case : la mensualité de crédit, puis les intérêts sur toute la durée.")).toBeVisible();
             expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);

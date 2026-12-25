@@ -31,8 +31,10 @@
     background-color: var(--mantine-color-gray-1);
 }
 
-.item[data-active] .control:hover {
-    background-color: var(--mantine-color-gray-3);
+.item[data-active] .control {
+    @mixin hover {
+        background-color: var(--mantine-color-gray-3);
+    }
 }
 
 .label {

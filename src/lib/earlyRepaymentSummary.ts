@@ -226,7 +226,7 @@ export const describeIncreaseStart = (installmentNumber: number | undefined, tot
 
 // Under the number of the increase. Without a result, during an error, there is no status.
 export const describeIncreaseProblem = (status: InstallmentIncreaseStatus | undefined): string | undefined =>
-    status === "afterEnd" ? "Le prêt est déjà remboursé : cette hausse ne compte pas" : undefined;
+    status === "afterEnd" ? "Le prêt est déjà remboursé : cette hausse ne compte pas." : undefined;
 
 // The field of the fees: its value, its help, and the button that brings the legal maximum back.
 export const describeEarlyRepaymentFee = (params: {

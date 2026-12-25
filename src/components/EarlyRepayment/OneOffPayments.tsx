@@ -1,4 +1,4 @@
-import { Accordion, Anchor, Button, Text, VisuallyHidden } from "@mantine/core";
+import { Accordion, Anchor, Button, VisuallyHidden } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
 import { useRef } from "react";
 import { flushSync } from "react-dom";
@@ -8,6 +8,7 @@ import { describeEarlyRepaymentFee, describeInstallmentNumber, describeOneOffPay
 import { ONE_OFF_PAYMENT_LABELS, oneOffPaymentFieldName, oneOffPaymentSection, type ErrorFieldName } from "../../lib/errorFields";
 import type { FirstInstallment } from "../../lib/installmentDate";
 import FrenchNumberInput from "../LoanCapacity/FrenchNumberInput";
+import Warning from "../Warning/Warning";
 import EffectChoice from "./EffectChoice";
 import EntryHeader from "./EntryHeader";
 import type { EarlyRepaymentState, OneOffPaymentValues } from "./useEarlyRepayment";
@@ -61,7 +62,7 @@ function Payment({ payment, rank, isOpen, principal, totalMonths, firstInstallme
                 {problem !== undefined && (
                     <>
                         {" "}
-                        <span className={classes.paymentProblem}>{problem}</span>
+                        <Warning>{problem}</Warning>
                     </>
                 )}
             </Accordion.Control>
@@ -74,6 +75,7 @@ function Payment({ payment, rank, isOpen, principal, totalMonths, firstInstallme
                             label={ONE_OFF_PAYMENT_LABELS.amount}
                             unit="€"
                             description="Vérifiez si votre contrat fixe un montant minimum."
+                            warning={outcome?.status === "counted" && outcome.isAtMostTenPercent ? describeRefusableAmount(principal) : undefined}
                             value={values.amount}
                             onChange={(amount) => onChange({ amount })}
                             error={errors.amount}
@@ -91,12 +93,6 @@ function Payment({ payment, rank, isOpen, principal, totalMonths, firstInstallme
                             error={errors.installmentNumber}
                         />
                     </div>
-
-                    {outcome?.status === "counted" && outcome.isAtMostTenPercent && (
-                        <Text size="sm" fw={600} c="attention" className={classes.warning}>
-                            {describeRefusableAmount(principal)}
-                        </Text>
-                    )}
 
                     <EffectChoice value={values.effect} onChange={(effect) => onChange({ effect })} />
 
@@ -117,7 +113,7 @@ function Payment({ payment, rank, isOpen, principal, totalMonths, firstInstallme
                         )}
                     </div>
 
-                    <Button variant="outline" color="red" classNames={{ root: classes.paymentButton, label: classes.paymentButtonLabel }} onClick={onRemove}>
+                    <Button variant="outline" color="red" className={classes.paymentButton} onClick={onRemove}>
                         Supprimer ce versement
                         {/* Several payments can be open: a list of the buttons must tell them apart. */}
                         <VisuallyHidden component="span"> (versement {rank})</VisuallyHidden>
@@ -196,13 +192,7 @@ export default function OneOffPayments({
                     ))}
                 </Accordion>
             )}
-            <Button
-                ref={addButton}
-                variant="outline"
-                leftSection={<IconPlus size={18} aria-hidden="true" />}
-                classNames={{ root: classes.paymentButton, label: classes.paymentButtonLabel }}
-                onClick={add}
-            >
+            <Button ref={addButton} variant="outline" leftSection={<IconPlus size={18} aria-hidden="true" />} className={classes.paymentButton} onClick={add}>
                 Ajouter un versement
             </Button>
         </div>

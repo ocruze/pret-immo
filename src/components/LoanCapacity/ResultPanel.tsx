@@ -1,5 +1,4 @@
 import { Alert, Title, VisuallyHidden } from "@mantine/core";
-import { IconAlertCircle } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 
 import type { ErrorField, ErrorFieldName } from "../../lib/errorFields";
@@ -47,14 +46,7 @@ export default function ResultPanel({ title, status, errorFields, errorIntro, bl
             {hasInputErrors && <ErrorAlert title={ERROR_TITLE} intro={errorIntro} errorFields={errorFields} onFocusField={onFocusField} />}
 
             {!hasInputErrors && blockerMessage !== null && (
-                <Alert
-                    color="attention"
-                    title={BLOCKED_TITLE}
-                    icon={<IconAlertCircle aria-hidden="true" />}
-                    classNames={{ root: classes.alert, title: classes.alertTitle, message: classes.alertMessage }}
-                    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the Mantine component renders the group role
-                    role="group"
-                >
+                <Alert color="attention" title={BLOCKED_TITLE}>
                     {blockerMessage}
                 </Alert>
             )}

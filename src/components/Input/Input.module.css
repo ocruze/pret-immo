@@ -1,0 +1,8 @@
+/* The hover of a field and of a list: a border in ink. A field in error keeps its red border. */
+.input {
+    @mixin hover {
+        &:where(:not([data-error], :disabled)) {
+            border-color: var(--mantine-color-black);
+        }
+    }
+}

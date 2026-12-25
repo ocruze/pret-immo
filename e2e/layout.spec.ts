@@ -247,7 +247,7 @@ test.describe("form", () => {
         expect((await box(error)).y).toBeGreaterThanOrEqual((await box(rate)).y + (await box(rate)).height);
 
         await rate.fill("15");
-        const warning = page.getByText(/^Attention : Ce taux est très élevé/);
+        const warning = page.getByText("Ce taux est très élevé. Vérifiez votre saisie.", { exact: true });
         await expect(warning).toBeVisible();
         expect((await box(warning)).y).toBeGreaterThanOrEqual((await box(rate)).y + (await box(rate)).height);
     });
@@ -397,7 +397,9 @@ test.describe("closed sections show their value", () => {
         await section(page, "Assurance emprunteur").click();
 
         await expect(section(page, "Assurance emprunteur")).toHaveAccessibleName("Assurance emprunteur à corriger");
-        await expect(section(page, "Assurance emprunteur").getByText("à corriger")).toHaveCSS("color", "rgb(168, 32, 26)");
+        const value = section(page, "Assurance emprunteur").getByText("à corriger");
+        await expect(value).toHaveCSS("color", "rgb(168, 32, 26)");
+        await expect(value).toHaveCSS("font-weight", "600");
     });
 });
 

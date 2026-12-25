@@ -139,7 +139,7 @@ describe("the loan and the savings of a setting", () => {
             rows: [
                 { label: "Capital emprunté", value: "176 000 €", note: "216 000 € d’achat, moins 40 000 € d’apport" },
                 { label: "Taux d’endettement", value: "28,8 %", note: "1 038,00 € par mois sur un revenu de 3 600,00 €" },
-                { label: "Coût total", value: "74 119 €", note: "intérêts, assurance et frais" },
+                { label: "Coût total", value: "74 119 €", note: "intérêts et frais" },
                 { label: "TAEG partiel", value: "3,82 %", note: "assurance non saisie" },
             ],
             warning: null,

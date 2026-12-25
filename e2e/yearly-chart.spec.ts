@@ -480,11 +480,13 @@ test.describe("sizes", () => {
         });
     }
 
-    test("the title is 20 px at 320 px and 24 px from 768 px", async ({ page }) => {
-        await page.setViewportSize({ width: 320, height: 800 });
-        await expect(title(page)).toHaveCSS("font-size", "20px");
-        await page.setViewportSize({ width: 768, height: 800 });
-        await expect(title(page)).toHaveCSS("font-size", "24px");
+    test("the title is 20 px at every width", async ({ page }) => {
+        for (const width of [320, 768, 1280]) {
+            // oxlint-disable-next-line no-await-in-loop -- one width after the other
+            await page.setViewportSize({ width, height: 800 });
+            // oxlint-disable-next-line no-await-in-loop
+            await expect(title(page)).toHaveCSS("font-size", "20px");
+        }
     });
 
     test("the sentence is 18 px and bold, the note and the axis are 14 px", async ({ page }) => {

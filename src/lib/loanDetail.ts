@@ -23,9 +23,12 @@ export type Loan = {
 
 const hasFees = ({ applicationFee, guaranteeFee }: Loan) => applicationFee + guaranteeFee > 0;
 
-// The fees of the loan, and those of the early repayment.
-const totalCostNote = (loan: Loan, earlyRepaymentFees = 0) =>
-    hasFees(loan) || earlyRepaymentFees > 0 ? "intérêts, assurance et frais" : "intérêts et assurance";
+// The note names only what the loan has. The fees are those of the loan, and those of the early repayment.
+const totalCostNote = (loan: Loan, earlyRepaymentFees = 0) => {
+    const withFees = hasFees(loan) || earlyRepaymentFees > 0;
+    if (hasInsurance(loan.insurance)) return withFees ? "intérêts, assurance et frais" : "intérêts et assurance";
+    return withFees ? "intérêts et frais" : "intérêts";
+};
 
 const rateRow = (loan: Loan): SummaryRow => buildRateRow({ ...loan, annualEffectiveRate: loan.simulation.annualEffectiveRate });
 

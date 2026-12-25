@@ -5,7 +5,7 @@
     padding: var(--mantine-spacing-xl) var(--mantine-spacing-lg) var(--mantine-spacing-2xl);
 
     @media (min-width: $mantine-breakpoint-sm) {
-        padding-inline: 2.5rem;
+        padding-inline: var(--mantine-spacing-xl-plus);
     }
 
     @media (min-width: $mantine-breakpoint-lg) {

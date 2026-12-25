@@ -29,6 +29,8 @@ import {
     results,
     simulationZone,
     tableButton,
+    openSimulation,
+    startField,
 } from "./helpers";
 
 const TAB_TITLE = "Votre prêt en détail – Prêt immo";
@@ -68,14 +70,9 @@ test.describe("button in the panel of the result", () => {
     });
 });
 
-const openFromButton = async (page: Page) => {
-    await earlyRepaymentButton(page).click();
-    await expect(detailTitle(page)).toBeVisible();
-};
-
 test.describe("content of the screen", () => {
     test("recalls the loan of the capacity: capital, rate, duration, installment and insurance", async ({ page }) => {
-        await openFromButton(page);
+        await openSimulation(page);
 
         await expect(reminder(page)).toHaveText(asRead("Votre prêt : 176 064 € à 3,8 % sur 25 ans, 910,00 € par mois, sans assurance."));
         await expect(reminder(page).locator("strong")).toHaveText([asRead("176 064 €"), asRead("910,00 €")]);
@@ -85,7 +82,7 @@ test.describe("content of the screen", () => {
         await page.goto("./?objectif=montant");
         await field(page, "Capital à emprunter").fill("176064");
         await chooseInsuranceRate(page);
-        await openFromButton(page);
+        await openSimulation(page);
 
         await expect(reminder(page)).toHaveText(asRead("Votre prêt : 176 064 € à 3,8 % sur 25 ans, 910,00 € par mois, plus 44,02 € d’assurance."));
     });
@@ -94,7 +91,7 @@ test.describe("content of the screen", () => {
         await openSection(page, "Assurance emprunteur");
         await page.getByRole("radio", { name: "le taux annuel" }).check();
         await page.getByRole("radio", { name: "capital restant dû" }).check();
-        await openFromButton(page);
+        await openSimulation(page);
 
         await expect(reminder(page)).toContainText("d’assurance le premier mois.");
     });
@@ -120,7 +117,7 @@ test.describe("way back to the loan", () => {
 
     test("“Modifier ce prêt” is a link to the screen of the loan, which gets the focus on its title, with all the inputs", async ({ page }) => {
         await fillOrigin(page);
-        await openFromButton(page);
+        await openSimulation(page);
         await expect(backLink(page)).toHaveAttribute("href", "/pret-immo/");
 
         await backLink(page).click();
@@ -138,7 +135,7 @@ test.describe("way back to the loan", () => {
     test("for the amount, the link goes back to the amount, with the entered capital", async ({ page }) => {
         await page.goto("./?objectif=montant");
         await field(page, "Capital à emprunter").fill("150000");
-        await openFromButton(page);
+        await openSimulation(page);
         await expect(backLink(page)).toHaveAttribute("href", "/pret-immo/?objectif=montant");
 
         await backLink(page).click();
@@ -150,7 +147,7 @@ test.describe("way back to the loan", () => {
 
     test("the marked objective of the header goes back to the screen of the loan, with all the inputs", async ({ page }) => {
         await fillOrigin(page);
-        await openFromButton(page);
+        await openSimulation(page);
 
         await objectiveLink(page, "Ma capacité maximale").click();
 
@@ -161,7 +158,7 @@ test.describe("way back to the loan", () => {
     });
 
     test("another objective of the header opens its screen", async ({ page }) => {
-        await openFromButton(page);
+        await openSimulation(page);
 
         await objectiveLink(page, "Financer un achat").click();
 
@@ -171,7 +168,7 @@ test.describe("way back to the loan", () => {
 
     test("the Back button goes back to the screen of the loan with all the inputs, and Forward opens the screen again", async ({ page }) => {
         await fillOrigin(page);
-        await openFromButton(page);
+        await openSimulation(page);
 
         await page.goBack();
 
@@ -201,7 +198,7 @@ const invitation = (page: Page) =>
 const openInMonth = async (page: Page, month: string) => {
     await page.clock.setFixedTime(new Date(`${month}-15T12:00:00`));
     await page.goto("./");
-    await openFromButton(page);
+    await openSimulation(page);
 };
 
 test.describe("one-off payments", () => {
@@ -427,7 +424,7 @@ test.describe("one-off payments", () => {
         await feeField(page, 1).fill("100");
 
         await backLink(page).click();
-        await openFromButton(page);
+        await openSimulation(page);
 
         await expect(amountField(page, 1)).toHaveValue("20000");
         await expect(numberField(page, 1)).toHaveValue("60");
@@ -438,12 +435,11 @@ test.describe("one-off payments", () => {
 
 const monthField = (page: Page) => page.getByRole("combobox", { name: "Mois", exact: true });
 const yearField = (page: Page) => field(page, "Année");
-const startField = (page: Page) => field(page, "À partir de la mensualité n°");
 const errorGroup = (page: Page) => results(page).getByRole("group", { name: "Résultat non calculé" });
 
 test.describe("entries of the simulation", () => {
     test("are in three blocks, each under a thin line: the start of the loan, each month, one-off", async ({ page }) => {
-        await openFromButton(page);
+        await openSimulation(page);
 
         await expect(formZone(page).locator("h2, h3, legend, form label")).toHaveText([
             "Simuler des remboursements anticipés",
@@ -537,12 +533,12 @@ test.describe("increase of the installment", () => {
         const duration = () => page.getByRole("slider", { name: "Durée du prêt" });
         await backLink(page).click();
         await duration().fill("1");
-        await openFromButton(page);
+        await openSimulation(page);
         await expect(startField(page)).toHaveValue("11");
 
         await backLink(page).click();
         await duration().fill("25");
-        await openFromButton(page);
+        await openSimulation(page);
         await expect(startField(page)).toHaveValue("13");
     });
 
@@ -573,8 +569,9 @@ test.describe("increase of the installment", () => {
         await increaseField(page).fill("100");
         await startField(page).fill("250");
 
+        // The message of a value to check comes before the help.
         await expect(startField(page)).toHaveAccessibleDescription(
-            "De 1 à 299. Après 20 ans et 9 mois, en novembre 2047. Souvent possible après un ou deux ans. Le prêt est déjà remboursé : cette hausse ne compte pas"
+            "Le prêt est déjà remboursé : cette hausse ne compte pas. De 1 à 299. Après 20 ans et 9 mois, en novembre 2047. Souvent possible après un ou deux ans."
         );
         await expect(resultCard(page)).toContainText("9 ans et 8 mois plus tôt");
         await expect(resultCard(page)).not.toContainText("Mensualité de crédit");
@@ -624,7 +621,7 @@ test.describe("increase of the installment", () => {
         await startField(page).fill("24");
 
         await backLink(page).click();
-        await openFromButton(page);
+        await openSimulation(page);
 
         await expect(monthField(page).locator("option:checked")).toHaveText("mars");
         await expect(yearField(page)).toHaveValue("");
@@ -668,7 +665,7 @@ const openBoardWithTwoPayments = async (page: Page) => {
     await page.goto("./?objectif=montant");
     await field(page, "Capital à emprunter").fill("176064,32");
     await chooseInsuranceRate(page);
-    await openFromButton(page);
+    await openSimulation(page);
     await increaseField(page).fill("100");
     await addPayment(page, "20000", "60");
     await addPayment(page, "15000", "120");
@@ -734,7 +731,7 @@ test.describe("chart and table with early repayment", () => {
     });
 
     test("without early repayment, is the chart of the loan: no payments, no prefix and no dashed column", async ({ page }) => {
-        await openFromButton(page);
+        await openSimulation(page);
 
         await expect(chartSentence(page)).toHaveText("À partir de la 8e année, vous remboursez plus de capital que d’intérêts.");
         await expect(legendRows(page)).toHaveCount(2);
@@ -748,7 +745,7 @@ test.describe("chart and table with early repayment", () => {
     });
 
     test("an increase alone names it, without column of payments", async ({ page }) => {
-        await openFromButton(page);
+        await openSimulation(page);
         await increaseField(page).fill("100");
 
         await expect(chartSentence(page)).toHaveText(
@@ -761,7 +758,7 @@ test.describe("chart and table with early repayment", () => {
     });
 
     test("a payment that keeps the end date has its part, without dashed column", async ({ page }) => {
-        await openFromButton(page);
+        await openSimulation(page);
         await addPayment(page, "20000", "60");
         await choice(page, 1, "Payer moins chaque mois").check();
 
@@ -774,7 +771,7 @@ test.describe("chart and table with early repayment", () => {
     });
 
     test("a loan repaid in its first year has one full column, and no year of crossing", async ({ page }) => {
-        await openFromButton(page);
+        await openSimulation(page);
         await addPayment(page, "200000", "6");
 
         await expect(chartSentence(page)).toHaveText("Avec vos versements.");
@@ -790,7 +787,7 @@ test.describe("chart and table with early repayment", () => {
     });
 
     test("an error shows the chart and the table of the loan itself, still open", async ({ page }) => {
-        await openFromButton(page);
+        await openSimulation(page);
         await addPayment(page, "20000", "60");
         await tableButton(page).click();
         await expect(table(page).getByRole("columnheader", { name: "Versements en une fois" })).toBeVisible();
@@ -806,7 +803,7 @@ test.describe("chart and table with early repayment", () => {
     });
 
     test("the detail without the simulation has the chart and the table of the loan without early repayment", async ({ page }) => {
-        await openFromButton(page);
+        await openSimulation(page);
         await addPayment(page, "20000", "60");
         await backLink(page).click();
         await detailButton(page).click();
@@ -853,7 +850,7 @@ test.describe("chart and table with early repayment", () => {
 // The example of the chart, with 20 000 € paid with the installment n° 60.
 const openExampleWithPayment = async (page: Page) => {
     await fillYearExample(page);
-    await openFromButton(page);
+    await openSimulation(page);
     await addPayment(page, "20000", "60");
 };
 
@@ -935,7 +932,7 @@ test.describe("page quality with payments", () => {
         test(`at ${width} px, axe finds no defect and nothing goes beyond the screen, with the result and with an error`, async ({ page }) => {
             await page.setViewportSize({ width, height: 900 });
             await chooseInsuranceRate(page);
-            await openFromButton(page);
+            await openSimulation(page);
             await fillEveryState(page);
             const check = async () => {
                 expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -958,7 +955,7 @@ test.describe("page quality with payments", () => {
         test(`at ${width} px, with a text of 200 %, the payments and the result show all their text`, async ({ page }) => {
             await page.setViewportSize({ width, height: 900 });
             await chooseInsuranceRate(page);
-            await openFromButton(page);
+            await openSimulation(page);
             await fillEveryState(page);
             await doubleTextSize(page);
 
@@ -978,7 +975,7 @@ test.describe("page quality", () => {
 
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
             expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-            await openFromButton(page);
+            await openSimulation(page);
 
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
             expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
@@ -998,7 +995,7 @@ test.describe("page quality", () => {
             const card = await box(resultCard(page));
             const button = await box(earlyRepaymentButton(page));
             expect(button.x + button.width).toBeLessThanOrEqual(card.x + card.width + 1);
-            await openFromButton(page);
+            await openSimulation(page);
 
             expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
             expect(await clippedElements(backLink(page))).toEqual([]);
@@ -1009,7 +1006,7 @@ test.describe("page quality", () => {
 
 test.describe("what screen readers get", () => {
     test("the message says that the result is gone, and which payment needs attention", async ({ page }) => {
-        await openFromButton(page);
+        await openSimulation(page);
         await expect(status(page)).toHaveText(/^Aucun remboursement anticipé compté\. Fin du prêt : \S+ \d{4}\.$/);
         await addPayment(page, "10000", "60");
         await expect(status(page)).toContainText("Versement 1 : votre contrat peut le refuser.");
@@ -1020,7 +1017,7 @@ test.describe("what screen readers get", () => {
     });
 
     test("each table of the costs has its visible title as name", async ({ page }) => {
-        await openFromButton(page);
+        await openSimulation(page);
         await addPayment(page, "20000", "60");
 
         await expect(costsTable(page, "Ce que vous remboursez")).toBeVisible();
@@ -1050,7 +1047,7 @@ test.describe("what screen readers get", () => {
     });
 
     test("the message names the year in error with the other fields in error", async ({ page }) => {
-        await openFromButton(page);
+        await openSimulation(page);
         await addPayment(page, "20000", "400");
         await yearField(page).fill("1999");
 
@@ -1060,13 +1057,13 @@ test.describe("what screen readers get", () => {
     });
 
     test("the arrow of the list of months is hidden", async ({ page }) => {
-        await openFromButton(page);
+        await openSimulation(page);
 
         await expect(page.locator(".mantine-NativeSelect-section svg")).toHaveAttribute("aria-hidden", "true");
     });
 
     test("the button that removes a payment names it", async ({ page }) => {
-        await openFromButton(page);
+        await openSimulation(page);
         await addPayment(page, "20000", "60");
 
         await expect(removeButton(page, 1)).toHaveAccessibleName("Supprimer ce versement (versement 1)");

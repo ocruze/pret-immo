@@ -2,7 +2,7 @@
 .summary {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: var(--mantine-spacing-lg-plus);
 }
 
 /* A link inside a sentence: not a block of 44 px like the other external links. */

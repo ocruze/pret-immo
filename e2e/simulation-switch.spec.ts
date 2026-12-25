@@ -166,6 +166,8 @@ test.describe("look of the switch", () => {
         await expect.poll(() => look(page)).toEqual({ ...shape, frame: FIELD_GRAY, background: WHITE, thumb: FIELD_GRAY, thumbLeft: 6 });
 
         await simulationSwitch(page).click();
+        // Off the switch, which has another look under the pointer.
+        await page.mouse.move(0, 0);
 
         await expect.poll(() => look(page)).toEqual({ ...shape, frame: GREEN, background: GREEN, thumb: WHITE, thumbLeft: 30 });
     });

@@ -93,7 +93,7 @@ test.describe("screens of the answer", () => {
 
         await expect(block(page, "Votre prêt").locator("dl > div")).toHaveText([
             line("Taux d’endettement", "il dépend de votre revenu, non saisi", "non calculé"),
-            line("Coût total", "intérêts et assurance", "106 523 €"),
+            line("Coût total", "intérêts", "106 523 €"),
             line("TAEG partiel", "assurance et frais de dossier et de courtage non saisis", "3,87 %"),
         ]);
     });
@@ -103,7 +103,7 @@ test.describe("screens of the answer", () => {
 
         await expect(block(page, "Votre prêt").locator("dl > div")).toHaveText([
             line("Capital emprunté", "votre saisie", "200 000 €"),
-            line("Coût total", "intérêts et assurance", "110 114 €"),
+            line("Coût total", "intérêts", "110 114 €"),
             line("TAEG partiel", "assurance et frais de dossier et de courtage non saisis", "3,87 %"),
         ]);
     });
@@ -272,10 +272,7 @@ test.describe("costs of the loan", () => {
             line("Intérêts", "96 936 €"),
             line("Total remboursé", "273 000 €"),
         ]);
-        await expect(costsList(page, "Ce que le prêt coûte")).toHaveText([
-            line("Intérêts", "96 936 €"),
-            line("Coût total", "intérêts et assurance", "96 936 €"),
-        ]);
+        await expect(costsList(page, "Ce que le prêt coûte")).toHaveText([line("Intérêts", "96 936 €"), line("Coût total", "intérêts", "96 936 €")]);
     });
 
     test("the chart is not in an accordion, and only the table and the assumptions are accordions", async ({ page }) => {

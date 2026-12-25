@@ -83,8 +83,10 @@
         background-color: var(--mantine-color-gray-0);
     }
 
+    /* “Taux” names a row of fields, not a column. */
     & thead tr:last-child th {
         font-size: var(--mantine-font-size-sm);
+        font-weight: 600;
         text-align: left;
     }
 }
@@ -188,6 +190,13 @@
 
     &[data-over] {
         background-image: var(--pi-hatch);
+    }
+
+    /* The chosen cell keeps its frame of 3 px. */
+    @mixin hover {
+        &:where(:not([aria-pressed="true"])) {
+            box-shadow: inset 0 0 0 1px var(--mantine-color-black);
+        }
     }
 
     &[aria-pressed="true"] {

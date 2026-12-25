@@ -8,10 +8,10 @@
     background-image: linear-gradient(var(--pi-result-grid) 1px, transparent 1px), linear-gradient(90deg, var(--pi-result-grid) 1px, transparent 1px);
     background-size: 20px 20px;
     color: var(--mantine-color-white);
-    padding: 1rem;
+    padding: var(--mantine-spacing-md-plus);
 
     @media (min-width: $mantine-breakpoint-sm) {
-        padding: 1.5rem 1.5rem 1.25rem;
+        padding: var(--mantine-spacing-lg-plus) var(--mantine-spacing-lg-plus) var(--mantine-spacing-lg);
     }
 }
 

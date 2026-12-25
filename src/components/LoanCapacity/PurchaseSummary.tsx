@@ -1,14 +1,13 @@
-import { Alert, Text, Title } from "@mantine/core";
-import { IconAlertCircle } from "@tabler/icons-react";
+import { Alert, Text } from "@mantine/core";
 
 import type { PurchaseSummary as Summary } from "../../lib/purchaseSummary";
 import CapacityCard from "./CapacityCard";
 import LoanActions from "./LoanActions";
+import ResultBlock from "./ResultBlock";
 import SummaryList from "./SummaryList";
 import YourLoanBlock from "./YourLoanBlock";
 
 import cardClasses from "./CapacityCard.module.css";
-import classes from "./LoanCapacity.module.css";
 import panelClasses from "./PurchasePanel.module.css";
 
 type PurchaseSummaryProps = {
@@ -18,7 +17,7 @@ type PurchaseSummaryProps = {
 
 // The selected setting, under the card: the installment and its verdict, the savings, the loan, then the way to its detail.
 export default function PurchaseSummary({ summary, onOpenDetail }: PurchaseSummaryProps) {
-    if (summary.kind === "unavailable") return <Text fw={600}>{summary.message}</Text>;
+    if (summary.kind === "unavailable") return <Text size="lg">{summary.message}</Text>;
 
     const { context, loan, savings, yourLoan, shortfall } = summary;
 
@@ -41,22 +40,12 @@ export default function PurchaseSummary({ summary, onOpenDetail }: PurchaseSumma
                 />
             )}
 
-            <div className={classes.block}>
-                <Title order={3} className={classes.blockTitle}>
-                    Votre épargne
-                </Title>
+            <ResultBlock title="Votre épargne">
                 <SummaryList rows={[savings]} />
-            </div>
+            </ResultBlock>
 
             {shortfall !== null && (
-                <Alert
-                    color="attention"
-                    title={shortfall.title}
-                    icon={<IconAlertCircle aria-hidden="true" />}
-                    classNames={{ root: classes.alert, title: classes.alertTitle, message: classes.alertMessage }}
-                    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the Mantine component renders the group role
-                    role="group"
-                >
+                <Alert color="attention" title={shortfall.title}>
                     {shortfall.message}
                 </Alert>
             )}

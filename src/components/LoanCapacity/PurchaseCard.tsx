@@ -1,6 +1,7 @@
 import { Table, UnstyledButton, VisuallyHidden } from "@mantine/core";
 import type { UseFormReturnType } from "@mantine/form";
 
+import { getInterestRateWarning } from "../../lib/loan";
 import type { PurchaseInputErrors } from "../../lib/purchase";
 import {
     describeCellContext,
@@ -12,7 +13,7 @@ import {
     type PurchaseSelection,
 } from "../../lib/purchaseCard";
 import { PURCHASE_DURATIONS } from "../../lib/purchaseRates";
-import { formatExactCurrency, formatPlainAmount, formatYears } from "../../lib/number";
+import { formatExactCurrency, formatPlainAmount, formatYears, numberFromInput } from "../../lib/number";
 import FrenchNumberInput from "./FrenchNumberInput";
 import { FIELD_IDS, type LoanFormValues } from "./loanFormFields";
 
@@ -36,14 +37,16 @@ type CardInputProps = {
     label: string;
     unit: string;
     error: string | undefined;
+    // A value accepted, but to check. Like the error, its message is over the card.
+    warning?: string;
     isLabelHidden?: boolean;
     value: unknown;
     onChange: (value: number | string) => void;
     step?: number;
 };
 
-// A field inside a cell of the card. Its error message is over the card: here it is only read by screen readers.
-function CardInput({ error, isLabelHidden = false, value, onChange, unit, ...props }: CardInputProps) {
+// A field inside a cell of the card. Its message is over the card: here it is only read by screen readers.
+function CardInput({ error, warning, isLabelHidden = false, value, onChange, unit, ...props }: CardInputProps) {
     return (
         <FrenchNumberInput
             {...props}
@@ -51,7 +54,7 @@ function CardInput({ error, isLabelHidden = false, value, onChange, unit, ...pro
             value={value as number | string}
             onChange={onChange}
             error={error !== undefined}
-            description={error}
+            description={error ?? warning}
             rightSectionWidth={`${unit.length * 0.4 + 0.6}rem`}
             classNames={{
                 label: isLabelHidden ? classes.hiddenText : classes.inputLabel,
@@ -197,6 +200,7 @@ export default function PurchaseCard({ card, errors, form, selection, onSelectio
                                             unit="%"
                                             step={0.1}
                                             error={errors[name]}
+                                            warning={getInterestRateWarning(numberFromInput(values[name]))}
                                             value={values[name]}
                                             onChange={(value) => setFieldValue(name, value)}
                                         />
@@ -211,6 +215,7 @@ export default function PurchaseCard({ card, errors, form, selection, onSelectio
                                     unit="%"
                                     step={0.1}
                                     error={errors.otherRate}
+                                    warning={getInterestRateWarning(numberFromInput(values.otherRate))}
                                     value={values.otherRate}
                                     onChange={(value) => handleFreeChange("otherRate", value)}
                                 />
