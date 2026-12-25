@@ -33,7 +33,7 @@ import { validatePurchaseInputs, type PurchaseInputs } from "../../lib/purchase"
 import { buildPurchaseCard, buildPurchaseComparison, buildPurchaseLoan, describeHighRates, keepSelection } from "../../lib/purchaseCard";
 import { buildPurchaseSummary } from "../../lib/purchaseSummary";
 import { buildResultSummary } from "../../lib/resultSummary";
-import { getInitialInputs, serializeInputs, type LoanFormValues } from "../../lib/savedInputs";
+import { getInitialInputs, serializeInputs, type Inputs, type LoanFormValues } from "../../lib/savedInputs";
 import { buildYearlyChart } from "../../lib/yearlyChart";
 import { Assumptions } from "../Assumptions/Assumptions";
 import EarlyRepaymentZone from "../EarlyRepayment/EarlyRepaymentZone";
@@ -49,8 +49,10 @@ import LoanActions from "./LoanActions";
 import LoanForm from "./LoanForm";
 import type { PurchaseView } from "./PurchaseCard";
 import PurchasePanel from "./PurchasePanel";
+import ResetInputs from "./ResetInputs";
 import ResultPanel, { BLOCKED_TITLE, ERROR_TITLE } from "./ResultPanel";
 import { useFieldFocus } from "./useFieldFocus";
+import { RESET_MESSAGE, useResetInputs } from "./useResetInputs";
 import YearlyChart from "./YearlyChart";
 import YourLoanBlock from "./YourLoanBlock";
 
@@ -189,13 +191,22 @@ export default function LoanCapacity(props: LoanCapacityProps) {
         pageTitle.current?.focus({ preventScroll: true });
     }, [isFromHistory, objective, screen]);
 
+    // The form is not reset: its own initial values are the inputs of before a reload.
+    const replaceInputs = (inputs: Inputs) => {
+        form.setValues(inputs.form);
+        setPurchaseSelection(inputs.purchaseSelection);
+        earlyRepayment.replaceValues(inputs.earlyRepayment);
+    };
+
     // The inputs are kept for a reload of the page. What only changes the display is not.
     const { firstMonth, firstYear, increaseAmount, increaseStart, oneOffPayments } = earlyRepayment;
-    const savedInputs = serializeInputs({
+    const inputs: Inputs = {
         form: values,
         purchaseSelection,
         earlyRepayment: { firstMonth, firstYear, increaseAmount, increaseStart, oneOffPayments },
-    });
+    };
+    const { isReset, resetInputs, undoReset } = useResetInputs(inputs, replaceInputs);
+    const savedInputs = serializeInputs(inputs);
     useEffect(() => storeInputs(savedInputs), [savedInputs]);
 
     // Derived state
@@ -338,6 +349,8 @@ export default function LoanCapacity(props: LoanCapacityProps) {
         return `Capacité d’emprunt : ${summary.capacity}. ${summary.capacityNote}.${missingRates}${warning}`;
     };
     const resultStatus = getResultStatus();
+    // The message of each panel starts with it, as long as the form shows the sentence.
+    const resetMessage = isReset ? RESET_MESSAGE : undefined;
 
     const getResultCard = () => {
         if (debtSummary !== null) {
@@ -388,7 +401,9 @@ export default function LoanCapacity(props: LoanCapacityProps) {
                             onOpenSectionsChange={setOpenFormSections}
                             onInputModeChange={handleInputModeChange}
                             onSectionOpened={handleSectionTransitionEnd}
-                        />
+                        >
+                            <ResetInputs isReset={isReset} onReset={resetInputs} onUndo={undoReset} />
+                        </LoanForm>
                     </div>
 
                     {isPurchase ? (
@@ -403,13 +418,14 @@ export default function LoanCapacity(props: LoanCapacityProps) {
                             onSelectionChange={setPurchaseSelection}
                             view={purchaseView}
                             onViewChange={setPurchaseView}
+                            resetMessage={resetMessage}
                             onFocusField={focusField}
                             onOpenDetail={openDetail}
                         />
                     ) : (
                         <ResultPanel
                             title={isAmount ? "Votre taux d’endettement" : "Votre capacité d’emprunt"}
-                            status={resultStatus}
+                            status={[resetMessage, resultStatus].filter(Boolean).join(" ")}
                             errorFields={errorFields}
                             errorIntro={isAmount ? debtRatioErrorIntro(errorFields.length) : "Corrigez ces champs pour voir votre capacité d’emprunt :"}
                             blockerMessage={blockerMessage}

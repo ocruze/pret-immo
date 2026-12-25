@@ -31,6 +31,8 @@ type LoanFormProps = {
     onInputModeChange: (inputMode: InputMode) => void;
     // Called when a section has finished opening.
     onSectionOpened: (section: string) => void;
+    // At the end of the form.
+    children: ReactNode;
 };
 
 type SectionProps = { value: string; title: string; summary: string; hasError: boolean; onOpened: (section: string) => void; children: ReactNode };
@@ -59,6 +61,7 @@ export default function LoanForm({
     onOpenSectionsChange,
     onInputModeChange,
     onSectionOpened,
+    children,
 }: LoanFormProps) {
     const { values, setFieldValue } = form;
 
@@ -327,6 +330,8 @@ export default function LoanForm({
                     </Section>
                 </Accordion>
             </div>
+
+            {children}
         </form>
     );
 }

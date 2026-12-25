@@ -30,7 +30,17 @@ export function useEarlyRepayment(initial: EarlyRepaymentValues) {
         setOpenSections((sections) => sections.filter((section) => section !== oneOffPaymentSection(id)));
     };
 
+    // All the values at once. The open sections stay.
+    const replaceValues = (values: EarlyRepaymentValues) => {
+        setOneOffPayments(values.oneOffPayments);
+        setFirstMonth(values.firstMonth);
+        setFirstYear(values.firstYear);
+        setIncreaseAmount(values.increaseAmount);
+        setIncreaseStart(values.increaseStart);
+    };
+
     return {
+        replaceValues,
         firstMonth,
         setFirstMonth,
         firstYear,

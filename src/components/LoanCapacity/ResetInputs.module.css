@@ -1,0 +1,18 @@
+/* The button, then the sentence of the reset with the way back. */
+.reset {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--mantine-spacing-sm);
+}
+
+.done {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--mantine-spacing-md);
+}
+
+.undo {
+    min-height: 44px;
+}

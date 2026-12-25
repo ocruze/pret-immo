@@ -53,11 +53,14 @@ type PurchasePanelProps = {
     onViewChange: (view: PurchaseView) => void;
     onFocusField: (name: ErrorFieldName) => void;
     onOpenDetail: (screen: "detail" | "simulation") => void;
+    // Says that all the inputs were reset. It starts the message for screen readers.
+    resetMessage: string | undefined;
 };
 
 // The panel of the purchase: the card that compares the contributions and the durations, then the selected setting.
 export default function PurchasePanel(props: PurchasePanelProps) {
-    const { card, summary, errors, errorFields, highRates, form, selection, onSelectionChange, view, onViewChange, onFocusField, onOpenDetail } = props;
+    const { card, summary, errors, errorFields, highRates, form, selection, onSelectionChange, view, onViewChange, onFocusField, onOpenDetail, resetMessage } =
+        props;
     const errorSummary = errorFields.length === 0 ? null : describePurchaseErrors(errorFields);
     const selectedCell = findSelectedCell(card, selection);
 
@@ -79,7 +82,7 @@ export default function PurchasePanel(props: PurchasePanelProps) {
             </Title>
 
             {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the Mantine component renders the status role */}
-            <VisuallyHidden role="status">{getStatus()}</VisuallyHidden>
+            <VisuallyHidden role="status">{[resetMessage, getStatus()].filter(Boolean).join(" ")}</VisuallyHidden>
 
             <Box hiddenFrom="sm">
                 <SegmentedControl aria-label="Valeur affichée dans la carte" data={VIEW_OPTIONS} value={view} onChange={onViewChange} />

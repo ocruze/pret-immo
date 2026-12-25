@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getInitialInputs, parseInputs, serializeInputs, type Inputs } from "./savedInputs";
+import { getInitialInputs, haveSameValues, parseInputs, serializeInputs, type Inputs } from "./savedInputs";
 
 // 25 December 2026, in the time zone of the browser.
 const TODAY = new Date(2026, 11, 25);
@@ -176,5 +176,39 @@ describe("parseInputs", () => {
     it("keeps the durations of 1 and 25 years", () => {
         expect(parseInputs(breakValue("form.durationYears", 1))?.form.durationYears).toBe(1);
         expect(parseInputs(breakValue("form.durationYears", 25))?.form.durationYears).toBe(25);
+    });
+});
+
+describe("haveSameValues", () => {
+    it("finds the same inputs in two copies of them", () => {
+        expect(haveSameValues(buildInputs(), buildInputs())).toBe(true);
+    });
+
+    it("does not tell a number from its text: a field can give one back for the other without an entry", () => {
+        const first = getInitialInputs(TODAY);
+        const second = getInitialInputs(TODAY);
+        second.form.monthlyIncome = "2600";
+        second.form.interestRate = "3.8";
+        second.earlyRepayment.firstYear = "2026";
+
+        expect(haveSameValues(first, second)).toBe(true);
+        expect(haveSameValues(second, first)).toBe(true);
+    });
+
+    it.each<[string, (inputs: Inputs) => void]>([
+        ["another number", (inputs) => (inputs.form.monthlyIncome = 2601)],
+        ["another text of a number", (inputs) => (inputs.form.interestRate = "3.80")],
+        ["an emptied field whose value was 0", (inputs) => (inputs.form.applicationFee = "")],
+        ["another choice", (inputs) => (inputs.form.inputMode = "installment")],
+        ["another duration", (inputs) => (inputs.form.durationYears = 24)],
+        ["another cell of the card", (inputs) => (inputs.purchaseSelection = { row: "first", column: 25 })],
+        ["a change of a field that followed a calculation", (inputs) => (inputs.earlyRepayment.increaseStart = "")],
+        ["one more payment", (inputs) => inputs.earlyRepayment.oneOffPayments.push(buildInputs().earlyRepayment.oneOffPayments[0])],
+    ])("finds %s", (_, change) => {
+        const changed = getInitialInputs(TODAY);
+        change(changed);
+
+        expect(haveSameValues(getInitialInputs(TODAY), changed)).toBe(false);
+        expect(haveSameValues(changed, getInitialInputs(TODAY))).toBe(false);
     });
 });

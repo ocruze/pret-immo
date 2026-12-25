@@ -205,3 +205,17 @@ export const parseInputs = (text: string): Inputs | null => {
         return null;
     }
 };
+
+// A number and its text are the same value: a field can give back one for the other, without an entry of the user.
+const isSameValue = (first: unknown, second: unknown): boolean => {
+    if (typeof first === "number" && typeof second === "string") return String(first) === second;
+    if (typeof first === "string" && typeof second === "number") return first === String(second);
+    if (typeof first !== "object" || first === null || typeof second !== "object" || second === null) return first === second;
+    const keys = Object.keys(first);
+    return (
+        keys.length === Object.keys(second).length &&
+        keys.every((key) => isSameValue((first as Record<string, unknown>)[key], (second as Record<string, unknown>)[key]))
+    );
+};
+
+export const haveSameValues = (first: Inputs, second: Inputs): boolean => isSameValue(first, second);
