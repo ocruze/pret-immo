@@ -103,7 +103,9 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
         "--pi-chart-one-off-payment": palette.result,
         "--pi-chart-interest": "#b77900",
         "--pi-chart-insurance": "#5a6ad6",
-        // The parts of the debt gauge, shared by the gauge and the swatches of the list.
+        // The parts of the debt gauge and of the bars of the costs, shared by the bars and the swatches of the lists.
+        "--pi-part-capital": "var(--pi-chart-capital)",
+        "--pi-part-interest": "var(--pi-chart-interest)",
         "--pi-part-currentLoans": "var(--mantine-color-gray-4)",
         "--pi-part-installment": "var(--mantine-primary-color-filled)",
         "--pi-part-insurance": "var(--pi-chart-insurance)",

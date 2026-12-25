@@ -39,7 +39,7 @@
     }
 }
 
-/* The color of a part of the gauge, before its label. The color is also in the gauge, and the part is written: the swatch is a help. */
+/* The color of a part of the gauge or of a bar, before its label. The part is also written: the swatch is a help. */
 .term[data-swatch] {
     position: relative;
     /* The swatch is 14 px wide, and keeps 10 px from the label. */

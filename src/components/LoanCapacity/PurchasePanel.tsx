@@ -3,7 +3,6 @@ import type { UseFormReturnType } from "@mantine/form";
 import { IconAlertCircle } from "@tabler/icons-react";
 
 import { describeErrorStatus, describePurchaseErrors, type ErrorField, type ErrorFieldName } from "../../lib/errorFields";
-import type { LoanView } from "../../lib/objective";
 import type { PurchaseInputErrors } from "../../lib/purchase";
 import { describePurchaseCell, findSelectedCell, type PurchaseCard as Card, type PurchaseSelection } from "../../lib/purchaseCard";
 import { areRatesStale, describeRatesMonth, PURCHASE_RATES } from "../../lib/purchaseRates";
@@ -49,12 +48,12 @@ type PurchasePanelProps = {
     view: PurchaseView;
     onViewChange: (view: PurchaseView) => void;
     onFocusField: (name: ErrorFieldName) => void;
-    onOpenView: (view: LoanView) => void;
+    onOpenDetail: (screen: "detail" | "simulation") => void;
 };
 
 // The panel of the purchase: the card that compares the contributions and the durations, then the selected setting.
 export default function PurchasePanel(props: PurchasePanelProps) {
-    const { card, summary, errors, errorFields, rateWarning, form, selection, onSelectionChange, view, onViewChange, onFocusField, onOpenView } = props;
+    const { card, summary, errors, errorFields, rateWarning, form, selection, onSelectionChange, view, onViewChange, onFocusField, onOpenDetail } = props;
     const errorSummary = errorFields.length === 0 ? null : describePurchaseErrors(errorFields);
     const selectedCell = findSelectedCell(card, selection);
 
@@ -134,7 +133,7 @@ export default function PurchasePanel(props: PurchasePanelProps) {
 
             {summary !== null && <PurchaseLegend />}
 
-            {summary !== null && <PurchaseSummary summary={summary} onOpenView={onOpenView} />}
+            {summary !== null && <PurchaseSummary summary={summary} onOpenDetail={onOpenDetail} />}
         </section>
     );
 }

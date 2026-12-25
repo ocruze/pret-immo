@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import {
     addFinancedGuarantee,
@@ -8,10 +8,12 @@ import {
     chooseInsuranceRate,
     clippedElements,
     compareButton,
+    costsList,
+    costsTable,
+    costsZone,
     detailButton,
     detailHeader,
     detailTitle,
-    detailZones,
     doubleTextSize,
     earlyRepaymentButton,
     expectOpened,
@@ -21,27 +23,27 @@ import {
     openDetail,
     openSection,
     results,
-    viewLink,
+    simulationZone,
 } from "./helpers";
 
 const DETAIL_TAB_TITLE = "Votre prêt en détail – Prêt immo";
-const EARLY_REPAYMENT_TAB_TITLE = "Simuler des remboursements anticipés – Prêt immo";
 
-const costsLink = (page: Page) => viewLink(page, "Coûts du prêt");
-const earlyRepaymentLink = (page: Page) => viewLink(page, "Remboursements anticipés");
 const chartTitle = (page: Page) => page.getByRole("heading", { level: 2, name: "Votre prêt, année par année" });
 const tableButton = (page: Page) => page.getByRole("button", { name: "Tableau d’amortissement" });
 const assumptionsButton = (page: Page) => page.getByRole("button", { name: "Comment c’est calculé" });
-const repaymentTitle = (page: Page) => page.getByRole("heading", { name: /^Vous rembourserez/ });
+const repaidSentence = (page: Page) => costsZone(page).getByText(/^Vous rembourserez/);
+const views = (page: Page) => page.getByRole("navigation", { name: "Vues du prêt" });
 const addButton = (page: Page) => page.getByRole("button", { name: "Ajouter un versement" });
 const increaseField = (page: Page) => field(page, "Augmenter ma mensualité de");
 const paymentAmount = (page: Page) => page.getByRole("region", { name: /^Versement 1/ }).getByRole("textbox", { name: "Montant", exact: true });
 const paymentNumber = (page: Page) => page.getByRole("textbox", { name: "Avec la mensualité n°", exact: true });
 const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
-
+// The rates are the last list of the costs.
+const rates = (page: Page) => costsZone(page).locator("dl").last().locator("> div");
+// The rows of a compared table, without its headers of column: the label with its note, then “Sans” and “Avec”.
+const comparedRows = (page: Page, title: "Ce que vous remboursez" | "Ce que le prêt coûte") => costsTable(page, title).locator("tbody tr");
 // A line of a list: the term with its note, then its value. The amounts have no-break spaces.
 const line = (...parts: string[]) => new RegExp(`^${parts.map((part) => part.replace(/[.()]/g, "\\$&").replace(/ /g, "\\s")).join("\\s*")}$`);
-const rows = (page: Page) => results(page).locator("dl > div");
 // The list under a title of level 3 of the panel.
 const block = (page: Page, name: string) => results(page).getByRole("heading", { level: 3, name, exact: true }).locator("xpath=..");
 
@@ -74,7 +76,7 @@ test.describe("screens of the answer", () => {
             await page.goto(path);
 
             await expect(results(page).getByRole("heading", { level: 3, name: "Votre prêt" })).toBeVisible();
-            await expect(repaymentTitle(page)).toHaveCount(0);
+            await expect(costsZone(page)).toHaveCount(0);
             await expect(page.getByRole("button", { name: /Frais et coûts/ })).toHaveCount(0);
             await expect(chartTitle(page)).toHaveCount(0);
             await expect(tableButton(page)).toHaveCount(0);
@@ -148,7 +150,7 @@ test.describe("screens of the answer", () => {
 
     for (const [width, expected] of [
         [320, "as wide as the panel, one under the other"],
-        [768, "the two buttons of the views side by side"],
+        [768, "the two buttons of the detail side by side"],
     ] as const) {
         test(`at ${width} px, the buttons are ${expected}`, async ({ page }) => {
             await page.setViewportSize({ width, height: 900 });
@@ -185,19 +187,18 @@ test.describe("opening of the detail", () => {
             expect(await scrollY(page)).toBe(0);
             await expect(page).toHaveURL(address);
             await expect(page).toHaveTitle(DETAIL_TAB_TITLE);
-            await expect(costsLink(page)).toHaveAttribute("aria-current", "page");
-            await expect(earlyRepaymentLink(page)).not.toHaveAttribute("aria-current", /.+/);
+            await expect(views(page)).toHaveCount(0);
+            await expect(simulationZone(page)).toHaveCount(0);
             await expect(header(page).locator("[aria-current]")).toHaveAttribute("aria-current", "true");
         });
 
-        test(`from ${path}: the address of the view opens it again after a reload`, async ({ page }) => {
+        test(`from ${path}: the address of the detail opens it again after a reload`, async ({ page }) => {
             await page.goto(path);
             await openDetail(page);
 
             await page.reload();
 
             await expect(detailTitle(page)).toBeVisible();
-            await expect(costsLink(page)).toHaveAttribute("aria-current", "page");
             await expect(page).toHaveURL(address);
             await expect(page).toHaveTitle(DETAIL_TAB_TITLE);
         });
@@ -223,80 +224,66 @@ test.describe("opening of the detail", () => {
         });
     }
 
-    test("the focus outline of a view goes over the link at its side", async ({ page }) => {
+    test("the Back button goes back to the screen of the objective, and Forward opens the detail again", async ({ page }) => {
         await openDetail(page);
-        await costsLink(page).focus();
-        await page.keyboard.press("Tab");
-        await page.keyboard.press("Shift+Tab");
 
-        await expect(costsLink(page)).toBeFocused();
-        await expect(costsLink(page)).toHaveCSS("z-index", "1");
-        await expect(earlyRepaymentLink(page)).toHaveCSS("z-index", "auto");
-    });
+        await page.goBack();
+        await expect(page.getByRole("heading", { level: 1, name: "Combien pouvez-vous emprunter ?" })).toBeFocused();
+        await page.goForward();
 
-    test("a green line of 4 px marks the current view, and stays when the system forces its palette", async ({ page }) => {
-        await openDetail(page);
-        const textMiddle = (link: Locator) =>
-            link.evaluate((element) => {
-                const range = document.createRange();
-                range.selectNodeContents(element);
-                const { top, height } = range.getBoundingClientRect();
-                return top + height / 2;
-            });
-
-        await expect(costsLink(page)).toHaveCSS("border-bottom", "4px solid rgb(15, 90, 82)");
-        await expect(earlyRepaymentLink(page)).toHaveCSS("border-bottom-width", "0px");
-        // The line takes the place of the padding: the two names stay on the same line, in links of the same height.
-        expect(await textMiddle(costsLink(page))).toBeCloseTo(await textMiddle(earlyRepaymentLink(page)), 1);
-        expect((await box(costsLink(page))).height).toBeCloseTo((await box(earlyRepaymentLink(page))).height, 1);
-
-        await earlyRepaymentLink(page).click();
-        await page.emulateMedia({ forcedColors: "active" });
-
-        await expect(earlyRepaymentLink(page)).toHaveCSS("border-bottom-width", "4px");
-        await expect(costsLink(page)).toHaveCSS("border-bottom-width", "0px");
+        await expect(detailTitle(page)).toBeFocused();
+        await expect(page).toHaveURL(/\?ecran=detail$/);
     });
 });
 
-test.describe("view of the costs", () => {
-    test("fees that reach the capital: the reason is under the missing rates, not under the chart", async ({ page }) => {
+test.describe("costs of the loan", () => {
+    test("fees that reach the capital: the reason is under the missing rates, once", async ({ page }) => {
         await page.goto("./?objectif=montant");
         await field(page, "Capital à emprunter").fill("1000");
         await openSection(page, "Frais de dossier et de courtage");
         await field(page, "Frais de dossier et de courtage").fill("1000");
         await openDetail(page);
 
-        await expect(results(page).getByText(/^Les frais atteignent ou dépassent le capital à emprunter/)).toBeVisible();
+        await expect(costsZone(page).getByText(/^Les frais atteignent ou dépassent le capital à emprunter/)).toBeVisible();
         await expect(page.getByText(/^Les frais atteignent/)).toHaveCount(1);
-        await expect(page.getByText("Sans les frais de dossier et de courtage.", { exact: true })).toBeVisible();
     });
 
-    test("shows what is repaid, the fees, then the costs and rates, and the chart and the table", async ({ page }) => {
+    test("shows what is repaid, what the loan costs and its rates, then the chart and the table, as in the mockup", async ({ page }) => {
         await fillMockup(page);
         await openDetail(page);
 
-        await expect(detailZones(page).getByRole("heading")).toHaveText([/^Vous rembourserez\s358\s900\s€$/, "Frais", "Coûts et taux"]);
-        await expect(detailZones(page).locator("> div").locator("dl").last().locator("> div")).toHaveText([
-            line("Frais de dossier et de courtage", "payés comptant", "1 000,00 €"),
-            line("Frais de garantie", "payés avec le prêt", "2 000,00 €"),
-            line("Montant net disponible", "capital emprunté, moins les frais payés avec le prêt", "223 151 €"),
+        await expect(costsZone(page).getByRole("heading")).toHaveText(["Coûts du prêt", "Ce que vous remboursez", "Ce que le prêt coûte"]);
+        await expect(repaidSentence(page)).toHaveText(/^Vous rembourserez\s358\s900\s€\.$/);
+        await expect(costsList(page, "Ce que vous remboursez")).toHaveText([
+            line("Capital", "225 151 €"),
+            line("Intérêts", "123 962 €"),
+            line("Assurance", "9 786 €"),
+            line("Total remboursé", "358 900 €"),
         ]);
-        await expect(rows(page)).toHaveText([
-            line("Total remboursé", "crédit et assurance", "358 900 €"),
-            line("Total payé", "crédit, assurance et frais", "359 900 €"),
-            line("Coût total", "intérêts et assurance", "133 748 €"),
-            line("Coût total avec les frais", "intérêts, assurance et frais", "136 748 €"),
-            line("TAEG estimé", "4,31 %"),
-            line("Taux effectif hors assurance", "intérêts et frais", "4,00 %"),
+        await expect(costsList(page, "Ce que le prêt coûte")).toHaveText([
+            line("Intérêts et assurance", "133 748 €"),
+            line("Frais de dossier et de courtage", "payés comptant", "1 000 €"),
+            line("Frais de garantie", "payés avec le prêt : il vous reste 223 151 € pour votre projet", "2 000 €"),
+            line("Coût total", "intérêts, assurance et frais", "136 748 €"),
         ]);
+        await expect(rates(page)).toHaveText([line("TAEG estimé", "4,31 %"), line("Taux effectif hors assurance", "intérêts et frais", "4,00 %")]);
+        await expect(costsZone(page).getByRole("table")).toHaveCount(0);
         await expect(chartTitle(page)).toBeVisible();
         await expect(tableButton(page)).toBeVisible();
     });
 
-    test("has no section “Frais” without fees", async ({ page }) => {
+    test("without fees or insurance, has no line of fee and names the interest alone", async ({ page }) => {
         await openDetail(page);
 
-        await expect(detailZones(page).getByRole("heading")).toHaveText([/^Vous rembourserez/, "Coûts et taux"]);
+        await expect(costsList(page, "Ce que vous remboursez")).toHaveText([
+            line("Capital", "176 064 €"),
+            line("Intérêts", "96 936 €"),
+            line("Total remboursé", "273 000 €"),
+        ]);
+        await expect(costsList(page, "Ce que le prêt coûte")).toHaveText([
+            line("Intérêts", "96 936 €"),
+            line("Coût total", "intérêts et assurance", "96 936 €"),
+        ]);
     });
 
     test("the chart is not in an accordion, and only the table and the assumptions are accordions", async ({ page }) => {
@@ -306,131 +293,112 @@ test.describe("view of the costs", () => {
         await expect(page.locator("#loan-capacity .mantine-Accordion-control")).toHaveText(["Tableau d’amortissement", "Comment c’est calculé"]);
         expect((await box(chartTitle(page))).y).toBeLessThan((await box(tableButton(page))).y);
     });
-
-    test("ignores the payments, and an error of the early repayment leaves it whole", async ({ page }) => {
-        await detailButton(page).click();
-        await earlyRepaymentLink(page).click();
-        await addPayment(page, "20000", "60");
-        await costsLink(page).click();
-
-        await expect(repaymentTitle(page)).toHaveText("Vous rembourserez 273 000 €");
-        await expect(chartTitle(page).locator("xpath=..").getByText("Versements en une fois")).toHaveCount(0);
-
-        await earlyRepaymentLink(page).click();
-        await paymentNumber(page).fill("320");
-        await expect(results(page).getByRole("group", { name: "Résultat non calculé" })).toBeVisible();
-        await expect(chartTitle(page)).toHaveCount(0);
-        await expect(tableButton(page)).toHaveCount(0);
-
-        await costsLink(page).click();
-
-        await expect(repaymentTitle(page)).toHaveText("Vous rembourserez 273 000 €");
-        await expect(chartTitle(page)).toBeVisible();
-        await expect(tableButton(page)).toBeVisible();
-    });
 });
 
-test.describe("view of the early repayment, before any entry", () => {
-    test("shows the loan without early repayment, as in the mockup", async ({ page }) => {
+test.describe("costs with a simulation", () => {
+    // 20 000 € paid with the installment n° 60: the board “versement” of the mockup.
+    const simulate = async (page: Page) => {
+        await fillMockup(page);
+        await earlyRepaymentButton(page).click();
+        await addPayment(page, "20000", "60");
+    };
+
+    test("compares the loan without and with the simulation, in two bars and two tables", async ({ page }) => {
+        await simulate(page);
+
+        await expect(repaidSentence(page)).toHaveText(/^Vous rembourserez\s336\s811\s€ au lieu de 358\s900\s€\.$/);
+        await expect(costsZone(page).getByText("Sans remboursement anticipé", { exact: true }).locator("xpath=..")).toHaveText(
+            line("Sans remboursement anticipé", "358 900 €")
+        );
+        await expect(costsZone(page).getByText("Avec votre simulation", { exact: true }).locator("xpath=..")).toHaveText(
+            line("Avec votre simulation", "336 811 €")
+        );
+        for (const title of ["Ce que vous remboursez", "Ce que le prêt coûte"] as const) {
+            // oxlint-disable-next-line no-await-in-loop -- one table after the other
+            await expect(costsTable(page, title).getByRole("columnheader")).toHaveText(["Sans", "Avec"]);
+        }
+        await expect(comparedRows(page, "Ce que vous remboursez")).toHaveText([
+            line("Capital", "225 151 €", "225 151 €"),
+            line("Intérêts", "123 962 €", "103 489 €"),
+            line("Assurance", "9 786 €", "8 170 €"),
+            line("Total remboursé", "358 900 €", "336 811 €"),
+        ]);
+        await expect(comparedRows(page, "Ce que le prêt coûte")).toHaveText([
+            line("Intérêts et assurance", "133 748 €", "111 660 €"),
+            line("Frais de dossier et de courtage", "payés comptant", "1 000 €", "1 000 €"),
+            line("Frais de garantie", "payés avec le prêt : il vous reste 223 151 € pour votre projet", "2 000 €", "2 000 €"),
+            line("Indemnités de remboursement anticipé", "maximum légal", "0 €", "380 €"),
+            line("Coût total", "intérêts, assurance et frais", "136 748 €", "115 040 €"),
+        ]);
+        await expect(costsTable(page, "Ce que le prêt coûte").getByRole("rowheader", { name: /^Coût total/ })).toBeVisible();
+        await expect(rates(page)).toHaveText([
+            line("TAEG estimé", "pour le prêt d’origine, sans la simulation", "4,31 %"),
+            line("Taux effectif hors assurance", "intérêts et frais", "4,00 %"),
+        ]);
+    });
+
+    test("an empty payment changes nothing: the costs have one column", async ({ page }) => {
+        await earlyRepaymentButton(page).click();
+        await addButton(page).click();
+
+        await expect(repaidSentence(page)).toHaveText(/^Vous rembourserez\s273\s000\s€\.$/);
+        await expect(costsZone(page).getByRole("table")).toHaveCount(0);
+        await expect(chartTitle(page).locator("xpath=..").getByText("Versements en une fois")).toHaveCount(0);
+    });
+
+    test("a wrong field shows the loan itself again, in the costs, the chart and the table", async ({ page }) => {
+        await simulate(page);
+        const paymentsInChart = chartTitle(page).locator("xpath=..").locator("dl:visible").getByText("Versements en une fois");
+        await expect(paymentsInChart).toBeVisible();
+
+        await paymentNumber(page).fill("320");
+
+        await expect(results(page).getByRole("group", { name: "Résultat non calculé" })).toBeVisible();
+        await expect(repaidSentence(page)).toHaveText(/^Vous rembourserez\s358\s900\s€\.$/);
+        await expect(costsZone(page).getByRole("table")).toHaveCount(0);
+        await expect(chartTitle(page)).toBeVisible();
+        await expect(paymentsInChart).toHaveCount(0);
+        await expect(tableButton(page)).toBeVisible();
+
+        await paymentNumber(page).fill("60");
+
+        await expect(repaidSentence(page)).toContainText("au lieu de");
+        await expect(paymentsInChart).toBeVisible();
+    });
+
+    test("the detail without the simulation ignores the entries, which stay for the next simulation", async ({ page }) => {
+        await simulate(page);
+        await backToLoan(page);
+
+        await openDetail(page);
+
+        await expect(simulationZone(page)).toHaveCount(0);
+        await expect(repaidSentence(page)).toHaveText(/^Vous rembourserez\s358\s900\s€\.$/);
+        await expect(costsZone(page).getByRole("table")).toHaveCount(0);
+        await backToLoan(page);
+        await earlyRepaymentButton(page).click();
+        await expect(paymentAmount(page)).toHaveValue("20000");
+        await expect(repaidSentence(page)).toContainText("au lieu de");
+    });
+
+    test("before any entry, invites to enter one, and says when the loan ends", async ({ page }) => {
         await page.clock.setFixedTime(new Date("2026-12-15T12:00:00"));
         await page.goto("./");
         await fillMockup(page);
         await earlyRepaymentButton(page).click();
 
         await expect(results(page).getByText("Saisissez une hausse ou un versement pour voir la nouvelle date de fin et l’argent économisé.")).toBeVisible();
-        await expect(results(page).getByText("Le graphique et le tableau montrent", { exact: false })).toHaveCount(0);
-        await expect(block(page, "Sans remboursement anticipé").locator("dl > div")).toHaveText([
-            line("Durée", "25 ans"),
-            line("Fin du prêt", "novembre 2051"),
-            line("Mensualité de crédit", "1 163,71 €"),
-            line("Intérêts", "123 962 €"),
-            line("Assurance", "9 786 €"),
-        ]);
+        await expect(results(page).getByRole("heading", { level: 3 })).toHaveCount(0);
         await expect(results(page).getByRole("status")).toHaveText(/^Aucun remboursement anticipé compté\. Fin du prêt : \S+ \d{4}\.$/);
+        await expect(costsZone(page).getByRole("table")).toHaveCount(0);
     });
 
-    test("has no insurance line without insurance, and the block leaves with the first entry", async ({ page }) => {
-        await earlyRepaymentButton(page).click();
-        await expect(block(page, "Sans remboursement anticipé").locator("dt")).toHaveText(["Durée", "Fin du prêt", "Mensualité de crédit", "Intérêts"]);
-
-        await increaseField(page).fill("100");
-
-        await expect(results(page).getByRole("heading", { name: "Sans remboursement anticipé", exact: true })).toHaveCount(0);
-    });
-});
-
-test.describe("change of view", () => {
-    test("adds an entry to the history, keeps the focus on the chosen link and does not scroll", async ({ page }) => {
-        await page.setViewportSize({ width: 1280, height: 500 });
-        await openDetail(page);
-        await earlyRepaymentLink(page).evaluate((element) => element.focus({ preventScroll: true }));
-        await page.evaluate(() => window.scrollTo(0, 100));
-        const length = await page.evaluate(() => window.history.length);
-
-        await page.keyboard.press("Enter");
-
-        await expect(earlyRepaymentLink(page)).toHaveAttribute("aria-current", "page");
-        await expect(earlyRepaymentLink(page)).toBeFocused();
-        expect(await scrollY(page)).toBe(100);
-        await expect(page).toHaveURL(/\/pret-immo\/\?ecran=remboursements$/);
-        await expect(page).toHaveTitle(EARLY_REPAYMENT_TAB_TITLE);
-        await expect(detailTitle(page)).toBeVisible();
-        expect(await page.evaluate(() => window.history.length)).toBe(length + 1);
-
-        await costsLink(page).click();
-
-        await expect(costsLink(page)).toBeFocused();
-        expect(await scrollY(page)).toBe(100);
-        await expect(page).toHaveTitle(DETAIL_TAB_TITLE);
-    });
-
-    test("the links of the views are real links, and a click with Ctrl opens a new tab", async ({ page, context }) => {
-        await openDetail(page);
-        await expect(costsLink(page)).toHaveAttribute("href", "/pret-immo/?ecran=detail");
-        await expect(earlyRepaymentLink(page)).toHaveAttribute("href", "/pret-immo/?ecran=remboursements");
-
-        const newPage = context.waitForEvent("page");
-        await earlyRepaymentLink(page).click({ modifiers: ["ControlOrMeta"] });
-
-        await expect(await newPage).toHaveURL(/\?ecran=remboursements$/);
-        await expect(page).toHaveURL(/\?ecran=detail$/);
-    });
-
-    test("the Back button goes back to the previous view, then to the screen of the objective", async ({ page }) => {
-        await openDetail(page);
-        await earlyRepaymentLink(page).click();
-
-        await page.goBack();
-
-        await expect(costsLink(page)).toHaveAttribute("aria-current", "page");
-        await expect(page).toHaveURL(/\?ecran=detail$/);
-        // The focus does not jump: it stays on the link that had it.
-        await expect(earlyRepaymentLink(page)).toBeFocused();
-
-        await page.goBack();
-        await expect(page.getByRole("heading", { level: 1, name: "Combien pouvez-vous emprunter ?" })).toBeFocused();
-        await page.goForward();
-        await expect(detailTitle(page)).toBeFocused();
-        await page.goForward();
-        await expect(earlyRepaymentLink(page)).toHaveAttribute("aria-current", "page");
-    });
-
-    test("the Back button puts the focus on the title when the focused element leaves with its view", async ({ page }) => {
-        await openDetail(page);
-        await earlyRepaymentLink(page).click();
-        await increaseField(page).focus();
-
-        await page.goBack();
-
-        await expect(costsLink(page)).toHaveAttribute("aria-current", "page");
-        await expect(detailTitle(page)).toBeFocused();
-    });
-
-    test("the table stays open with its view and the entries stay, when the view or the screen changes", async ({ page }) => {
+    test("the table stays open with its view and the entries stay, when the screen changes", async ({ page }) => {
         await detailButton(page).click();
         await tableButton(page).click();
         await page.getByRole("radio", { name: "mois par mois" }).check();
-        await earlyRepaymentLink(page).click();
+        await backToLoan(page);
+        await earlyRepaymentButton(page).click();
         await expect(tableButton(page)).toHaveAttribute("aria-expanded", "true");
         await expect(page.getByRole("radio", { name: "mois par mois" })).toBeChecked();
         await increaseField(page).fill("100");
@@ -444,56 +412,93 @@ test.describe("change of view", () => {
     });
 });
 
+const bottomZone = (page: Page) => page.locator("#loan-capacity > div").last();
+const GREEN_LINE = "2px solid rgb(15, 90, 82)";
+
 test.describe("layout of the detail", () => {
-    test("at 1280 px, the header is over the two zones, closed by a green line", async ({ page }) => {
-        await openDetail(page);
-
-        const [head, zones] = await Promise.all([box(detailHeader(page)), box(detailZones(page))]);
-        expect([head.x, head.width]).toEqual([0, 1280]);
-        expect(zones.y).toBeCloseTo(head.y + head.height, 0);
-        await expect(detailHeader(page)).toHaveCSS("border-bottom", "2px solid rgb(15, 90, 82)");
-        await expect(results(page)).toHaveCSS("border-left", "2px solid rgb(15, 90, 82)");
-        expect((await box(page.getByRole("link", { name: "Modifier ce prêt" }))).height).toBeGreaterThanOrEqual(44);
-    });
-
-    for (const width of [320, 768]) {
-        test(`at ${width} px, there is no line between the header and the first zone`, async ({ page }) => {
+    for (const width of [320, 768, 1280]) {
+        test(`at ${width} px, the header, the costs, the simulation and the chart follow one another, each under a green line`, async ({ page }) => {
             await page.setViewportSize({ width, height: 900 });
-            await openDetail(page);
+            await earlyRepaymentButton(page).click();
 
+            const zones = [detailHeader(page), costsZone(page), simulationZone(page), bottomZone(page)];
+            const [head, costs, simulation, bottom] = await Promise.all(zones.map(box));
+            expect([head, costs, simulation, bottom].map(({ x, width: zoneWidth }) => [x, zoneWidth])).toEqual(Array(4).fill([0, width]));
+            expect(costs.y).toBeCloseTo(head.y + head.height, 0);
+            expect(simulation.y).toBeCloseTo(costs.y + costs.height, 0);
+            expect(bottom.y).toBeCloseTo(simulation.y + simulation.height, 0);
             await expect(detailHeader(page)).toHaveCSS("border-bottom-width", "0px");
-            await expect(detailZones(page).locator("> div").first()).toHaveCSS("border-top-width", "0px");
-            await expect(results(page)).toHaveCSS("border-top", "2px solid rgb(15, 90, 82)");
+            for (const zone of zones.slice(1)) {
+                // oxlint-disable-next-line no-await-in-loop -- one zone after the other
+                await expect(zone).toHaveCSS("border-top", GREEN_LINE);
+            }
+            await expect(results(page)).toHaveCSS(width === 1280 ? "border-left" : "border-top", GREEN_LINE);
+            expect((await box(page.getByRole("link", { name: "Modifier ce prêt" }))).height).toBeGreaterThanOrEqual(44);
         });
     }
 
+    for (const [width, place] of [
+        [320, "one under the other"],
+        [768, "side by side"],
+        [1280, "side by side"],
+    ] as const) {
+        test(`at ${width} px, the two tables of the costs are ${place}`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 900 });
+            await openDetail(page);
+
+            const [repaid, cost] = await Promise.all(
+                (["Ce que vous remboursez", "Ce que le prêt coûte"] as const).map((name) =>
+                    box(costsZone(page).getByRole("heading", { level: 3, name, exact: true }))
+                )
+            );
+            if (width === 320) {
+                expect(cost.x).toBeCloseTo(repaid.x, 0);
+                expect(cost.y).toBeGreaterThan(repaid.y);
+            } else {
+                expect(cost.y).toBeCloseTo(repaid.y, 0);
+                expect(cost.x).toBeGreaterThan(repaid.x);
+            }
+        });
+    }
+
+    const expectWhole = async (page: Page) => {
+        expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+        expect(await clippedElements(detailHeader(page))).toEqual([]);
+        expect(await clippedElements(costsZone(page))).toEqual([]);
+        if ((await simulationZone(page).count()) > 0) expect(await clippedElements(simulationZone(page))).toEqual([]);
+    };
+
     for (const width of [320, 768, 1280]) {
-        for (const [view, open] of [
-            ["costs", detailButton],
-            ["early repayment", earlyRepaymentButton],
+        for (const [name, open] of [
+            ["the detail", (page: Page) => detailButton(page).click()],
+            ["the simulation without entry", (page: Page) => earlyRepaymentButton(page).click()],
+            [
+                "the simulation with a result",
+                async (page: Page) => {
+                    await earlyRepaymentButton(page).click();
+                    await increaseField(page).fill("100");
+                    await addPayment(page, "20000", "60");
+                },
+            ],
         ] as const) {
-            test(`the view of the ${view} at ${width} px: no axe defect, no horizontal scroll, no cut text`, async ({ page }) => {
+            test(`${name} at ${width} px: no axe defect, no horizontal scroll, no cut text`, async ({ page }) => {
                 await page.setViewportSize({ width, height: 900 });
                 await fillMockup(page);
-                await open(page).click();
+                await open(page);
                 await tableButton(page).click();
                 await expectOpened(tableButton(page));
 
                 expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-                expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-                expect(await clippedElements(detailHeader(page))).toEqual([]);
-                expect(await clippedElements(detailZones(page))).toEqual([]);
+                await expectWhole(page);
             });
 
-            test(`the view of the ${view} at ${width} px, with a text of 200 %: no horizontal scroll, no cut text`, async ({ page }) => {
+            test(`${name} at ${width} px, with a text of 200 %: no horizontal scroll, no cut text`, async ({ page }) => {
                 await page.setViewportSize({ width, height: 900 });
                 await fillMockup(page);
-                await open(page).click();
+                await open(page);
                 await doubleTextSize(page);
 
-                expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-                expect(await clippedElements(detailHeader(page))).toEqual([]);
-                expect(await clippedElements(detailZones(page))).toEqual([]);
+                await expectWhole(page);
             });
         }
     }

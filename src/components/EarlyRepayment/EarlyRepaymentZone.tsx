@@ -1,11 +1,10 @@
-import { Text, Title } from "@mantine/core";
+import { Text } from "@mantine/core";
 
-import { buildEarlyRepaymentSummary, buildRowsWithoutEarlyRepayment, describeEarlyRepaymentStatus } from "../../lib/earlyRepaymentSummary";
+import { buildEarlyRepaymentSummary, describeEarlyRepaymentStatus } from "../../lib/earlyRepaymentSummary";
 import { describeErrorStatus, describeFieldsToCorrect } from "../../lib/errorFields";
 import type { Loan } from "../../lib/loanDetail";
 import CapacityCard from "../LoanCapacity/CapacityCard";
 import ResultPanel, { ERROR_TITLE } from "../LoanCapacity/ResultPanel";
-import SummaryList from "../LoanCapacity/SummaryList";
 import { useFieldFocus } from "../LoanCapacity/useFieldFocus";
 import EarlyRepaymentResult from "./EarlyRepaymentResult";
 import FirstInstallmentFields from "./FirstInstallmentFields";
@@ -18,14 +17,14 @@ import zones from "../LoanCapacity/LoanCapacity.module.css";
 import formClasses from "../LoanCapacity/LoanForm.module.css";
 import classes from "./EarlyRepayment.module.css";
 
-type EarlyRepaymentScreenProps = {
+type EarlyRepaymentZoneProps = {
     earlyRepayment: EarlyRepaymentState;
     reading: EarlyRepaymentReading;
     loan: Loan;
 };
 
-// The two zones of the view of the early repayment: what the user enters, then what it changes.
-export default function EarlyRepaymentScreen({ earlyRepayment, reading, loan }: EarlyRepaymentScreenProps) {
+// The zone of the simulation, under the costs: what the user enters, then what it changes.
+export default function EarlyRepaymentZone({ earlyRepayment, reading, loan }: EarlyRepaymentZoneProps) {
     const { principal, insurance } = loan;
     const { totalMonths, inputs, increaseStart, errors, errorFields, yearError, firstInstallment, simulation } = reading;
     const { focusField, revealWhileClosing, handleSectionTransitionEnd } = useFieldFocus(earlyRepayment.openSections, earlyRepayment.setOpenSections);
@@ -43,7 +42,7 @@ export default function EarlyRepaymentScreen({ earlyRepayment, reading, loan }: 
     const status = simulation === null ? errorStatus : describeEarlyRepaymentStatus({ result, simulation, yearError, firstInstallment });
 
     return (
-        <>
+        <div id="simulation" className={`${zones.zones} ${classes.zone}`}>
             <div className={zones.formZone}>
                 <form className={formClasses.form} onSubmit={(event) => event.preventDefault()}>
                     <div className={classes.intro}>
@@ -81,24 +80,11 @@ export default function EarlyRepaymentScreen({ earlyRepayment, reading, loan }: 
                 errorIntro={`${describeFieldsToCorrect(errorFields.length)} pour voir ce que vous gagnez :`}
                 blockerMessage={null}
                 card={result === null ? null : <CapacityCard {...result.card} isAmountWrapping />}
-                emptyContent={
-                    <>
-                        <Text size="lg">Saisissez une hausse ou un versement pour voir la nouvelle date de fin et l’argent économisé.</Text>
-                        {/* Without a simulation, the panel shows the errors, not this content. */}
-                        {simulation !== null && (
-                            <div className={zones.block}>
-                                <Title order={3} className={zones.blockTitle}>
-                                    Sans remboursement anticipé
-                                </Title>
-                                <SummaryList rows={buildRowsWithoutEarlyRepayment({ simulation, insurance, firstInstallment })} />
-                            </div>
-                        )}
-                    </>
-                }
+                emptyContent={<Text size="lg">Saisissez une hausse ou un versement pour voir la nouvelle date de fin et l’argent économisé.</Text>}
                 onFocusField={focusField}
             >
                 {result !== null && <EarlyRepaymentResult result={result} />}
             </ResultPanel>
-        </>
+        </div>
     );
 }

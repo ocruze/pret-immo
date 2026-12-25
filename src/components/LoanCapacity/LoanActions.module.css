@@ -1,6 +1,6 @@
 /* On a narrow screen, the buttons take the width of the panel. From 768 px, they are as wide as their label. */
 .actions,
-.views {
+.detailButtons {
     display: flex;
     flex-direction: column;
     gap: var(--mantine-spacing-md);
@@ -10,7 +10,7 @@
     }
 }
 
-.views {
+.detailButtons {
     @media (min-width: $mantine-breakpoint-sm) {
         flex-flow: row wrap;
     }

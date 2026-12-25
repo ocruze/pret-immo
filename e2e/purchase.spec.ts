@@ -7,6 +7,7 @@ import {
     chooseInsuranceRate,
     clippedElements,
     compareButton,
+    costsZone,
     detailButton,
     doubleTextSize,
     earlyRepaymentButton,
@@ -797,13 +798,15 @@ test.describe("detail of the selected setting", () => {
         await expect(purchaseLink(page)).toHaveAttribute("aria-current", "true");
         await expect(reminder(page)).toHaveText(spaced("Votre prêt : 176 000 € à 3,69 % sur 20 ans, 1 038,00 € par mois, sans assurance."));
         await expect(backLink(page)).toHaveAttribute("href", "/pret-immo/?objectif=achat");
-        await expect(page.getByRole("heading", { level: 2, name: spaced("Vous rembourserez 249 119 €") })).toBeVisible();
-        await expect(results(page).locator("dl > div")).toHaveText(
+        await expect(costsZone(page).getByText(spaced("Vous rembourserez 249 119 €."))).toBeVisible();
+        await expect(costsZone(page).locator("dl > div")).toHaveText(
             [
+                "Capital.*176 000 €",
+                "Intérêts.*73 119 €",
                 "Total remboursé.*249 119 €",
-                "Total payé.*250 119 €",
-                "Coût total.*73 119 €",
-                "Coût total avec les frais.*74 119 €",
+                "Intérêts.*73 119 €",
+                "Frais de dossier et de courtage.*payés comptant.*1 000 €",
+                "Coût total.*74 119 €",
                 "TAEG partiel.*3,82 %",
                 "Taux effectif hors assurance.*3,82 %",
             ].map((text) => new RegExp(`^${text.replace(/ /g, "\\s")}$`))
@@ -814,7 +817,7 @@ test.describe("detail of the selected setting", () => {
         await earlyRepaymentButton(page).click();
 
         await expect(page).toHaveURL(EARLY_REPAYMENT_ADDRESS);
-        await expect(page).toHaveTitle("Simuler des remboursements anticipés – Prêt immo");
+        await expect(page).toHaveTitle("Votre prêt en détail – Prêt immo");
         await expect(purchaseLink(page)).toHaveAttribute("aria-current", "true");
         await expect(reminder(page)).toHaveText(spaced("Votre prêt : 176 000 € à 3,69 % sur 20 ans"));
     });

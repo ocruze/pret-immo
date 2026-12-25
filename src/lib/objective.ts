@@ -1,17 +1,14 @@
 // What the user wants to calculate: the largest loan (capacity), the debt ratio of a given capital (amount), or how to finance a purchase.
 export type Objective = "capacity" | "amount" | "purchase";
 
-// The screen of an objective: its answer, or a view of its loan in detail: the costs, or the early repayment.
+// The screen of an objective: its answer, or its loan in detail, without or with the simulation of early repayments.
 // The loan of the purchase is the one of the selected setting.
-export type Screen = "loan" | "costs" | "earlyRepayment";
-
-// A view of the loan in detail.
-export type LoanView = Exclude<Screen, "loan">;
+export type Screen = "loan" | "detail" | "simulation";
 
 const PARAMETER = "objectif";
 const SCREEN_PARAMETER = "ecran";
 // The value of each screen in the address. The answer is the default: its address has no screen.
-const SCREEN_VALUES: Record<Screen, string | null> = { loan: null, costs: "detail", earlyRepayment: "remboursements" };
+const SCREEN_VALUES: Record<Screen, string | null> = { loan: null, detail: "detail", simulation: "remboursements" };
 // The value of each objective in the address. The capacity is the default: its address has no query.
 const VALUES: Record<Objective, string | null> = { capacity: null, amount: "montant", purchase: "achat" };
 
@@ -37,8 +34,3 @@ export const objectiveSearch = (objective: Objective, screen: Screen = "loan"): 
     if (screenValue !== null) query.set(SCREEN_PARAMETER, screenValue);
     return query.size === 0 ? "" : `?${query}`;
 };
-
-type Address = { objective: Objective; screen: Screen };
-
-// A move between the two views of the loan in detail: the screen stays, and only its content changes.
-export const isViewChange = (from: Address, to: Address): boolean => from.objective === to.objective && from.screen !== "loan" && to.screen !== "loan";

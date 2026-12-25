@@ -7,7 +7,9 @@ import {
     chooseInsuranceRate,
     clippedElements,
     detailButton,
-    detailZones,
+    costLine,
+    costsList,
+    costsZone,
     field,
     header,
     horizontalOverflow,
@@ -410,11 +412,11 @@ test.describe("the six boards", () => {
                 await expect(amount(page, /^Dépassement/)).toHaveText("373,71 €");
 
                 await openDetail(page);
-                await expect(amount(page, /^Total remboursé/)).toHaveText("325 114 €");
-                await expect(amount(page, /^Coût total/)).toHaveText("125 114 €");
-                await expect(amount(page, /^TAEG partiel/)).toHaveText("4,34 %");
-                await expect(line(page, /^TAEG partiel/).locator("dt")).toContainText("frais de dossier et de courtage non saisis");
-                await expect(amount(page, /^Taux effectif hors assurance/)).toHaveText("3,87 %");
+                await expect(costLine(page, /^Total remboursé/).locator("dd")).toHaveText("325 114 €");
+                await expect(costLine(page, /^Coût total/).locator("dd")).toHaveText("125 114 €");
+                await expect(costLine(page, /^TAEG partiel/).locator("dd")).toHaveText("4,34 %");
+                await expect(costLine(page, /^TAEG partiel/).locator("dt")).toContainText("frais de dossier et de courtage non saisis");
+                await expect(costLine(page, /^Taux effectif hors assurance/).locator("dd")).toHaveText("3,87 %");
             });
 
             test("“credits”: current loans of 910 € give 74,8 %, a capacity of 0 € and the sentence of the blocker", async ({ page }) => {
@@ -475,7 +477,7 @@ test.describe("the six boards", () => {
                 await openDetail(page);
 
                 expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-                expect(await clippedElements(detailZones(page))).toEqual([]);
+                expect(await clippedElements(costsZone(page))).toEqual([]);
             });
         });
     }
@@ -514,10 +516,9 @@ test.describe("panel of the amount", () => {
         await expect(results(page).getByText(/la capacité d’emprunt/)).toHaveCount(0);
     });
 
-    test("the repayment chart, the yearly chart and the amortization table show the capital that was entered", async ({ page }) => {
+    test("the costs, the yearly chart and the amortization table show the capital that was entered", async ({ page }) => {
         await openDetail(page);
-        const legend = page.getByRole("heading", { level: 2, name: /^Vous rembourserez/ }).locator("xpath=..");
-        await expect(legend.locator("dl > div").first()).toContainText("200 000 €");
+        await expect(costsList(page, "Ce que vous remboursez").first()).toContainText("200 000 €");
         await expect(page.getByRole("heading", { name: "Votre prêt, année par année" })).toBeVisible();
         await expect(page.getByText("4 889 € la première année")).toBeVisible();
         await expect(page.getByRole("button", { name: "Tableau d’amortissement" })).toBeVisible();
@@ -553,7 +554,7 @@ test.describe("gauge", () => {
             gauge(page)
                 .locator(`[data-part="${key}"]`)
                 .evaluate((element) => getComputedStyle(element).backgroundColor);
-        // The repayment chart has its own “Assurance” line: the list is the one under the title “D’où vient ce taux”.
+        // The list is the one under the title “D’où vient ce taux”.
         const origin = blockTitle(page, "D’où vient ce taux").locator("xpath=..");
         const swatchColor = (term: RegExp) =>
             origin.locator("dt", { hasText: term }).evaluate((element) => getComputedStyle(element, "::before").backgroundColor);

@@ -1,17 +1,4 @@
-/* The charts of the panel. They are drawn on the background of the panel, and each part also has its label and its amount in ink. */
-.chart {
-    display: flex;
-    flex-direction: column;
-    gap: var(--mantine-spacing-md);
-    min-width: 0;
-}
-
-.title {
-    margin: 0;
-    font-size: 1.25rem;
-    line-height: 1.3;
-}
-
+/* The bar of the costs and the columns of the chart “année par année”. Each part also has its label and its amount in ink. */
 .note {
     margin: 0;
     color: var(--mantine-color-dimmed);
@@ -35,7 +22,7 @@
     --part-color: var(--pi-chart-insurance);
 }
 
-/* The parts of the bar are 2 px apart: the background of the panel is the separator. */
+/* The parts of the bar are 2 px apart: the background is the separator. */
 .stack {
     display: flex;
     gap: 2px;
@@ -47,42 +34,4 @@
     flex-shrink: 1;
     background-color: var(--part-color);
     forced-color-adjust: none;
-}
-
-.legend {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin: 0;
-}
-
-.legendRow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0 var(--mantine-spacing-md);
-}
-
-.legendTerm {
-    display: flex;
-    flex: 1 1 6rem;
-    align-items: center;
-    gap: var(--mantine-spacing-sm);
-    min-width: 0;
-
-    &::before {
-        content: "";
-        flex: none;
-        width: 14px;
-        height: 14px;
-        background-color: var(--part-color);
-        forced-color-adjust: none;
-    }
-}
-
-.legendValue {
-    margin: 0 0 0 auto;
-    font-weight: 700;
-    white-space: nowrap;
 }

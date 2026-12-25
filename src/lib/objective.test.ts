@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isViewChange, objectiveSearch, parseObjective, parseScreen } from "./objective";
+import { objectiveSearch, parseObjective, parseScreen } from "./objective";
 
 describe("parseObjective", () => {
     it("opens the exact amount for ?objectif=montant", () => {
@@ -43,23 +43,23 @@ describe("objectiveSearch", () => {
 });
 
 describe("parseScreen", () => {
-    it("opens the early repayment for ?ecran=remboursements, for the capacity and the amount", () => {
-        expect(parseScreen("?ecran=remboursements")).toBe("earlyRepayment");
-        expect(parseScreen("?objectif=montant&ecran=remboursements")).toBe("earlyRepayment");
+    it("opens the simulation for ?ecran=remboursements, for the capacity and the amount", () => {
+        expect(parseScreen("?ecran=remboursements")).toBe("simulation");
+        expect(parseScreen("?objectif=montant&ecran=remboursements")).toBe("simulation");
     });
 });
 
-describe("the view of the costs", () => {
+describe("the detail without simulation", () => {
     it("opens for ?ecran=detail, for the capacity and the amount, and gives the same query back", () => {
-        expect(parseScreen("?ecran=detail")).toBe("costs");
-        expect(parseScreen("?objectif=montant&ecran=detail")).toBe("costs");
-        expect(objectiveSearch("capacity", "costs")).toBe("?ecran=detail");
-        expect(objectiveSearch("amount", "costs")).toBe("?objectif=montant&ecran=detail");
+        expect(parseScreen("?ecran=detail")).toBe("detail");
+        expect(parseScreen("?objectif=montant&ecran=detail")).toBe("detail");
+        expect(objectiveSearch("capacity", "detail")).toBe("?ecran=detail");
+        expect(objectiveSearch("amount", "detail")).toBe("?objectif=montant&ecran=detail");
     });
 
     it("opens for the purchase too, and gives the same query back", () => {
-        expect(parseScreen("?objectif=achat&ecran=detail")).toBe("costs");
-        expect(objectiveSearch("purchase", "costs")).toBe("?objectif=achat&ecran=detail");
+        expect(parseScreen("?objectif=achat&ecran=detail")).toBe("detail");
+        expect(objectiveSearch("purchase", "detail")).toBe("?objectif=achat&ecran=detail");
     });
 });
 
@@ -71,28 +71,15 @@ describe("screen of the loan", () => {
     });
 });
 
-describe("objectiveSearch of the early repayment", () => {
+describe("objectiveSearch of the simulation", () => {
     it("adds ?ecran=remboursements to the query of the objective", () => {
-        expect(objectiveSearch("capacity", "earlyRepayment")).toBe("?ecran=remboursements");
-        expect(objectiveSearch("amount", "earlyRepayment")).toBe("?objectif=montant&ecran=remboursements");
+        expect(objectiveSearch("capacity", "simulation")).toBe("?ecran=remboursements");
+        expect(objectiveSearch("amount", "simulation")).toBe("?objectif=montant&ecran=remboursements");
         expect(objectiveSearch("amount", "loan")).toBe("?objectif=montant");
     });
 
     it("does the same for the purchase, and parseScreen reads it back", () => {
-        expect(objectiveSearch("purchase", "earlyRepayment")).toBe("?objectif=achat&ecran=remboursements");
-        expect(parseScreen("?objectif=achat&ecran=remboursements")).toBe("earlyRepayment");
-    });
-});
-
-describe("isViewChange", () => {
-    it("is a move between the two views of the loan of one objective", () => {
-        expect(isViewChange({ objective: "amount", screen: "costs" }, { objective: "amount", screen: "earlyRepayment" })).toBe(true);
-        expect(isViewChange({ objective: "capacity", screen: "earlyRepayment" }, { objective: "capacity", screen: "costs" })).toBe(true);
-    });
-
-    it("is not a move to or from the screen of the loan, or to another objective", () => {
-        expect(isViewChange({ objective: "capacity", screen: "loan" }, { objective: "capacity", screen: "costs" })).toBe(false);
-        expect(isViewChange({ objective: "capacity", screen: "earlyRepayment" }, { objective: "capacity", screen: "loan" })).toBe(false);
-        expect(isViewChange({ objective: "capacity", screen: "costs" }, { objective: "amount", screen: "costs" })).toBe(false);
+        expect(objectiveSearch("purchase", "simulation")).toBe("?objectif=achat&ecran=remboursements");
+        expect(parseScreen("?objectif=achat&ecran=remboursements")).toBe("simulation");
     });
 });

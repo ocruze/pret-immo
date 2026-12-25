@@ -4,9 +4,12 @@ import { formatCurrency, formatEffectiveRate, formatFlooredCurrency, formatRate,
 // The parts of the debt ratio, as the gauge and the lines of its list show them.
 export type DebtPartKey = "currentLoans" | "installment" | "insurance";
 
+// The parts of the repaid amount, as the bars of the costs and the lines of their table show them.
+export type ChartPartKey = "capital" | "interest" | "insurance";
+
 // A line of a list of the panel: a label, a value, and a short text under the label.
-// The swatch gives the color of a part of the gauge. An emphasized line is a total.
-export type SummaryRow = { label: string; value: string; note?: string; swatch?: DebtPartKey; emphasized?: boolean };
+// The swatch gives the color of a part of the gauge or of a bar. An emphasized line is a total.
+export type SummaryRow = { label: string; value: string; note?: string; swatch?: DebtPartKey | ChartPartKey; emphasized?: boolean };
 
 const NO_VALUE = "—";
 

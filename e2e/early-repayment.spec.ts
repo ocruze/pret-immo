@@ -6,8 +6,10 @@ import {
     box,
     chooseInsuranceRate,
     clippedElements,
+    costsTable,
+    costsZone,
+    detailButton,
     detailHeader,
-    detailZones,
     doubleTextSize,
     expectOpened,
     field,
@@ -16,12 +18,12 @@ import {
     horizontalOverflow,
     openSection,
     results,
-    viewLink,
+    simulationZone,
 } from "./helpers";
 
 const BUTTON = "Simuler des remboursements anticipés";
 const TITLE = "Votre prêt en détail";
-const TAB_TITLE = "Simuler des remboursements anticipés – Prêt immo";
+const TAB_TITLE = "Votre prêt en détail – Prêt immo";
 
 const title = (page: Page) => page.getByRole("heading", { level: 1, name: TITLE });
 const markedObjective = (page: Page) => header(page).getByRole("navigation", { name: "Que voulez-vous calculer ?" }).locator("[aria-current]");
@@ -144,7 +146,7 @@ test.describe("content of the screen", () => {
 
         await expect(results(page).getByRole("heading", { level: 2, name: "Ce que vous gagnez" })).toBeVisible();
         await expect(results(page).getByText("Saisissez une hausse ou un versement pour voir la nouvelle date de fin et l’argent économisé.")).toBeVisible();
-        await expect(results(page).getByRole("heading", { level: 3, name: "Sans remboursement anticipé", exact: true })).toBeVisible();
+        await expect(results(page).getByRole("heading", { level: 3 })).toHaveCount(0);
     });
 });
 
@@ -176,7 +178,7 @@ test.describe("way back to the loan", () => {
         await expect(originTitle(page, "Combien pouvez-vous emprunter ?")).toBeFocused();
         expect(await page.evaluate(() => window.scrollY)).toBe(0);
         await expect(page).toHaveURL(/\/pret-immo\/$/);
-        await expect(page).toHaveTitle(/^(?!Simuler)/);
+        await expect(page).toHaveTitle(/^(?!Votre prêt en détail)/);
         await expectOriginKept(page);
         // The link adds an entry to the history, like the objectives.
         await page.goBack();
@@ -247,13 +249,13 @@ test.describe("an address that asks for the screen without a loan", () => {
         await expect(page).toHaveURL(/\/pret-immo\/$/);
         await expect(originTitle(page, "Combien pouvez-vous emprunter ?")).toBeVisible();
         await expect(results(page).getByRole("group", { name: /^Résultat non calculé/ })).toBeVisible();
-        await expect(page).toHaveTitle(/^(?!Simuler)/);
+        await expect(page).toHaveTitle(/^(?!Votre prêt en détail)/);
         expect(await historyLength(page)).toBe(length);
     });
 });
 
-// The first of the two zones of the screen: the loan and the form.
-const formZone = (page: Page) => detailZones(page).locator("> div").first();
+// The first of the two parts of the zone of the simulation: the form.
+const formZone = (page: Page) => simulationZone(page).locator("> div").first();
 const addButton = (page: Page) => page.getByRole("button", { name: "Ajouter un versement" });
 const paymentButton = (page: Page, rank: number) => page.getByRole("button", { name: new RegExp(`^Versement ${rank}(?!\\d)`) });
 const payment = (page: Page, rank: number) => page.getByRole("region", { name: new RegExp(`^Versement ${rank}(?!\\d)`) });
@@ -262,7 +264,8 @@ const numberField = (page: Page, rank: number) => payment(page, rank).getByRole(
 const feeField = (page: Page, rank: number) => payment(page, rank).getByRole("textbox", { name: "Indemnités de remboursement anticipé", exact: true });
 const choice = (page: Page, rank: number, name: "Finir plus tôt" | "Payer moins chaque mois") => payment(page, rank).getByRole("radio", { name });
 const removeButton = (page: Page, rank: number) => payment(page, rank).getByRole("button", { name: "Supprimer ce versement" });
-const comparison = (page: Page) => results(page).getByRole("table");
+// A line of “Ce que vous remboursez” with a simulation: its amounts without and with it.
+const repaidCells = (page: Page, row: RegExp) => costsTable(page, "Ce que vous remboursez").getByRole("row", { name: row }).getByRole("cell");
 const savings = (page: Page) => results(page).locator("dl > div");
 const status = (page: Page) => results(page).getByRole("status");
 const invitation = (page: Page) => results(page).getByText("Saisissez une hausse ou un versement pour voir la nouvelle date de fin et l’argent économisé.");
@@ -309,7 +312,7 @@ test.describe("one-off payments", () => {
         await expect(invitation(page)).toBeVisible();
     });
 
-    test("20 000 € with the n° 60 finishes earlier: card, saving, comparison and announcement", async ({ page }) => {
+    test("20 000 € with the n° 60 finishes earlier: card, saving, costs and announcement", async ({ page }) => {
         await addPayment(page, "20000", "60");
 
         await expect(paymentButton(page, 1)).toHaveText("Versement 1 20 000 €, mensualité n° 60, finir plus tôt");
@@ -319,23 +322,13 @@ test.describe("one-off payments", () => {
         await expect(resultCard(page)).toContainText("Votre prêt finit");
         await expect(resultCard(page)).toContainText("3 ans et 7 mois plus tôt");
         await expect(resultCard(page)).toContainText("en juin 2048 au lieu de janvier 2052");
-        await expect(results(page).getByRole("heading", { level: 3 })).toHaveText(["Votre économie", "Avec et sans remboursement anticipé"]);
+        await expect(results(page).getByRole("heading", { level: 3 })).toHaveText(["Votre économie"]);
         await expect(savings(page)).toHaveText([
             /^Intérêts en moins\s*19\s886\s€$/,
             /^Indemnités de remboursement anticipé\s*maximum légal\s*−\s380\s€$/,
             /^Économie finale\s*19\s506\s€$/,
         ]);
-        await expect(comparison(page).getByRole("columnheader")).toHaveText(["Sans", "Avec"]);
-        await expect(
-            comparison(page)
-                .getByRole("row", { name: /^Durée/ })
-                .getByRole("cell")
-        ).toHaveText(["25 ans", "21 ans et 5 mois"]);
-        await expect(
-            comparison(page)
-                .getByRole("row", { name: /^Intérêts/ })
-                .getByRole("cell")
-        ).toHaveText(["96 936 €", "77 050 €"]);
+        await expect(repaidCells(page, /^Intérêts/)).toHaveText(["96 936 €", "77 050 €"]);
         await expect(status(page)).toHaveText("Votre prêt finit 3 ans et 7 mois plus tôt, économie finale : 19 506 €.");
         await expect(invitation(page)).toHaveCount(0);
     });
@@ -350,11 +343,6 @@ test.describe("one-off payments", () => {
         await expect(resultCard(page)).toContainText("790,90 €");
         await expect(resultCard(page)).toContainText("au lieu de 910,00 €, à partir de la 61e mensualité");
         await expect(savings(page).last()).toContainText("8 204 €");
-        await expect(
-            comparison(page)
-                .getByRole("row", { name: /^Mensualité de crédit, à la fin/ })
-                .getByRole("cell")
-        ).toHaveText(["910,00 €", "790,90 €"]);
     });
 
     test("a new payment closes the others, takes the last choice, then chooses on its own", async ({ page }) => {
@@ -525,7 +513,6 @@ const monthField = (page: Page) => page.getByRole("combobox", { name: "Mois", ex
 const yearField = (page: Page) => field(page, "Année");
 const increaseField = (page: Page) => field(page, "Augmenter ma mensualité de");
 const startField = (page: Page) => field(page, "À partir de la mensualité n°");
-const comparisonCells = (page: Page, row: RegExp) => comparison(page).getByRole("row", { name: row }).getByRole("cell");
 const errorGroup = (page: Page) => results(page).getByRole("group", { name: "Résultat non calculé" });
 
 test.describe("first installment", () => {
@@ -550,7 +537,7 @@ test.describe("first installment", () => {
         await expect(startField(page)).toHaveAccessibleDescription(
             "De 1 à 299, obligatoire avec une hausse. Après 1 an, en février 2028. Souvent possible après un ou deux ans."
         );
-        await expect(comparisonCells(page, /^Fin du prêt/)).toHaveText(["janvier 2052", "juin 2048"]);
+        await expect(resultCard(page)).toContainText("en juin 2048 au lieu de janvier 2052");
     });
 
     for (const [name, empty] of [
@@ -568,7 +555,6 @@ test.describe("first installment", () => {
                 "De 1 à 299, obligatoire avec une hausse. Après 1 an. Souvent possible après un ou deux ans."
             );
             await expect(resultCard(page)).toContainText("après 21 ans et 5 mois au lieu de 25 ans");
-            await expect(comparison(page).getByRole("row", { name: /^Fin du prêt/ })).toHaveCount(0);
         });
     }
 
@@ -582,7 +568,6 @@ test.describe("first installment", () => {
         await expect(yearField(page)).toHaveAccessibleDescription("L’année doit être comprise entre 2000 et 2100 De 2000 à 2100.");
         await expect(errorGroup(page)).toHaveCount(0);
         await expect(resultCard(page)).toContainText("après 21 ans et 5 mois au lieu de 25 ans");
-        await expect(comparison(page).getByRole("row", { name: /^Fin du prêt/ })).toHaveCount(0);
     });
 });
 
@@ -612,14 +597,13 @@ test.describe("increase of the installment", () => {
         await expect(startField(page)).toHaveValue("13");
     });
 
-    test("alone, finishes earlier, without fees, with the installment at the end", async ({ page }) => {
+    test("alone, finishes earlier, without fees, with the new installment in the card", async ({ page }) => {
         await increaseField(page).fill("100");
 
         await expect(resultCard(page)).toContainText("3 ans et 7 mois plus tôt");
         await expect(resultCard(page)).toContainText("en juin 2048 au lieu de janvier 2052");
-        await expect(resultCard(page)).not.toContainText("Mensualité de crédit");
+        await expect(resultCard(page)).toContainText("Mensualité de crédit : 1 010,00 € à partir de la 13e");
         await expect(savings(page)).toHaveText([/^Intérêts en moins\s*15\s040\s€$/, /^Économie finale\s*15\s040\s€$/]);
-        await expect(comparisonCells(page, /^Mensualité de crédit, à la fin/)).toHaveText([asRead("910,00 €"), asRead("1 010,00 €")]);
         await expect(status(page)).toHaveText("Votre prêt finit 3 ans et 7 mois plus tôt, économie finale : 15 040 €.");
         await expect(invitation(page)).toHaveCount(0);
     });
@@ -633,7 +617,6 @@ test.describe("increase of the installment", () => {
         await expect(resultCard(page)).toContainText("6 ans et 6 mois plus tôt");
         await expect(resultCard(page)).toContainText("Mensualité de crédit : 837,21 € à partir de la 121e");
         await expect(savings(page).first()).toContainText("32 882 €");
-        await expect(comparisonCells(page, /^Durée/)).toHaveText(["25 ans", "18 ans et 6 mois"]);
     });
 
     test("after the end of the loan, does not count and says it under the number", async ({ page }) => {
@@ -644,8 +627,8 @@ test.describe("increase of the installment", () => {
         await expect(startField(page)).toHaveAccessibleDescription(
             "De 1 à 299, obligatoire avec une hausse. Après 20 ans et 9 mois, en novembre 2047. Souvent possible après un ou deux ans. Le prêt est déjà remboursé : cette hausse ne compte pas"
         );
-        await expect(comparisonCells(page, /^Durée/)).toHaveText(["25 ans", "15 ans et 4 mois"]);
-        await expect(comparisonCells(page, /^Mensualité de crédit/)).toHaveText([asRead("910,00 €"), asRead("910,00 €")]);
+        await expect(resultCard(page)).toContainText("9 ans et 8 mois plus tôt");
+        await expect(resultCard(page)).not.toContainText("Mensualité de crédit");
     });
 
     test("does not check the number without an amount", async ({ page }) => {
@@ -857,25 +840,27 @@ test.describe("chart and table with early repayment", () => {
         expect(full.height).toBeCloseTo(list.height, 0);
     });
 
-    test("an error hides the chart and the table, which comes back open", async ({ page }) => {
+    test("an error shows the chart and the table of the loan itself, still open", async ({ page }) => {
         await openFromButton(page);
         await addPayment(page, "20000", "60");
         await tableButton(page).click();
-        await expect(table(page)).toBeVisible();
+        await expect(table(page).getByRole("columnheader", { name: "Versements en une fois" })).toBeVisible();
 
         await numberField(page, 1).fill("320");
-        await expect(chart(page)).toHaveCount(0);
-        await expect(tableButton(page)).toHaveCount(0);
+
+        await expect(chartSentence(page)).toHaveText("À partir de la 8e année, vous remboursez plus de capital que d’intérêts.");
+        await expect(table(page).getByRole("columnheader")).toHaveText(COLUMNS);
 
         await numberField(page, 1).fill("60");
-        await expect(chart(page)).toBeVisible();
-        await expect(table(page)).toBeVisible();
+        await expect(chartSentence(page)).toContainText("Avec vos versements.");
+        await expect(table(page).getByRole("columnheader", { name: "Versements en une fois" })).toBeVisible();
     });
 
-    test("the view of the costs has the chart and the table of the loan without early repayment", async ({ page }) => {
+    test("the detail without the simulation has the chart and the table of the loan without early repayment", async ({ page }) => {
         await openFromButton(page);
         await addPayment(page, "20000", "60");
-        await viewLink(page, "Coûts du prêt").click();
+        await backLink(page).click();
+        await detailButton(page).click();
 
         await expect(chartSentence(page)).toHaveText("À partir de la 8e année, vous remboursez plus de capital que d’intérêts.");
         await expect(legendRows(page)).toHaveText([
@@ -1007,6 +992,7 @@ test.describe("page quality with payments", () => {
                 expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
                 expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
                 expect(await clippedElements(formZone(page))).toEqual([]);
+                expect(await clippedElements(costsZone(page))).toEqual([]);
                 // The icon of an alert of Mantine is larger than its box, on every screen.
                 expect((await clippedElements(results(page))).filter((name) => !name.includes("mantine-Alert-icon"))).toEqual([]);
             };
@@ -1030,11 +1016,8 @@ test.describe("page quality with payments", () => {
             expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
             expect(await clippedElements(formZone(page))).toEqual([]);
             expect(await clippedElements(results(page))).toEqual([]);
-            await expect(
-                comparison(page)
-                    .getByRole("row", { name: /^Assurance/ })
-                    .getByRole("cell")
-            ).toHaveCount(2);
+            expect(await clippedElements(costsZone(page))).toEqual([]);
+            await expect(repaidCells(page, /^Assurance/)).toHaveCount(2);
         });
     }
 });
@@ -1050,9 +1033,11 @@ test.describe("page quality", () => {
 
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
             expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-            // The chart and the table have their own tests: here, the header and the two zones of the screen.
-            expect(await clippedElements(detailHeader(page))).toEqual([]);
-            expect(await clippedElements(detailZones(page))).toEqual([]);
+            // The chart and the table have their own tests: here, the header, the costs and the simulation.
+            for (const zone of [detailHeader(page), costsZone(page), simulationZone(page)]) {
+                // oxlint-disable-next-line no-await-in-loop -- one zone after the other
+                expect(await clippedElements(zone)).toEqual([]);
+            }
             expect((await box(backLink(page))).height).toBeGreaterThanOrEqual(44);
         });
 
@@ -1085,14 +1070,15 @@ test.describe("what screen readers get", () => {
         await expect(status(page)).toHaveText(/^Aucun remboursement anticipé compté\. Fin du prêt : \S+ \d{4}\.$/);
     });
 
-    test("the table of the comparison has its visible title as name", async ({ page }) => {
+    test("each table of the costs has its visible title as name", async ({ page }) => {
         await openFromButton(page);
         await addPayment(page, "20000", "60");
 
-        await expect(results(page).getByRole("table", { name: "Avec et sans remboursement anticipé" })).toBeVisible();
+        await expect(costsTable(page, "Ce que vous remboursez")).toBeVisible();
+        await expect(costsTable(page, "Ce que le prêt coûte")).toBeVisible();
     });
 
-    test("at 320 px and a text of 200 %, the two installments over 1 000 € stay in their columns and do not touch", async ({ page }) => {
+    test("at 320 px and a text of 200 %, the two totals over 100 000 € stay in their columns and do not touch", async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 640 });
         await page.goto("./?objectif=montant");
         await doubleTextSize(page);
@@ -1100,11 +1086,8 @@ test.describe("what screen readers get", () => {
         await openButton(page).click();
         await addPayment(page, "20000", "60");
 
-        const cells = results(page)
-            .getByRole("row", { name: /^Mensualité de crédit/ })
-            .getByRole("cell");
         // The width of the text, which can be larger than its cell.
-        const [without, withRepayment] = await cells.evaluateAll((elements) =>
+        const [without, withRepayment] = await repaidCells(page, /^Total remboursé/).evaluateAll((elements) =>
             elements.map((element) => {
                 const range = document.createRange();
                 range.selectNodeContents(element);

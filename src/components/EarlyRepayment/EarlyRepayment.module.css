@@ -3,6 +3,11 @@
     overflow-wrap: anywhere;
 }
 
+/* The zone of the simulation starts under a green line. */
+.zone {
+    border-top: 2px solid var(--mantine-primary-color-filled);
+}
+
 .intro {
     display: flex;
     flex-direction: column;
@@ -195,83 +200,4 @@
     align-self: flex-start;
     min-height: 44px;
     text-align: start;
-}
-
-.comparisonBlock {
-    container-type: inline-size;
-}
-
-.comparison {
-    width: 100%;
-    border-collapse: collapse;
-
-    th,
-    td {
-        padding: 10px 0;
-        text-align: end;
-        vertical-align: baseline;
-    }
-
-    thead th,
-    thead td {
-        border-bottom: 2px solid var(--mantine-color-text);
-        font-weight: 600;
-    }
-
-    tbody th,
-    tbody td {
-        border-bottom: 1px solid var(--mantine-color-gray-3);
-    }
-
-    tbody th {
-        font-weight: 400;
-        text-align: start;
-    }
-
-    td + td,
-    th + th,
-    th + td {
-        padding-inline-start: var(--mantine-spacing-sm);
-    }
-
-    tbody td:last-child {
-        font-weight: 700;
-    }
-
-    /* Too narrow for three columns, as at a large text size on a phone: the label goes over its two values. The width is in em. */
-    @container (max-width: 17em) {
-        &,
-        thead,
-        tbody {
-            display: block;
-        }
-
-        tr {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            column-gap: 8px;
-        }
-
-        /* Two amounts over 1 000 € fit side by side, and do not touch. */
-        td {
-            font-size: 0.85em;
-        }
-
-        thead td {
-            display: none;
-        }
-
-        /* The two values take the whole width. */
-        td + td,
-        th + th,
-        th + td {
-            padding-inline-start: 0;
-        }
-
-        tbody th {
-            grid-column: 1 / -1;
-            padding-bottom: 0;
-            border-bottom: 0;
-        }
-    }
 }

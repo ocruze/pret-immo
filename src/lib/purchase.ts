@@ -145,7 +145,7 @@ export const calculatePurchaseSetting = (params: PurchaseSettingParams) => {
         currentLoanInstallments,
     });
     const { amortizationTable, insurancePerMonth } = buildLoanSchedule({ principal, interestRate, totalMonths, insurance });
-    const { totalInterest } = calculateLoanTotals({ amortizationTable, insurancePerMonth, applicationFee, guaranteeFee, isGuaranteeFinanced });
+    const { totalInterest } = calculateLoanTotals({ amortizationTable, insurancePerMonth, applicationFee, guaranteeFee });
 
     // Without a loan, there is no application fee and no guarantee.
     const loanFees = hasLoan ? applicationFee + (isGuaranteeFinanced ? 0 : guaranteeFee) : 0;

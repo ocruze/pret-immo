@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { buildDebtSummary, debtRatioErrorIntro } from "../../lib/debtSummary";
+import { hasEarlyRepayment } from "../../lib/earlyRepaymentSummary";
 import { describeErrorStatus, listErrorFields, type FieldErrors } from "../../lib/errorFields";
 import { summarizeGuarantee, summarizeInsurance } from "../../lib/formSummary";
 import {
@@ -27,7 +28,7 @@ import {
 } from "../../lib/loan";
 import { buildYourLoan, type Loan } from "../../lib/loanDetail";
 import { formatCurrency, formatExactCurrency, numberFromInput } from "../../lib/number";
-import { objectiveSearch, type LoanView, type Objective, type Screen } from "../../lib/objective";
+import { objectiveSearch, type Objective, type Screen } from "../../lib/objective";
 import { validatePurchaseInputs, type PurchaseInputs } from "../../lib/purchase";
 import { buildPurchaseCard, buildPurchaseComparison, buildPurchaseLoan, INITIAL_PURCHASE_SELECTION, keepSelection } from "../../lib/purchaseCard";
 import { PURCHASE_RATES } from "../../lib/purchaseRates";
@@ -35,6 +36,7 @@ import { buildPurchaseSummary } from "../../lib/purchaseSummary";
 import { buildResultSummary } from "../../lib/resultSummary";
 import { buildYearlyChart } from "../../lib/yearlyChart";
 import { Assumptions } from "../Assumptions/Assumptions";
+import EarlyRepaymentZone from "../EarlyRepayment/EarlyRepaymentZone";
 import { readEarlyRepayment } from "../EarlyRepayment/readEarlyRepayment";
 import { useEarlyRepayment } from "../EarlyRepayment/useEarlyRepayment";
 import LoanDetail from "../LoanDetail/LoanDetail";
@@ -72,8 +74,6 @@ type LoanCapacityProps = {
     screen: Screen;
     // The Back or the Forward button of the browser brought this objective and this screen.
     isFromHistory: boolean;
-    // The last change only went from one view of the detail to the other.
-    isViewChange: boolean;
     onObjectiveSelect: (objective: Objective, screen?: Screen) => void;
     // The address asks for a screen that the inputs cannot show.
     onScreenUnavailable: () => void;
@@ -81,7 +81,7 @@ type LoanCapacityProps = {
 
 // The form and the result. The objective changes what the form asks and what the panel shows: the inputs are the same for all of them.
 export default function LoanCapacity(props: LoanCapacityProps) {
-    const { objective, screen, isFromHistory, isViewChange, onObjectiveSelect, onScreenUnavailable } = props;
+    const { objective, screen, isFromHistory, onObjectiveSelect, onScreenUnavailable } = props;
     const isAmount = objective === "amount";
     const isPurchase = objective === "purchase";
     // The selected cell and the shown value are kept here, with the form: the Back button finds them again.
@@ -213,11 +213,10 @@ export default function LoanCapacity(props: LoanCapacityProps) {
     };
 
     // The field or the button that had the focus is gone. The browser restores the scroll: the focus does not change it.
-    // Between two views of the detail, the focus stays where it is, unless its element left the page.
     useEffect(() => {
-        if (!isFromHistory || (isViewChange && document.activeElement !== document.body)) return;
+        if (!isFromHistory) return;
         pageTitle.current?.focus({ preventScroll: true });
-    }, [isFromHistory, isViewChange, objective, screen]);
+    }, [isFromHistory, objective, screen]);
 
     // Derived state
     const totalMonths = durationYears * 12;
@@ -339,11 +338,12 @@ export default function LoanCapacity(props: LoanCapacityProps) {
         if (isScreenUnavailable) onScreenUnavailable();
     }, [isScreenUnavailable, onScreenUnavailable]);
 
-    const detail: { view: LoanView; loan: Loan } | null = screen !== "loan" && loan !== null ? { view: screen, loan } : null;
-    const reading = detail?.view === "earlyRepayment" ? readEarlyRepayment(earlyRepayment, detail.loan) : null;
-    // The loan of the chart and the table, on the detail only: with the early repayment on its view, where an error leaves none.
-    let shownLoan: Pick<typeof simulation, "amortizationTable" | "insurancePerMonth"> | null = detail?.loan.simulation ?? null;
-    if (reading !== null) shownLoan = reading.simulation;
+    const detailLoan = screen === "loan" ? null : loan;
+    const reading = screen === "simulation" && detailLoan !== null ? readEarlyRepayment(earlyRepayment, detailLoan) : null;
+    // The simulation that changes the costs, the chart and the table: only one with a result. Without it, they show the loan.
+    const simulated = reading !== null && reading.simulation !== null && hasEarlyRepayment(reading.simulation) ? reading.simulation : null;
+    // The loan of the chart and the table, on the detail only.
+    const shownLoan = detailLoan === null ? null : (simulated ?? detailLoan.simulation);
     // The chart and the table share the years.
     const years = shownLoan === null ? [] : groupByYear(shownLoan.amortizationTable, shownLoan.insurancePerMonth);
     const withInsurance = hasInsurance(insurance);
@@ -377,7 +377,7 @@ export default function LoanCapacity(props: LoanCapacityProps) {
         return null;
     };
     const resultCard = getResultCard();
-    const openView = (nextView: LoanView) => openScreen(() => onObjectiveSelect(objective, nextView));
+    const openDetail = (nextScreen: "detail" | "simulation") => openScreen(() => onObjectiveSelect(objective, nextScreen));
 
     const summaries = {
         insurance: summarizeInsurance(insurance),
@@ -387,7 +387,7 @@ export default function LoanCapacity(props: LoanCapacityProps) {
 
     return (
         <div id="loan-capacity">
-            {detail === null ? (
+            {detailLoan === null ? (
                 <div className={classes.zones}>
                     <div className={classes.formZone}>
                         <Title order={1} className={classes.pageTitle} ref={pageTitle} tabIndex={-1}>
@@ -419,7 +419,7 @@ export default function LoanCapacity(props: LoanCapacityProps) {
                             view={purchaseView}
                             onViewChange={setPurchaseView}
                             onFocusField={focusField}
-                            onOpenView={openView}
+                            onOpenDetail={openDetail}
                         />
                     ) : (
                         <ResultPanel
@@ -436,34 +436,32 @@ export default function LoanCapacity(props: LoanCapacityProps) {
                             {yourLoan !== null && (
                                 <div className={classes.loanBlock}>
                                     <YourLoanBlock yourLoan={yourLoan} />
-                                    <LoanActions onOpenView={openView} onCompare={comparison === null ? null : () => openInPurchase(comparison)} />
+                                    <LoanActions onOpenDetail={openDetail} onCompare={comparison === null ? null : () => openInPurchase(comparison)} />
                                 </div>
                             )}
                         </ResultPanel>
                     )}
                 </div>
             ) : (
-                <LoanDetail
-                    titleRef={pageTitle}
-                    loan={detail.loan}
-                    back={{
-                        href: `${import.meta.env.BASE_URL}${objectiveSearch(objective)}`,
-                        label: isPurchase ? "Revenir à votre achat" : "Modifier ce prêt",
-                        onBack: () => openScreen(() => onObjectiveSelect(objective)),
-                    }}
-                    view={detail.view}
-                    viewHref={(nextView) => `${import.meta.env.BASE_URL}${objectiveSearch(objective, nextView)}`}
-                    // A change of view keeps the focus on the chosen link, and does not scroll.
-                    onViewSelect={(nextView) => onObjectiveSelect(objective, nextView)}
-                    earlyRepayment={earlyRepayment}
-                    reading={reading}
-                />
+                <>
+                    <LoanDetail
+                        titleRef={pageTitle}
+                        loan={detailLoan}
+                        back={{
+                            href: `${import.meta.env.BASE_URL}${objectiveSearch(objective)}`,
+                            label: isPurchase ? "Revenir à votre achat" : "Modifier ce prêt",
+                            onBack: () => openScreen(() => onObjectiveSelect(objective)),
+                        }}
+                        simulation={simulated}
+                    />
+                    {reading !== null && <EarlyRepaymentZone earlyRepayment={earlyRepayment} reading={reading} loan={detailLoan} />}
+                </>
             )}
 
             <div className={classes.bottomZone}>
                 {shownLoan !== null && (
                     <>
-                        <YearlyChart chart={buildYearlyChart(years, withInsurance, { earlyRepayment: reading?.simulation ?? undefined })} />
+                        <YearlyChart chart={buildYearlyChart(years, withInsurance, { earlyRepayment: simulated ?? undefined })} />
                         <AmortizationTable
                             years={years}
                             months={listMonths(shownLoan.amortizationTable, shownLoan.insurancePerMonth)}
