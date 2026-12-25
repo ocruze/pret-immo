@@ -16,13 +16,16 @@ type FirstInstallmentFieldsProps = {
     yearError: string | undefined;
 };
 
-// The month and the year of the first installment, which give the dates of the loan.
+// The start of the loan: the month and the year of its first installment, which give its dates.
 export default function FirstInstallmentFields({ state, yearError }: FirstInstallmentFieldsProps) {
     const helpId = useId();
 
     return (
         <fieldset className={classes.firstInstallment} aria-describedby={helpId}>
-            <legend className={classes.legend}>Première mensualité</legend>
+            <legend className={classes.startLegend}>Début du prêt</legend>
+            <Text id={helpId} size="sm" c="dimmed" mb="md">
+                Mois de la première mensualité. Sert à afficher les dates, ne change pas les montants.
+            </Text>
             <div className={classes.dateFields}>
                 <NativeSelect
                     label="Mois"
@@ -33,9 +36,6 @@ export default function FirstInstallmentFields({ state, yearError }: FirstInstal
                 />
                 <FrenchNumberInput label="Année" description={FIRST_YEAR_HELP} value={state.firstYear} onChange={state.setFirstYear} error={yearError} />
             </div>
-            <Text id={helpId} size="sm" c="dimmed">
-                Pour afficher les dates, comme la fin du prêt.
-            </Text>
         </fieldset>
     );
 }

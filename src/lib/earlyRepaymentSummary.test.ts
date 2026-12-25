@@ -326,19 +326,17 @@ describe("describeIncreaseStart", () => {
         asRead(describeIncreaseStart(installmentNumber, totalMonths, first));
 
     it("says how long after the start of the loan the increase comes: the installments already paid", () => {
-        expect(read(13)).toBe("De 1 à 299, obligatoire avec une hausse. Après 1 an. Souvent possible après un ou deux ans.");
-        expect(read(13, firstInstallment)).toBe("De 1 à 299, obligatoire avec une hausse. Après 1 an, en février 2028. Souvent possible après un ou deux ans.");
+        expect(read(13)).toBe("De 1 à 299. Après 1 an. Souvent possible après un ou deux ans.");
+        expect(read(13, firstInstallment)).toBe("De 1 à 299. Après 1 an, en février 2028. Souvent possible après un ou deux ans.");
     });
 
     it("has nothing before the first installment", () => {
-        expect(read(1)).toBe("De 1 à 299, obligatoire avec une hausse. Dès la première mensualité. Souvent possible après un ou deux ans.");
-        expect(read(1, firstInstallment)).toBe(
-            "De 1 à 299, obligatoire avec une hausse. Dès la première mensualité, en février 2027. Souvent possible après un ou deux ans."
-        );
+        expect(read(1)).toBe("De 1 à 299. Dès la première mensualité. Souvent possible après un ou deux ans.");
+        expect(read(1, firstInstallment)).toBe("De 1 à 299. Dès la première mensualité, en février 2027. Souvent possible après un ou deux ans.");
     });
 
     it.each([undefined, 0, 300, 13.5])("gives the range without a number of the loan: %s", (installmentNumber) => {
-        expect(read(installmentNumber, firstInstallment)).toBe("De 1 à 299, obligatoire avec une hausse. Souvent possible après un ou deux ans.");
+        expect(read(installmentNumber, firstInstallment)).toBe("De 1 à 299. Souvent possible après un ou deux ans.");
     });
 });
 

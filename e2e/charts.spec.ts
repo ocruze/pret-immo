@@ -109,7 +109,7 @@ test.describe("layout of the costs", () => {
     test("with a simulation, two bars at the same scale: the second is shorter", async ({ page }) => {
         await page.getByRole("link", { name: "Modifier ce prêt" }).click();
         await earlyRepaymentButton(page).click();
-        await field(page, "Augmenter ma mensualité de").fill("100");
+        await field(page, "Montant de la hausse").fill("100");
 
         await expect(bars(page)).toHaveCount(2);
         const [without, withIncrease] = await Promise.all([box(bars(page).nth(0)), box(bars(page).nth(1))]);

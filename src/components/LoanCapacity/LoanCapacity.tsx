@@ -75,13 +75,15 @@ type LoanCapacityProps = {
     // The Back or the Forward button of the browser brought this objective and this screen.
     isFromHistory: boolean;
     onObjectiveSelect: (objective: Objective, screen?: Screen) => void;
+    // Changes the screen without a new entry in the history.
+    onScreenReplace: (screen: Screen) => void;
     // The address asks for a screen that the inputs cannot show.
     onScreenUnavailable: () => void;
 };
 
 // The form and the result. The objective changes what the form asks and what the panel shows: the inputs are the same for all of them.
 export default function LoanCapacity(props: LoanCapacityProps) {
-    const { objective, screen, isFromHistory, onObjectiveSelect, onScreenUnavailable } = props;
+    const { objective, screen, isFromHistory, onObjectiveSelect, onScreenReplace, onScreenUnavailable } = props;
     const isAmount = objective === "amount";
     const isPurchase = objective === "purchase";
     // The selected cell and the shown value are kept here, with the form: the Back button finds them again.
@@ -94,6 +96,7 @@ export default function LoanCapacity(props: LoanCapacityProps) {
     const [openFormSections, setOpenFormSections] = useState<string[]>([]);
     const { focusField, handleSectionTransitionEnd } = useFieldFocus(openFormSections, setOpenFormSections);
     const pageTitle = useRef<HTMLHeadingElement>(null);
+    const simulationSwitch = useRef<HTMLInputElement>(null);
     // The inputs of the early repayment are kept here: they stay when the screen changes.
     const earlyRepayment = useEarlyRepayment();
 
@@ -377,7 +380,15 @@ export default function LoanCapacity(props: LoanCapacityProps) {
         return null;
     };
     const resultCard = getResultCard();
-    const openDetail = (nextScreen: "detail" | "simulation") => openScreen(() => onObjectiveSelect(objective, nextScreen));
+    // For the simulation, the page arrives at its switch instead of its top, and the switch takes the focus.
+    const openDetail = (nextScreen: "detail" | "simulation") => {
+        const change = () => onObjectiveSelect(objective, nextScreen);
+        if (nextScreen === "detail") return openScreen(change);
+        flushSync(change);
+        const input = simulationSwitch.current;
+        input?.closest("#simulation")?.scrollIntoView();
+        input?.focus({ preventScroll: true });
+    };
 
     const summaries = {
         insurance: summarizeInsurance(insurance),
@@ -454,7 +465,13 @@ export default function LoanCapacity(props: LoanCapacityProps) {
                         }}
                         simulation={simulated}
                     />
-                    {reading !== null && <EarlyRepaymentZone earlyRepayment={earlyRepayment} reading={reading} loan={detailLoan} />}
+                    <EarlyRepaymentZone
+                        earlyRepayment={earlyRepayment}
+                        reading={reading}
+                        loan={detailLoan}
+                        switchRef={simulationSwitch}
+                        onToggle={(isOn) => onScreenReplace(isOn ? "simulation" : "detail")}
+                    />
                 </>
             )}
 

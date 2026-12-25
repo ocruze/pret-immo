@@ -19,7 +19,7 @@ const DETAIL_TAB_TITLE = "Votre prêt en détail – Prêt immo";
 
 // The objective and its screen are here, above the shell: the header shows the objective and the simulator follows both.
 export default function Simulator() {
-    const { objective, screen, isFromHistory, select, leaveScreen } = useObjective();
+    const { objective, screen, isFromHistory, select, replaceScreen, leaveScreen } = useObjective();
 
     useEffect(() => {
         document.title = screen === "loan" ? TAB_TITLES[objective] : DETAIL_TAB_TITLE;
@@ -27,7 +27,14 @@ export default function Simulator() {
 
     return (
         <Shell objective={objective} screen={screen} onObjectiveSelect={select}>
-            <LoanCapacity objective={objective} screen={screen} isFromHistory={isFromHistory} onObjectiveSelect={select} onScreenUnavailable={leaveScreen} />
+            <LoanCapacity
+                objective={objective}
+                screen={screen}
+                isFromHistory={isFromHistory}
+                onObjectiveSelect={select}
+                onScreenReplace={replaceScreen}
+                onScreenUnavailable={leaveScreen}
+            />
         </Shell>
     );
 }

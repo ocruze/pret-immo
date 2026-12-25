@@ -80,7 +80,11 @@ Somme du crédit et de l'assurance payés sur une période : un mois, une année
 _À éviter_ : coût total, qui ne contient pas le capital
 
 **Montant net disponible** (`netProjectAmount`) :
-Capital emprunté, moins les frais payés avec le prêt.
+Capital emprunté, moins les frais payés avec le prêt. L’écran n’écrit pas ce nom : il écrit « il vous reste … pour votre projet », et « la somme qui reste pour votre projet » dans « Comment c’est calculé ».
+
+**Début du prêt** (`firstInstallment`) :
+Mois et année de la première mensualité. Ils servent à afficher les dates et ne changent aucun montant.
+_À éviter_ : première mensualité
 
 ## Remboursement anticipé
 

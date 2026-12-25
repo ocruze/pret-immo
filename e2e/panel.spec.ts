@@ -235,7 +235,7 @@ test.describe("result card", () => {
             await page.setViewportSize({ width: 1280, height: 500 });
             await page.goto(path);
             const card = results(page).locator("[data-surface=result]");
-            if (path !== "./") await field(page, "Augmenter ma mensualité de").fill("100");
+            if (path !== "./") await field(page, "Montant de la hausse").fill("100");
             await page.evaluate(() => window.scrollTo(0, 0));
             const start = (await box(card)).y;
 

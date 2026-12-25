@@ -18,6 +18,7 @@ import {
     horizontalOverflow,
     openSection,
     results,
+    simulationSwitch,
     simulationZone,
 } from "./helpers";
 
@@ -82,17 +83,15 @@ const ORIGINS = [
 
 test.describe("opening of the screen", () => {
     for (const { name, path, marked, address } of ORIGINS) {
-        test(`from ${name}: its address, its tab title, ${marked} marked, the top of the page and the focus on its title`, async ({ page }) => {
+        test(`from ${name}: its address, its tab title, ${marked} marked, and the focus on the switch of the simulation`, async ({ page }) => {
             await page.setViewportSize({ width: 1280, height: 500 });
             await page.goto(path);
             await openButton(page).focus();
-            await page.evaluate(() => window.scrollTo(0, 150));
-            expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 
             await page.keyboard.press("Enter");
 
-            await expect(title(page)).toBeFocused();
-            expect(await page.evaluate(() => window.scrollY)).toBe(0);
+            await expect(simulationSwitch(page)).toBeFocused();
+            await expect(simulationSwitch(page)).toBeChecked();
             await expect(page).toHaveURL(address);
             await expect(page).toHaveTitle(TAB_TITLE);
             await expect(markedObjective(page)).toHaveText(marked, { useInnerText: true });
@@ -145,7 +144,9 @@ test.describe("content of the screen", () => {
         await openFromButton(page);
 
         await expect(results(page).getByRole("heading", { level: 2, name: "Ce que vous gagnez" })).toBeVisible();
-        await expect(results(page).getByText("Saisissez une hausse ou un versement pour voir la nouvelle date de fin et l’argent économisé.")).toBeVisible();
+        await expect(
+            results(page).getByText("Saisissez une hausse ou ajoutez un versement pour voir la nouvelle date de fin et l’argent économisé.")
+        ).toBeVisible();
         await expect(results(page).getByRole("heading", { level: 3 })).toHaveCount(0);
     });
 });
@@ -268,7 +269,8 @@ const removeButton = (page: Page, rank: number) => payment(page, rank).getByRole
 const repaidCells = (page: Page, row: RegExp) => costsTable(page, "Ce que vous remboursez").getByRole("row", { name: row }).getByRole("cell");
 const savings = (page: Page) => results(page).locator("dl > div");
 const status = (page: Page) => results(page).getByRole("status");
-const invitation = (page: Page) => results(page).getByText("Saisissez une hausse ou un versement pour voir la nouvelle date de fin et l’argent économisé.");
+const invitation = (page: Page) =>
+    results(page).getByText("Saisissez une hausse ou ajoutez un versement pour voir la nouvelle date de fin et l’argent économisé.");
 
 const addPayment = async (page: Page, amount: string, installmentNumber: string) => {
     const rank = (await page.getByRole("button", { name: /^Versement \d/ }).count()) + 1;
@@ -290,11 +292,19 @@ test.describe("one-off payments", () => {
         await openInMonth(page, "2027-02");
     });
 
-    test("there is none at first, and the form says that its fields are optional", async ({ page }) => {
-        await expect(page.getByRole("heading", { level: 2, name: "Versements en une fois" })).toBeVisible();
-        await expect(page.getByText("Saisissez une hausse de mensualité, des versements, ou les deux.")).toBeVisible();
-        await expect(page.getByText("Aucun versement.", { exact: true })).toBeVisible();
+    test("there is none at first: the block says what a payment is, and has the button that adds one", async ({ page }) => {
+        await expect(page.getByRole("heading", { level: 3, name: "Versements en une fois" })).toBeVisible();
+        await expect(page.getByText("Une somme en plus, au moment de votre choix. Exemple : 20 000 € après 5 ans.")).toBeVisible();
+        await expect(page.getByRole("button", { name: /^Versement \d/ })).toHaveCount(0);
+        await expect(page.getByText(/^Aucun versement/)).toHaveCount(0);
+        await expect(addButton(page).locator("svg")).toHaveAttribute("aria-hidden", "true");
         await expect(invitation(page)).toBeVisible();
+    });
+
+    test("the title of a payment is one level under the title of its block", async ({ page }) => {
+        await addButton(page).click();
+
+        await expect(formZone(page).getByRole("heading", { level: 4 })).toHaveText(/^Versement 1/);
     });
 
     test("a new payment is open, with the focus on its amount, and is to complete", async ({ page }) => {
@@ -308,7 +318,6 @@ test.describe("one-off payments", () => {
         await expect(choice(page, 1, "Finir plus tôt")).toBeChecked();
         await expect(feeField(page, 1)).toHaveValue("");
         await expect(feeField(page, 1)).toHaveAccessibleDescription("€. Le maximum légal s’affiche quand le versement est saisi.");
-        await expect(page.getByText("Aucun versement.")).toHaveCount(0);
         await expect(invitation(page)).toBeVisible();
     });
 
@@ -511,20 +520,47 @@ test.describe("one-off payments", () => {
 
 const monthField = (page: Page) => page.getByRole("combobox", { name: "Mois", exact: true });
 const yearField = (page: Page) => field(page, "Année");
-const increaseField = (page: Page) => field(page, "Augmenter ma mensualité de");
+const increaseField = (page: Page) => field(page, "Montant de la hausse");
 const startField = (page: Page) => field(page, "À partir de la mensualité n°");
 const errorGroup = (page: Page) => results(page).getByRole("group", { name: "Résultat non calculé" });
 
-test.describe("first installment", () => {
+test.describe("entries of the simulation", () => {
+    test("are in three blocks, each under a thin line: the start of the loan, each month, one-off", async ({ page }) => {
+        await openFromButton(page);
+
+        await expect(formZone(page).locator("h2, h3, legend, form label")).toHaveText([
+            "Simuler des remboursements anticipés",
+            "Début du prêt",
+            "Mois",
+            "Année",
+            "Hausse de la mensualité",
+            "Montant de la hausse",
+            "À partir de la mensualité n°",
+            "Versements en une fois",
+        ]);
+        await expect(formZone(page).getByRole("heading", { level: 3 })).toHaveText(["Hausse de la mensualité", "Versements en une fois"]);
+        await expect(formZone(page).locator("form > div")).toHaveText([
+            /^Début du prêt\s*Mois de la première mensualité\. Sert à afficher les dates, ne change pas les montants\./,
+            /^Chaque mois\s*Hausse de la mensualité\s*Une somme en plus tous les mois\./,
+            /^Ponctuel\s*Versements en une fois\s*Une somme en plus, au moment de votre choix\./,
+        ]);
+        for (const block of await formZone(page).locator("form > div").all()) {
+            // oxlint-disable-next-line no-await-in-loop -- one block after the other
+            await expect(block).toHaveCSS("border-top", "1px solid rgb(207, 218, 215)");
+        }
+    });
+});
+
+test.describe("start of the loan", () => {
     test("is the current month at first, in French, and serves the dates", async ({ page }) => {
         await openInMonth(page, "2026-12");
 
-        await expect(page.getByRole("group", { name: "Première mensualité" })).toHaveAccessibleDescription("Pour afficher les dates, comme la fin du prêt.");
+        await expect(page.getByRole("group", { name: "Début du prêt" })).toHaveAccessibleDescription(
+            "Mois de la première mensualité. Sert à afficher les dates, ne change pas les montants."
+        );
         await expect(monthField(page).locator("option:checked")).toHaveText("décembre");
         await expect(yearField(page)).toHaveValue("2026");
-        await expect(startField(page)).toHaveAccessibleDescription(
-            "De 1 à 299, obligatoire avec une hausse. Après 1 an, en décembre 2027. Souvent possible après un ou deux ans."
-        );
+        await expect(startField(page)).toHaveAccessibleDescription("De 1 à 299. Après 1 an, en décembre 2027. Souvent possible après un ou deux ans.");
     });
 
     test("a change of year moves the dates to the next year", async ({ page }) => {
@@ -534,9 +570,7 @@ test.describe("first installment", () => {
         await addPayment(page, "20000", "60");
 
         await expect(numberField(page, 1)).toHaveAccessibleDescription("Après 5 ans, en janvier 2032.");
-        await expect(startField(page)).toHaveAccessibleDescription(
-            "De 1 à 299, obligatoire avec une hausse. Après 1 an, en février 2028. Souvent possible après un ou deux ans."
-        );
+        await expect(startField(page)).toHaveAccessibleDescription("De 1 à 299. Après 1 an, en février 2028. Souvent possible après un ou deux ans.");
         await expect(resultCard(page)).toContainText("en juin 2048 au lieu de janvier 2052");
     });
 
@@ -551,9 +585,7 @@ test.describe("first installment", () => {
             await empty(page);
 
             await expect(numberField(page, 1)).toHaveAccessibleDescription("Après 5 ans.");
-            await expect(startField(page)).toHaveAccessibleDescription(
-                "De 1 à 299, obligatoire avec une hausse. Après 1 an. Souvent possible après un ou deux ans."
-            );
+            await expect(startField(page)).toHaveAccessibleDescription("De 1 à 299. Après 1 an. Souvent possible après un ou deux ans.");
             await expect(resultCard(page)).toContainText("après 21 ans et 5 mois au lieu de 25 ans");
         });
     }
@@ -577,7 +609,7 @@ test.describe("increase of the installment", () => {
     });
 
     test("is empty at first, from the n° 13", async ({ page }) => {
-        await expect(page.getByRole("heading", { level: 2, name: "Hausse de la mensualité" })).toBeVisible();
+        await expect(page.getByRole("heading", { level: 3, name: "Hausse de la mensualité" })).toBeVisible();
         await expect(increaseField(page)).toHaveValue("");
         await expect(increaseField(page)).toHaveAccessibleDescription("€ par mois. Si votre contrat permet de moduler la mensualité.");
         await expect(startField(page)).toHaveValue("13");
@@ -625,7 +657,7 @@ test.describe("increase of the installment", () => {
         await startField(page).fill("250");
 
         await expect(startField(page)).toHaveAccessibleDescription(
-            "De 1 à 299, obligatoire avec une hausse. Après 20 ans et 9 mois, en novembre 2047. Souvent possible après un ou deux ans. Le prêt est déjà remboursé : cette hausse ne compte pas"
+            "De 1 à 299. Après 20 ans et 9 mois, en novembre 2047. Souvent possible après un ou deux ans. Le prêt est déjà remboursé : cette hausse ne compte pas"
         );
         await expect(resultCard(page)).toContainText("9 ans et 8 mois plus tôt");
         await expect(resultCard(page)).not.toContainText("Mensualité de crédit");
@@ -635,7 +667,7 @@ test.describe("increase of the installment", () => {
         await startField(page).fill("400");
 
         await expect(startField(page)).not.toHaveAttribute("aria-invalid", "true");
-        await expect(startField(page)).toHaveAccessibleDescription("De 1 à 299, obligatoire avec une hausse. Souvent possible après un ou deux ans.");
+        await expect(startField(page)).toHaveAccessibleDescription("De 1 à 299. Souvent possible après un ou deux ans.");
         await increaseField(page).fill("0");
         await expect(errorGroup(page)).toHaveCount(0);
     });
@@ -646,7 +678,7 @@ test.describe("increase of the installment", () => {
 
         await expect(startField(page)).toHaveAttribute("aria-invalid", "true");
         await expect(startField(page)).toHaveAccessibleDescription(
-            "Veuillez saisir le numéro de la mensualité De 1 à 299, obligatoire avec une hausse. Souvent possible après un ou deux ans."
+            "Veuillez saisir le numéro de la mensualité De 1 à 299. Souvent possible après un ou deux ans."
         );
         await expect(errorGroup(page)).toContainText("Corrigez ce champ pour voir ce que vous gagnez :");
         await expect(resultCard(page)).toHaveCount(0);

@@ -14,7 +14,7 @@ export type OneOffPaymentValues = {
     earlyRepaymentFee: number | string | null;
 };
 
-// What the user enters on the screen of the early repayment, and its open sections.
+// What the user enters in the simulation of early repayments, and its open sections.
 export function useEarlyRepayment() {
     const [oneOffPayments, setOneOffPayments] = useState<OneOffPaymentValues[]>([]);
     const [openSections, setOpenSections] = useState<string[]>([]);

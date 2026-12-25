@@ -4,6 +4,7 @@ import { INSTALLMENT_INCREASE_LABELS, installmentIncreaseFieldName } from "../..
 import type { FirstInstallment } from "../../lib/installmentDate";
 import { numberFromInput } from "../../lib/number";
 import FrenchNumberInput from "../LoanCapacity/FrenchNumberInput";
+import EntryHeader from "./EntryHeader";
 
 import formClasses from "../LoanCapacity/LoanForm.module.css";
 import classes from "./EarlyRepayment.module.css";
@@ -26,8 +27,8 @@ export default function InstallmentIncreaseFields(props: InstallmentIncreaseFiel
     const problem = describeIncreaseProblem(status);
 
     return (
-        <div className={classes.increase}>
-            <h2 className={formClasses.sectionTitle}>Hausse de la mensualité</h2>
+        <div className={classes.block}>
+            <EntryHeader frequency="Chaque mois" title="Hausse de la mensualité" help="Une somme en plus tous les mois." />
             <div className={formClasses.fields}>
                 <FrenchNumberInput
                     id={installmentIncreaseFieldName("amount")}

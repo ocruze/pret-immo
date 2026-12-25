@@ -23,6 +23,7 @@ import {
     openDetail,
     openSection,
     results,
+    simulationSwitch,
     simulationZone,
 } from "./helpers";
 
@@ -34,7 +35,7 @@ const assumptionsButton = (page: Page) => page.getByRole("button", { name: "Comm
 const repaidSentence = (page: Page) => costsZone(page).getByText(/^Vous rembourserez/);
 const views = (page: Page) => page.getByRole("navigation", { name: "Vues du prêt" });
 const addButton = (page: Page) => page.getByRole("button", { name: "Ajouter un versement" });
-const increaseField = (page: Page) => field(page, "Augmenter ma mensualité de");
+const increaseField = (page: Page) => field(page, "Montant de la hausse");
 const paymentAmount = (page: Page) => page.getByRole("region", { name: /^Versement 1/ }).getByRole("textbox", { name: "Montant", exact: true });
 const paymentNumber = (page: Page) => page.getByRole("textbox", { name: "Avec la mensualité n°", exact: true });
 const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
@@ -188,7 +189,7 @@ test.describe("opening of the detail", () => {
             await expect(page).toHaveURL(address);
             await expect(page).toHaveTitle(DETAIL_TAB_TITLE);
             await expect(views(page)).toHaveCount(0);
-            await expect(simulationZone(page)).toHaveCount(0);
+            await expect(simulationSwitch(page)).not.toBeChecked();
             await expect(header(page).locator("[aria-current]")).toHaveAttribute("aria-current", "true");
         });
 
@@ -372,7 +373,7 @@ test.describe("costs with a simulation", () => {
 
         await openDetail(page);
 
-        await expect(simulationZone(page)).toHaveCount(0);
+        await expect(simulationSwitch(page)).not.toBeChecked();
         await expect(repaidSentence(page)).toHaveText(/^Vous rembourserez\s358\s900\s€\.$/);
         await expect(costsZone(page).getByRole("table")).toHaveCount(0);
         await backToLoan(page);
@@ -387,7 +388,9 @@ test.describe("costs with a simulation", () => {
         await fillMockup(page);
         await earlyRepaymentButton(page).click();
 
-        await expect(results(page).getByText("Saisissez une hausse ou un versement pour voir la nouvelle date de fin et l’argent économisé.")).toBeVisible();
+        await expect(
+            results(page).getByText("Saisissez une hausse ou ajoutez un versement pour voir la nouvelle date de fin et l’argent économisé.")
+        ).toBeVisible();
         await expect(results(page).getByRole("heading", { level: 3 })).toHaveCount(0);
         await expect(results(page).getByRole("status")).toHaveText(/^Aucun remboursement anticipé compté\. Fin du prêt : \S+ \d{4}\.$/);
         await expect(costsZone(page).getByRole("table")).toHaveCount(0);
@@ -465,7 +468,7 @@ test.describe("layout of the detail", () => {
         expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
         expect(await clippedElements(detailHeader(page))).toEqual([]);
         expect(await clippedElements(costsZone(page))).toEqual([]);
-        if ((await simulationZone(page).count()) > 0) expect(await clippedElements(simulationZone(page))).toEqual([]);
+        expect(await clippedElements(simulationZone(page))).toEqual([]);
     };
 
     for (const width of [320, 768, 1280]) {

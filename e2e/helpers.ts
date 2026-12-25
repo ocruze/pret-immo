@@ -10,6 +10,7 @@ export const section = (page: Page, name: string) => page.getByRole("button", { 
 export const detailHeader = (page: Page) => page.locator("#loan-capacity > div").first();
 export const costsZone = (page: Page) => page.getByRole("region", { name: "Coûts du prêt", exact: true });
 export const simulationZone = (page: Page) => page.locator("#simulation");
+export const simulationSwitch = (page: Page) => page.getByRole("switch", { name: "Simuler des remboursements anticipés", exact: true });
 export const detailTitle = (page: Page) => page.getByRole("heading", { level: 1, name: "Votre prêt en détail" });
 // A table of the costs without simulation is a list under its title. With one, it is a table with that name.
 type CostsTitle = "Ce que vous remboursez" | "Ce que le prêt coûte";
