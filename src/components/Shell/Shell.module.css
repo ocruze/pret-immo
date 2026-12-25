@@ -10,17 +10,10 @@
     min-height: 44px;
     padding-inline: var(--mantine-spacing-md);
     background-color: var(--mantine-color-white);
-    color: var(--mantine-color-anchor);
     font-weight: 600;
 
     &:not(:focus) {
         transform: translateY(-200%);
-    }
-
-    /* A plain link, without the styles of the theme: the same hover as the other links. */
-    @mixin hover {
-        color: var(--pi-result);
-        text-decoration-thickness: 3px;
     }
 }
 

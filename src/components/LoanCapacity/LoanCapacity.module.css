@@ -104,20 +104,3 @@
 .bottomZone > * + * {
     margin-top: -1px;
 }
-
-/* The message of an error or of a missing capacity: a larger title with its icon, and a text of 16 px. */
-.alert {
-    /* The 20 px do not grow with the text: at a text size of 200 % on a narrow screen, a larger padding cuts the message. */
-    padding: 20px;
-}
-
-/* At a large text size, the title goes to the next line instead of being cut. */
-.alertTitle {
-    overflow: visible;
-    font-size: var(--mantine-font-size-lg);
-    white-space: normal;
-}
-
-.alertMessage {
-    font-size: var(--mantine-font-size-md);
-}

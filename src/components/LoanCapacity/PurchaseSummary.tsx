@@ -1,5 +1,4 @@
 import { Alert, Text } from "@mantine/core";
-import { IconAlertCircle } from "@tabler/icons-react";
 
 import type { PurchaseSummary as Summary } from "../../lib/purchaseSummary";
 import CapacityCard from "./CapacityCard";
@@ -9,7 +8,6 @@ import SummaryList from "./SummaryList";
 import YourLoanBlock from "./YourLoanBlock";
 
 import cardClasses from "./CapacityCard.module.css";
-import classes from "./LoanCapacity.module.css";
 import panelClasses from "./PurchasePanel.module.css";
 
 type PurchaseSummaryProps = {
@@ -47,14 +45,7 @@ export default function PurchaseSummary({ summary, onOpenDetail }: PurchaseSumma
             </ResultBlock>
 
             {shortfall !== null && (
-                <Alert
-                    color="attention"
-                    title={shortfall.title}
-                    icon={<IconAlertCircle aria-hidden="true" />}
-                    classNames={{ root: classes.alert, title: classes.alertTitle, message: classes.alertMessage }}
-                    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the Mantine component renders the group role
-                    role="group"
-                >
+                <Alert color="attention" title={shortfall.title}>
                     {shortfall.message}
                 </Alert>
             )}

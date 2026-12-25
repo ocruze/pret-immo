@@ -1,6 +1,5 @@
 import { Alert, Box, SegmentedControl, Text, Title, VisuallyHidden } from "@mantine/core";
 import type { UseFormReturnType } from "@mantine/form";
-import { IconAlertCircle } from "@tabler/icons-react";
 
 import { describeErrorStatus, describePurchaseErrors, type ErrorField, type ErrorFieldName } from "../../lib/errorFields";
 import type { PurchaseInputErrors } from "../../lib/purchase";
@@ -28,7 +27,7 @@ const VIEW_OPTIONS: { value: PurchaseView; label: string }[] = [
     { value: "interest", label: "Intérêts" },
 ];
 // Under the title of the warning about a very high rate.
-const HIGH_RATES_ADVICE = "Vérifiez votre saisie. Le calcul utilise ce taux.";
+const HIGH_RATES_ADVICE = "Vérifiez votre saisie.";
 // The sentence over a narrow card, which shows one value in each cell.
 const VIEW_CAPTIONS: Record<PurchaseView, string> = {
     installment: "Mensualités de crédit, en euros par mois. Touchez une case pour voir le détail.",
@@ -92,26 +91,10 @@ export default function PurchasePanel(props: PurchasePanelProps) {
                 ) : remplacez-les par les taux de votre offre.
             </Text>
 
-            {ARE_RATES_OLD && (
-                <Alert
-                    color="attention"
-                    title="Ces taux datent de plus de 6 mois. Vérifiez les taux actuels."
-                    icon={<IconAlertCircle aria-hidden="true" />}
-                    classNames={{ root: classes.alert, title: classes.alertTitle }}
-                    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the Mantine component renders the group role
-                    role="group"
-                />
-            )}
+            {ARE_RATES_OLD && <Alert color="attention" title="Ces taux datent de plus de 6 mois. Vérifiez les taux actuels." />}
 
             {highRates !== undefined && (
-                <Alert
-                    color="attention"
-                    title={highRates}
-                    icon={<IconAlertCircle aria-hidden="true" />}
-                    classNames={{ root: classes.alert, title: classes.alertTitle, message: classes.alertMessage }}
-                    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the Mantine component renders the group role
-                    role="group"
-                >
+                <Alert color="attention" title={highRates}>
                     {HIGH_RATES_ADVICE}
                 </Alert>
             )}

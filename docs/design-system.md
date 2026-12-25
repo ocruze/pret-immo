@@ -191,6 +191,7 @@ Tout élément que l’on peut activer a un survol, sauf le curseur.
 | Champ et liste                        | Bordure à l’encre                | Un champ en erreur                     |
 | Tuile non choisie                     | Fond `#eef4f2`, cadre à l’encre  | La tuile choisie                       |
 | Barre d’affichage, option non choisie | Texte vert souligné              | L’option choisie                       |
+| Logo                                  | Souligné, couleur `#0a433d`      |                                        |
 | Lien du menu                          | Trait gris (`gray-4`) de 4 px    | La page courante                       |
 | Case de la carte d’achat              | Cadre de 1 px à l’encre          | La case choisie, une case non calculée |
 | Champ de la carte d’achat             | Trait à l’encre                  | Un champ en erreur                     |

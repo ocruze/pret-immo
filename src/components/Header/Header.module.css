@@ -31,6 +31,11 @@
     font-size: 1.1875rem;
     font-weight: 700;
     text-decoration: none;
+
+    @mixin hover {
+        color: var(--pi-result);
+        text-decoration: underline;
+    }
 }
 
 /* A target of 44 px at least. */

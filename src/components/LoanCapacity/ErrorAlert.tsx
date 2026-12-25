@@ -1,5 +1,4 @@
 import { Alert, Anchor, List, Text } from "@mantine/core";
-import { IconAlertCircle } from "@tabler/icons-react";
 import type { MouseEvent } from "react";
 
 import type { ErrorField, ErrorFieldName } from "../../lib/errorFields";
@@ -28,14 +27,7 @@ export default function ErrorAlert({ title, intro, errorFields, onFocusField }: 
     };
 
     return (
-        <Alert
-            color="red"
-            title={title}
-            icon={<IconAlertCircle aria-hidden="true" />}
-            classNames={{ root: classes.alert, title: classes.alertTitle, message: classes.alertMessage }}
-            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the Mantine component renders the group role
-            role="group"
-        >
+        <Alert color="red" title={title}>
             <Text>{intro}</Text>
             <List className={classes.errorLinks}>
                 {errorFields.map(({ name, label, reason }) => (

@@ -2,7 +2,7 @@
 import "@mantine/core/styles.css";
 import "../../styles.css";
 
-import { Box, Flex, MantineProvider } from "@mantine/core";
+import { Anchor, Box, Flex, MantineProvider } from "@mantine/core";
 import type { ReactNode } from "react";
 
 import type { Objective, Screen } from "../../lib/objective";
@@ -31,9 +31,9 @@ export function Shell({ simulatorUrl, objective, screen, onObjectiveSelect, chil
 
     return (
         <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="light" forceColorScheme="light">
-            <a href="#content" className={classes.skipLink}>
+            <Anchor href="#content" className={classes.skipLink}>
                 Aller au contenu principal
-            </a>
+            </Anchor>
             <Flex direction="column" mih="100vh">
                 <Header
                     homeHref={homeHref}

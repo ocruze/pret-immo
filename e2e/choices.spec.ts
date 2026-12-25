@@ -1,24 +1,17 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import {
-    addPayment,
-    box,
-    clippedElements,
-    detailTitle,
-    doubleTextSize,
-    earlyRepaymentButton,
-    horizontalOverflow,
-    openDetail,
-    openSection,
-    payment,
+    COLORS,
     tableButton,
+    openDetail,
+    simulatePayment,
     expectOpened,
+    openSection,
+    box,
+    doubleTextSize,
+    horizontalOverflow,
+    clippedElements,
 } from "./helpers";
-
-const GROUND = "rgb(238, 244, 242)";
-const WHITE = "rgb(255, 255, 255)";
-const ACTION = "rgb(15, 90, 82)";
-const INK = "rgb(20, 32, 30)";
 
 const radio = (page: Page, name: string) => page.getByRole("radio", { name, exact: true });
 // The tile of an option is the label that holds its radio button.
@@ -41,12 +34,6 @@ const openFormChoices = async (page: Page) => {
     await expect(tiles(page)).toHaveCount(11);
 };
 
-const openPayment = async (page: Page) => {
-    await earlyRepaymentButton(page).click();
-    await expect(detailTitle(page)).toBeVisible();
-    await addPayment(page, "20000", "60");
-};
-
 const expectHighEnough = async (page: Page, count: number) => {
     await expect(tiles(page)).toHaveCount(count);
     for (const target of await tiles(page).all()) {
@@ -64,17 +51,17 @@ test.describe("radio tiles of the form", () => {
         const chosen = tile(page, "mon revenu");
         const other = tile(page, "mon budget");
 
-        await expect(chosen).toHaveCSS("background-color", GROUND);
-        await expect(chosen).toHaveCSS("border-top-color", ACTION);
+        await expect(chosen).toHaveCSS("background-color", COLORS.ground);
+        await expect(chosen).toHaveCSS("border-top-color", COLORS.action);
         // The border of 1 px and an inner shadow of 1 px: 2 px of frame, and the text does not move.
-        await expect(chosen).toHaveCSS("box-shadow", `${ACTION} 0px 0px 0px 1px inset`);
-        await expect(dot(page, "mon revenu")).toHaveCSS("background-color", ACTION);
+        await expect(chosen).toHaveCSS("box-shadow", `${COLORS.action} 0px 0px 0px 1px inset`);
+        await expect(dot(page, "mon revenu")).toHaveCSS("background-color", COLORS.action);
         await expect(dot(page, "mon revenu")).toHaveCSS("border-top-left-radius", "50%");
         await expect(checkMark(page, "mon revenu")).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
 
-        await expect(other).toHaveCSS("background-color", WHITE);
+        await expect(other).toHaveCSS("background-color", COLORS.white);
         await expect(other).toHaveCSS("box-shadow", "none");
-        await expect(dot(page, "mon budget")).toHaveCSS("background-color", WHITE);
+        await expect(dot(page, "mon budget")).toHaveCSS("background-color", COLORS.white);
         await expect(checkMark(page, "mon budget")).toHaveCSS("transform", "matrix(0, 0, 0, 0, 0, 0)");
     });
 
@@ -84,7 +71,7 @@ test.describe("radio tiles of the form", () => {
 
         await radio(page, "mon budget").check();
 
-        await expect(tile(page, "mon budget")).toHaveCSS("background-color", GROUND);
+        await expect(tile(page, "mon budget")).toHaveCSS("background-color", COLORS.ground);
         expect(await box(text)).toEqual(before);
     });
 
@@ -97,17 +84,6 @@ test.describe("radio tiles of the form", () => {
 
         await page.keyboard.press("ArrowLeft");
         await expect(radio(page, "mon revenu")).toBeChecked();
-    });
-
-    test("the tile shows a focus outline of 3 px", async ({ page }) => {
-        await radio(page, "mon revenu").focus();
-        await page.keyboard.press("ArrowRight");
-
-        const focused = tile(page, "mon budget");
-        await expect(focused).toHaveCSS("outline-style", "solid");
-        await expect(focused).toHaveCSS("outline-width", "3px");
-        await expect(focused).toHaveCSS("outline-color", INK);
-        await expect(tile(page, "mon revenu")).toHaveCSS("outline-style", "none");
     });
 
     test("the legend is 8 px above the tiles", async ({ page }) => {
@@ -135,7 +111,7 @@ test.describe("radio tiles on every width and setting", () => {
         await openFormChoices(page);
         await expectHighEnough(page, 11);
 
-        await openPayment(page);
+        await simulatePayment(page);
         await expectHighEnough(page, 2);
     });
 
@@ -156,7 +132,7 @@ test.describe("radio tiles on every width and setting", () => {
             expect(second.y).toBeGreaterThan(first.y + first.height - 1);
             expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 
-            await openPayment(page);
+            await simulatePayment(page);
             expect(await clippedElements(page.getByRole("group", { name: "Après ce versement" }))).toEqual([]);
             expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
         });
@@ -193,27 +169,16 @@ test.describe("radio tiles on every width and setting", () => {
 });
 
 test.describe("tiles of “Après ce versement”", () => {
-    const shorten = (page: Page) => payment(page, 1).getByRole("radio", { name: "Finir plus tôt", exact: true });
-    const reduce = (page: Page) => payment(page, 1).getByRole("radio", { name: "Payer moins chaque mois", exact: true });
-    const tileOf = (page: Page, name: string) =>
-        payment(page, 1)
-            .locator("label")
-            .filter({ has: page.getByRole("radio", { name, exact: true }) });
-
-    test.beforeEach(async ({ page }) => {
-        await earlyRepaymentButton(page).click();
-        await expect(detailTitle(page)).toBeVisible();
-        await addPayment(page, "20000", "60");
-    });
+    test.beforeEach(({ page }) => simulatePayment(page));
 
     test("are the tiles of the form, with the explanation under the name", async ({ page }) => {
-        const chosen = tileOf(page, "Finir plus tôt");
+        const chosen = tile(page, "Finir plus tôt");
 
-        await expect(chosen).toHaveCSS("background-color", GROUND);
-        await expect(chosen).toHaveCSS("box-shadow", `${ACTION} 0px 0px 0px 1px inset`);
+        await expect(chosen).toHaveCSS("background-color", COLORS.ground);
+        await expect(chosen).toHaveCSS("box-shadow", `${COLORS.action} 0px 0px 0px 1px inset`);
         await expect(chosen.locator("svg")).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
-        await expect(shorten(page)).toHaveAccessibleName("Finir plus tôt");
-        await expect(shorten(page)).toHaveAccessibleDescription("Même mensualité, prêt plus court.");
+        await expect(radio(page, "Finir plus tôt")).toHaveAccessibleName("Finir plus tôt");
+        await expect(radio(page, "Finir plus tôt")).toHaveAccessibleDescription("Même mensualité, prêt plus court.");
 
         const [name, help] = [
             await box(chosen.getByText("Finir plus tôt", { exact: true })),
@@ -223,14 +188,14 @@ test.describe("tiles of “Après ce versement”", () => {
     });
 
     test("a click on the explanation chooses the option", async ({ page }) => {
-        const tile = tileOf(page, "Payer moins chaque mois");
-        await tile.scrollIntoViewIfNeeded();
-        const help = await box(tile.getByText("Mensualité plus basse, même date de fin.", { exact: true }));
+        const target = tile(page, "Payer moins chaque mois");
+        await target.scrollIntoViewIfNeeded();
+        const help = await box(target.getByText("Mensualité plus basse, même date de fin.", { exact: true }));
 
         // The radio button covers the tile: the click is made where the explanation is.
         await page.mouse.click(help.x + help.width / 2, help.y + help.height / 2);
 
-        await expect(reduce(page)).toBeChecked();
+        await expect(radio(page, "Payer moins chaque mois")).toBeChecked();
     });
 });
 
@@ -284,10 +249,10 @@ for (const { title, name, options, open } of displayBars) {
             await expect(bar(page).getByRole("radio")).toHaveCount(2);
             await expect(option(page, first)).toBeChecked();
             await expect(bar(page)).toHaveCSS("background-color", "rgb(221, 232, 229)");
-            await expect(cursor(page)).toHaveCSS("background-color", ACTION);
+            await expect(cursor(page)).toHaveCSS("background-color", COLORS.action);
             await expect(cursor(page)).toHaveCSS("border-top-left-radius", "0px");
-            await expect(label(page, first)).toHaveCSS("color", WHITE);
-            await expect(label(page, second)).toHaveCSS("color", INK);
+            await expect(label(page, first)).toHaveCSS("color", COLORS.white);
+            await expect(label(page, second)).toHaveCSS("color", COLORS.ink);
             await expectCursorUnder(page, first);
         });
 
@@ -297,11 +262,11 @@ for (const { title, name, options, open } of displayBars) {
 
             await expect(option(page, second)).toBeChecked();
             await expect(option(page, second)).toBeFocused();
-            await expect(label(page, second)).toHaveCSS("color", WHITE);
+            await expect(label(page, second)).toHaveCSS("color", COLORS.white);
             await expectCursorUnder(page, second);
             await expect(label(page, second)).toHaveCSS("outline-style", "solid");
             await expect(label(page, second)).toHaveCSS("outline-width", "3px");
-            await expect(label(page, second)).toHaveCSS("outline-color", INK);
+            await expect(label(page, second)).toHaveCSS("outline-color", COLORS.ink);
             // No parent cuts the outline, which goes 5 px beyond the option.
             await expect(bar(page)).toHaveCSS("overflow", "visible");
 

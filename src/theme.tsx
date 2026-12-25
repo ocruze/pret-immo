@@ -13,8 +13,10 @@ import {
     type CSSVariablesResolver,
     type MantineColorsTuple,
 } from "@mantine/core";
+import { IconAlertCircle } from "@tabler/icons-react";
 
 import accordion from "./components/Accordion/Accordion.module.css";
+import alert from "./components/Alert/Alert.module.css";
 import anchor from "./components/Anchor/Anchor.module.css";
 import button from "./components/Button/Button.module.css";
 import displayBar from "./components/DisplayBar/DisplayBar.module.css";
@@ -112,7 +114,12 @@ export const theme = createTheme({
         NativeSelect: NativeSelect.extend({ defaultProps: { rightSection: <ComboboxChevron size="sm" aria-hidden="true" /> } }),
         // A link inside a text is underlined, so that its color is not the only cue.
         Anchor: Anchor.extend({ defaultProps: { underline: "always" }, classNames: { root: anchor.root } }),
-        Alert: Alert.extend({ styles: { root: { borderColor: "currentColor" } } }),
+        // A group with a name: the title of the box. The icon is a decoration.
+        Alert: Alert.extend({
+            defaultProps: { icon: <IconAlertCircle aria-hidden="true" />, role: "group" },
+            classNames: { root: alert.root, title: alert.title, message: alert.message },
+            styles: { root: { borderColor: "currentColor" } },
+        }),
         SegmentedControl: SegmentedControl.extend({
             defaultProps: {
                 color: "action",

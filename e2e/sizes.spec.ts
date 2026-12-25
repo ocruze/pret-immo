@@ -1,20 +1,12 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 
-import { addButton, addPayment, costsTable, detailButton, detailTitle, earlyRepaymentButton, openDetail, payment, results, tableButton } from "./helpers";
-
-const INK = "rgb(20, 32, 30)";
+import { COLORS, results, costsTable, detailButton, addButton, payment, tableButton, openDetail, simulatePayment } from "./helpers";
 
 const expectColumnTitle = async (target: Locator) => {
     await expect(target).toHaveCSS("border-bottom-width", "2px");
     await expect(target).toHaveCSS("border-bottom-style", "solid");
-    await expect(target).toHaveCSS("border-bottom-color", INK);
+    await expect(target).toHaveCSS("border-bottom-color", COLORS.ink);
     await expect(target).toHaveCSS("font-weight", "700");
-};
-
-const simulate = async (page: Page) => {
-    await earlyRepaymentButton(page).click();
-    await expect(detailTitle(page)).toBeVisible();
-    await addPayment(page, "20000", "60");
 };
 
 test.beforeEach(async ({ page }) => {
@@ -30,7 +22,7 @@ test.describe("buttons", () => {
             await expect(button).toHaveCSS("min-height", "48px");
         };
         await expectSize(detailButton(page));
-        await simulate(page);
+        await simulatePayment(page);
 
         await expectSize(addButton(page));
         await expectSize(payment(page, 1).getByRole("button", { name: /^Supprimer ce versement/ }));
@@ -54,7 +46,7 @@ test.describe("column titles", () => {
     });
 
     test("of the costs with a simulation", async ({ page }) => {
-        await simulate(page);
+        await simulatePayment(page);
 
         for (const title of await costsTable(page, "Ce que vous remboursez").getByRole("columnheader").all()) {
             // oxlint-disable-next-line no-await-in-loop -- one header after the other
@@ -74,7 +66,7 @@ test.describe("column titles", () => {
         }
         for (const cell of await lines.locator("th, td").all()) {
             // oxlint-disable-next-line no-await-in-loop -- one cell after the other
-            await expect(cell).toHaveCSS("border-bottom-color", INK);
+            await expect(cell).toHaveCSS("border-bottom-color", COLORS.ink);
             // oxlint-disable-next-line no-await-in-loop
             await expect(cell).toHaveCSS("border-bottom-width", "2px");
         }

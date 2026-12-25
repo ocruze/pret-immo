@@ -378,13 +378,15 @@ test.describe("card", () => {
         await rate(page, 25).fill("12");
 
         const warning = highRates(page, /sur 25 ans/);
-        await expect(warning).toContainText("Vérifiez votre saisie. Le calcul utilise ce taux.");
+        await expect(warning).toContainText(/Vérifiez votre saisie\.$/);
+        await expect(rate(page, 25)).toHaveAccessibleDescription(/Ce taux est très élevé\. Vérifiez votre saisie\./);
+        await expect(rate(page, 20)).not.toHaveAccessibleDescription(/très élevé/);
         await expect(warning.locator("svg.tabler-icon-alert-circle")).toHaveAttribute("aria-hidden", "true");
         await expect(warning).toHaveCSS("border-top-color", "rgb(122, 75, 0)");
         await expect(warning).toHaveCSS("background-color", "rgb(255, 244, 220)");
         expect((await box(warning)).y).toBeLessThan((await box(table(page))).y);
         await expect(cell(page, "40 000 € d’apport, 25 ans")).toBeVisible();
-        await expect(page.getByRole("status")).toHaveText(/Taux très élevé sur 25 ans\. Vérifiez votre saisie\. Le calcul utilise ce taux\.$/);
+        await expect(page.getByRole("status")).toHaveText(/Taux très élevé sur 25 ans\. Vérifiez votre saisie\.$/);
     });
 
     test("names every duration with a very high rate, the free column included", async ({ page }) => {

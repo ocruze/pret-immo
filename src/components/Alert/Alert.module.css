@@ -1,0 +1,16 @@
+/* The box of every message over a result: a larger title with its icon, and a text of 16 px. */
+.root {
+    /* The 20 px do not grow with the text: at a text size of 200 % on a narrow screen, a larger padding cuts the message. */
+    padding: 20px;
+}
+
+/* At a large text size, the title goes to the next line instead of being cut. */
+.title {
+    overflow: visible;
+    font-size: var(--mantine-font-size-lg);
+    white-space: normal;
+}
+
+.message {
+    font-size: var(--mantine-font-size-md);
+}

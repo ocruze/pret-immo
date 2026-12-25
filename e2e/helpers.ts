@@ -1,5 +1,19 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+// The colors of src/theme.tsx, as the browser gives them.
+export const COLORS = {
+    white: "rgb(255, 255, 255)",
+    ink: "rgb(20, 32, 30)",
+    action: "rgb(15, 90, 82)",
+    result: "rgb(10, 67, 61)",
+    ground: "rgb(238, 244, 242)",
+    soft: "rgb(221, 232, 229)",
+    fieldBorder: "rgb(116, 131, 127)",
+    error: "rgb(168, 32, 26)",
+    errorBackground: "rgb(253, 238, 236)",
+    attention: "rgb(122, 75, 0)",
+};
+
 export const header = (page: Page) => page.getByRole("banner");
 export const footer = (page: Page) => page.getByRole("contentinfo");
 export const results = (page: Page) => page.getByRole("region", { name: "Résultat", exact: true });
@@ -27,6 +41,7 @@ export const earlyRepaymentButton = (page: Page) => results(page).getByRole("but
 export const compareButton = (page: Page) => results(page).getByRole("button", { name: "Comparer avec un autre apport ou une autre durée", exact: true });
 // The entries of the simulation. A payment is a section of an accordion, with its rank.
 export const increaseField = (page: Page) => field(page, "Montant de la hausse");
+export const startField = (page: Page) => field(page, "À partir de la mensualité n°");
 export const addButton = (page: Page) => page.getByRole("button", { name: "Ajouter un versement" });
 export const paymentButton = (page: Page, rank: number) => page.getByRole("button", { name: new RegExp(`^Versement ${rank}(?!\\d)`) });
 export const payment = (page: Page, rank: number) => page.getByRole("region", { name: new RegExp(`^Versement ${rank}(?!\\d)`) });
@@ -51,6 +66,15 @@ export const onLoan = async (page: Page, change: () => Promise<unknown>) => {
 export const openDetail = async (page: Page) => {
     await detailButton(page).click();
     await expect(detailTitle(page)).toBeVisible();
+};
+// The simulation, from the button of the result. The example payment: 20 000 € with the installment 60.
+export const openSimulation = async (page: Page) => {
+    await earlyRepaymentButton(page).click();
+    await expect(detailTitle(page)).toBeVisible();
+};
+export const simulatePayment = async (page: Page) => {
+    await openSimulation(page);
+    await addPayment(page, "20000", "60");
 };
 export const backToLoan = async (page: Page) => {
     await page.getByRole("link", { name: "Modifier ce prêt" }).click();
