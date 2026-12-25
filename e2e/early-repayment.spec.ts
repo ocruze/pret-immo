@@ -197,6 +197,8 @@ const invitation = (page: Page) =>
 // The screen reads the month of the first installment in the browser: a fixed clock makes the dates known.
 const openInMonth = async (page: Page, month: string) => {
     await page.clock.setFixedTime(new Date(`${month}-15T12:00:00`));
+    // The tab keeps the start of the loan of its first visit, before the clock was set.
+    await page.evaluate(() => window.sessionStorage.clear());
     await page.goto("./");
     await openSimulation(page);
 };

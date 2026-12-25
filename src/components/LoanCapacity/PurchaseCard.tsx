@@ -14,9 +14,10 @@ import {
     type PurchaseSelection,
 } from "../../lib/purchaseCard";
 import { PURCHASE_DURATIONS } from "../../lib/purchaseRates";
+import type { LoanFormValues } from "../../lib/savedInputs";
 import { formatExactCurrency, formatPlainAmount, formatYears, numberFromInput } from "../../lib/number";
 import FrenchNumberInput from "./FrenchNumberInput";
-import { errorLineId, FIELD_IDS, type LoanFormValues } from "./loanFormFields";
+import { errorLineId, FIELD_IDS } from "./loanFormFields";
 
 import classes from "./PurchaseCard.module.css";
 

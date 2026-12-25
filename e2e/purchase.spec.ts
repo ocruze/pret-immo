@@ -1002,7 +1002,7 @@ test.describe("purchase without a loan to show", () => {
         ["detail", DETAIL_ADDRESS],
         ["remboursements", EARLY_REPAYMENT_ADDRESS],
     ] as const) {
-        // A reload loses the inputs: the loan is the one of the first row over 20 years, with the values of the first visit.
+        // Nothing is entered: the loan is the one of the first row over 20 years, with the values of the first visit, kept by the reload.
         test(`?objectif=achat&ecran=${screen} opens again after a reload`, async ({ page }) => {
             await page.goto(`./?objectif=achat&ecran=${screen}`);
             await page.reload();

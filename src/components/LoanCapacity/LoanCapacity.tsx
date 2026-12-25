@@ -30,17 +30,10 @@ import { buildYourLoan, type Loan } from "../../lib/loanDetail";
 import { formatCurrency, formatExactCurrency, numberFromInput } from "../../lib/number";
 import { objectiveSearch, type Objective, type Screen } from "../../lib/objective";
 import { validatePurchaseInputs, type PurchaseInputs } from "../../lib/purchase";
-import {
-    buildPurchaseCard,
-    buildPurchaseComparison,
-    buildPurchaseLoan,
-    describeHighRates,
-    INITIAL_PURCHASE_SELECTION,
-    keepSelection,
-} from "../../lib/purchaseCard";
-import { PURCHASE_RATES } from "../../lib/purchaseRates";
+import { buildPurchaseCard, buildPurchaseComparison, buildPurchaseLoan, describeHighRates, keepSelection } from "../../lib/purchaseCard";
 import { buildPurchaseSummary } from "../../lib/purchaseSummary";
 import { buildResultSummary } from "../../lib/resultSummary";
+import { getInitialInputs, serializeInputs, type LoanFormValues } from "../../lib/savedInputs";
 import { buildYearlyChart } from "../../lib/yearlyChart";
 import { Assumptions } from "../Assumptions/Assumptions";
 import EarlyRepaymentZone from "../EarlyRepayment/EarlyRepaymentZone";
@@ -51,9 +44,9 @@ import AmortizationTable, { type TableView } from "./AmortizationTable";
 import CapacityCard from "./CapacityCard";
 import CapacityResult from "./CapacityResult";
 import DebtResult from "./DebtResult";
+import { readStoredInputs, storeInputs } from "./inputStorage";
 import LoanActions from "./LoanActions";
 import LoanForm from "./LoanForm";
-import type { LoanFormValues } from "./loanFormFields";
 import type { PurchaseView } from "./PurchaseCard";
 import PurchasePanel from "./PurchasePanel";
 import ResultPanel, { BLOCKED_TITLE, ERROR_TITLE } from "./ResultPanel";
@@ -62,13 +55,6 @@ import YearlyChart from "./YearlyChart";
 import YourLoanBlock from "./YourLoanBlock";
 
 import classes from "./LoanCapacity.module.css";
-
-const DEFAULT_RATE = 3.8;
-const DEFAULT_INSURANCE_RATE = 0.3;
-const DEFAULT_PRINCIPAL = 200000;
-const DEFAULT_PRICE = 200000;
-const DEFAULT_PURCHASE_FEES = 16000;
-const DEFAULT_CONTRIBUTION = 60000;
 
 const PAGE_TITLES: Record<Objective, string> = {
     capacity: "Combien pouvez-vous emprunter ?",
@@ -93,8 +79,11 @@ export default function LoanCapacity(props: LoanCapacityProps) {
     const { objective, screen, isFromHistory, onObjectiveSelect, onScreenReplace, onScreenUnavailable } = props;
     const isAmount = objective === "amount";
     const isPurchase = objective === "purchase";
+    // Read once, so that the first render already has the inputs of before a reload: the screen of the loan in detail needs them.
+    // oxlint-disable-next-line react/hook-use-state -- no setter: the value never changes
+    const [initialInputs] = useState(() => readStoredInputs() ?? getInitialInputs(new Date()));
     // The selected cell and the shown value are kept here, with the form: the Back button finds them again.
-    const [purchaseSelection, setPurchaseSelection] = useState(INITIAL_PURCHASE_SELECTION);
+    const [purchaseSelection, setPurchaseSelection] = useState(initialInputs.purchaseSelection);
     const [purchaseView, setPurchaseView] = useState<PurchaseView>("installment");
     // The open sections are kept here: the content of the panel goes away during an error, and the table with it.
     const [amortizationOpened, setAmortizationOpened] = useState(false);
@@ -105,37 +94,9 @@ export default function LoanCapacity(props: LoanCapacityProps) {
     const pageTitle = useRef<HTMLHeadingElement>(null);
     const simulationSwitch = useRef<HTMLInputElement>(null);
     // The inputs of the early repayment are kept here: they stay when the screen changes.
-    const earlyRepayment = useEarlyRepayment();
+    const earlyRepayment = useEarlyRepayment(initialInputs.earlyRepayment);
 
-    const form = useForm<LoanFormValues>({
-        mode: "controlled",
-        initialValues: {
-            principal: DEFAULT_PRINCIPAL,
-            inputMode: "income",
-            monthlyIncome: 2600,
-            currentLoanInstallments: 0,
-            monthlyBudget: calculateMonthlyBudget(2600, 0),
-            applicationFee: 0,
-            insuranceMode: "flat",
-            insuranceMonthly: 0,
-            insuranceRateAnnual: DEFAULT_INSURANCE_RATE,
-            insuranceBasis: "initial",
-            guaranteeType: "none",
-            guaranteeFee: 0,
-            guaranteePayment: "upfront",
-            interestRate: DEFAULT_RATE,
-            durationYears: 25,
-            price: DEFAULT_PRICE,
-            purchaseFees: DEFAULT_PURCHASE_FEES,
-            availableContribution: DEFAULT_CONTRIBUTION,
-            rate15: PURCHASE_RATES.rates[15],
-            rate20: PURCHASE_RATES.rates[20],
-            rate25: PURCHASE_RATES.rates[25],
-            otherContribution: "",
-            otherDuration: "",
-            otherRate: "",
-        },
-    });
+    const form = useForm<LoanFormValues>({ mode: "controlled", initialValues: initialInputs.form });
 
     const { values, setFieldValue } = form;
 
@@ -227,6 +188,15 @@ export default function LoanCapacity(props: LoanCapacityProps) {
         if (!isFromHistory) return;
         pageTitle.current?.focus({ preventScroll: true });
     }, [isFromHistory, objective, screen]);
+
+    // The inputs are kept for a reload of the page. What only changes the display is not.
+    const { firstMonth, firstYear, increaseAmount, increaseStart, oneOffPayments } = earlyRepayment;
+    const savedInputs = serializeInputs({
+        form: values,
+        purchaseSelection,
+        earlyRepayment: { firstMonth, firstYear, increaseAmount, increaseStart, oneOffPayments },
+    });
+    useEffect(() => storeInputs(savedInputs), [savedInputs]);
 
     // Derived state
     const totalMonths = durationYears * 12;

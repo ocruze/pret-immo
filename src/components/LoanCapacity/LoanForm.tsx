@@ -3,15 +3,16 @@ import type { UseFormReturnType } from "@mantine/form";
 import type { ReactNode } from "react";
 
 import { FIELD_LABELS, type FieldErrors } from "../../lib/errorFields";
-import type { InputMode } from "../../lib/loan";
+import { MAX_LOAN_DURATION_YEARS, MIN_LOAN_DURATION_YEARS, type InputMode } from "../../lib/loan";
 import type { Objective } from "../../lib/objective";
 import { formatYears } from "../../lib/number";
+import type { LoanFormValues } from "../../lib/savedInputs";
 import { GUARANTEES_URL, INSURANCE_URL } from "../../sources";
 import AccordionTitle from "../Accordion/AccordionTitle";
 import ChoiceTiles from "../ChoiceTiles/ChoiceTiles";
 import ExternalLink from "../ExternalLink/ExternalLink";
 import FrenchNumberInput from "./FrenchNumberInput";
-import { FIELD_IDS, FORM_SECTIONS, MAX_LOAN_DURATION_YEARS, MIN_LOAN_DURATION_YEARS, type LoanFormValues } from "./loanFormFields";
+import { FIELD_IDS, FORM_SECTIONS } from "./loanFormFields";
 
 import numberInputClasses from "./FrenchNumberInput.module.css";
 import classes from "./LoanForm.module.css";

@@ -3,7 +3,8 @@ import { listInstallmentIncreaseErrorFields, listOneOffPaymentErrorFields } from
 import { readFirstInstallment, validateFirstYear } from "../../lib/installmentDate";
 import type { Insurance } from "../../lib/loan";
 import { numberFromInput } from "../../lib/number";
-import type { EarlyRepaymentState, OneOffPaymentValues } from "./useEarlyRepayment";
+import type { OneOffPaymentValues } from "../../lib/savedInputs";
+import type { EarlyRepaymentState } from "./useEarlyRepayment";
 
 const toInput = ({ amount, installmentNumber, effect, earlyRepaymentFee }: OneOffPaymentValues): OneOffPaymentInput => ({
     amount: numberFromInput(amount),

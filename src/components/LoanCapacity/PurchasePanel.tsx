@@ -7,9 +7,9 @@ import { MAX_DURATION_YEARS, type PurchaseInputErrors } from "../../lib/purchase
 import { describePurchaseCell, findSelectedCell, type PurchaseCard as Card, type PurchaseSelection } from "../../lib/purchaseCard";
 import { areRatesStale, describeRatesMonth, PURCHASE_RATES } from "../../lib/purchaseRates";
 import type { PurchaseSummary as Summary } from "../../lib/purchaseSummary";
+import type { LoanFormValues } from "../../lib/savedInputs";
 import ExternalLink from "../ExternalLink/ExternalLink";
 import ErrorAlert from "./ErrorAlert";
-import type { LoanFormValues } from "./loanFormFields";
 import PurchaseCard, { type PurchaseView } from "./PurchaseCard";
 import PurchaseLegend from "./PurchaseLegend";
 import PurchaseSummary from "./PurchaseSummary";

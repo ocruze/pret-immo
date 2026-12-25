@@ -23,8 +23,8 @@ export function LegalNotice() {
 
             <Title order={2}>Données</Title>
             <p>
-                Vos saisies restent dans votre navigateur. Le site n’utilise pas de cookies. L’hébergeur peut enregistrer des données techniques, comme votre
-                adresse IP.
+                Vos saisies restent dans votre navigateur, jusqu’à la fermeture de l’onglet. Votre navigateur peut les retrouver si vous rouvrez cet onglet. Le
+                site n’utilise pas de cookies. L’hébergeur peut enregistrer des données techniques, comme votre adresse IP.
             </p>
         </div>
     );
