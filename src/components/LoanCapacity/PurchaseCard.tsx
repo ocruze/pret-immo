@@ -1,5 +1,6 @@
-import { Table, UnstyledButton, VisuallyHidden } from "@mantine/core";
+import { InputWrapperContext, Table, UnstyledButton, VisuallyHidden } from "@mantine/core";
 import type { UseFormReturnType } from "@mantine/form";
+import { useContext, useMemo, type ReactNode } from "react";
 
 import { getInterestRateWarning } from "../../lib/loan";
 import type { PurchaseInputErrors } from "../../lib/purchase";
@@ -15,7 +16,7 @@ import {
 import { PURCHASE_DURATIONS } from "../../lib/purchaseRates";
 import { formatExactCurrency, formatPlainAmount, formatYears, numberFromInput } from "../../lib/number";
 import FrenchNumberInput from "./FrenchNumberInput";
-import { FIELD_IDS, type LoanFormValues } from "./loanFormFields";
+import { errorLineId, FIELD_IDS, type LoanFormValues } from "./loanFormFields";
 
 import classes from "./PurchaseCard.module.css";
 
@@ -30,31 +31,60 @@ type PurchaseCardProps = {
     onSelectionChange: (selection: PurchaseSelection) => void;
     view: PurchaseView;
     labelledBy: string;
+    // The ids of the sentences over the card that give the limits of the free fields.
+    durationRangeId: string;
+    contributionRangeId: string;
 };
 
+type DescribedInputProps = {
+    // The texts of the page read before, then after the description of the field.
+    before: string | undefined;
+    after: string | undefined;
+    children: ReactNode;
+};
+
+// Mantine writes `aria-describedby` from its own texts only. This adds the texts that are elsewhere in the page.
+function DescribedInput({ before, after, children }: DescribedInputProps) {
+    const wrapper = useContext(InputWrapperContext);
+    const value = useMemo(
+        () => ({ ...wrapper, describedBy: [before, wrapper.describedBy, after].filter(Boolean).join(" ") || undefined }),
+        [wrapper, before, after]
+    );
+    return <InputWrapperContext value={value}>{children}</InputWrapperContext>;
+}
+
 type CardInputProps = {
-    id: string;
+    name: keyof PurchaseInputErrors;
     label: string;
     unit: string;
     error: string | undefined;
     // A value accepted, but to check. Like the error, its message is over the card.
     warning?: string;
+    // The id of the sentence over the card that gives the limits of the field.
+    rangeId?: string;
+    required?: boolean;
     isLabelHidden?: boolean;
     value: unknown;
     onChange: (value: number | string) => void;
     step?: number;
 };
 
-// A field inside a cell of the card. Its message is over the card: here it is only read by screen readers.
-function CardInput({ error, warning, isLabelHidden = false, value, onChange, unit, ...props }: CardInputProps) {
+// A field inside a cell of the card. Its error is a line of the box over the card, which describes it. Its warning is only read by screen readers here.
+function CardInput({ name, error, warning, rangeId, isLabelHidden = false, value, onChange, unit, ...props }: CardInputProps) {
     return (
         <FrenchNumberInput
             {...props}
+            id={FIELD_IDS[name]}
             unit={unit}
             value={value as number | string}
             onChange={onChange}
             error={error !== undefined}
-            description={error ?? warning}
+            description={error === undefined ? warning : undefined}
+            inputContainer={(input) => (
+                <DescribedInput before={error === undefined ? undefined : errorLineId(name)} after={rangeId}>
+                    {input}
+                </DescribedInput>
+            )}
             rightSectionWidth={`${unit.length * 0.4 + 0.6}rem`}
             classNames={{
                 label: isLabelHidden ? classes.hiddenText : classes.inputLabel,
@@ -125,7 +155,7 @@ function ValueCell({ cell, column, isSelected, view, onSelect }: CellProps) {
 }
 
 // The comparison: a row for each contribution, a column for each duration. The last row and the last column are free.
-export default function PurchaseCard({ card, errors, form, selection, onSelectionChange, view, labelledBy }: PurchaseCardProps) {
+export default function PurchaseCard({ card, errors, form, selection, onSelectionChange, view, labelledBy, ...ranges }: PurchaseCardProps) {
     const { values, setFieldValue } = form;
     const selectedRow = findSelectedRow(card, selection);
 
@@ -176,10 +206,11 @@ export default function PurchaseCard({ card, errors, form, selection, onSelectio
                             ))}
                             <Table.Th scope="col" className={classes.freeHeader}>
                                 <CardInput
-                                    id={FIELD_IDS.otherDuration}
+                                    name="otherDuration"
                                     label="Autre durée"
                                     unit="ans"
                                     error={errors.otherDuration}
+                                    rangeId={ranges.durationRangeId}
                                     value={values.otherDuration}
                                     onChange={(value) => handleFreeChange("otherDuration", value)}
                                 />
@@ -187,14 +218,19 @@ export default function PurchaseCard({ card, errors, form, selection, onSelectio
                         </Table.Tr>
                         <Table.Tr>
                             <Table.Th scope="row">
-                                Taux<span className={classes.rateUnit}>% par an</span>
+                                Taux{" "}
+                                <span className={classes.required} aria-hidden="true">
+                                    *
+                                </span>
+                                <span className={classes.rateUnit}>% par an</span>
                             </Table.Th>
                             {PURCHASE_DURATIONS.map((duration) => {
                                 const name = `rate${duration}` as const;
                                 return (
                                     <Table.Td key={duration}>
                                         <CardInput
-                                            id={FIELD_IDS[name]}
+                                            name={name}
+                                            required
                                             label={`Taux d’intérêt sur ${formatYears(duration)}, en % par an`}
                                             isLabelHidden
                                             unit="%"
@@ -209,7 +245,7 @@ export default function PurchaseCard({ card, errors, form, selection, onSelectio
                             })}
                             <Table.Td className={classes.freeHeader}>
                                 <CardInput
-                                    id={FIELD_IDS.otherRate}
+                                    name="otherRate"
                                     label="Taux d’intérêt sur l’autre durée, en % par an"
                                     isLabelHidden
                                     unit="%"
@@ -232,10 +268,11 @@ export default function PurchaseCard({ card, errors, form, selection, onSelectio
                         <Table.Tr className={classes.freeRow}>
                             <Table.Th scope="row" className={classes.freeHeader}>
                                 <CardInput
-                                    id={FIELD_IDS.otherContribution}
+                                    name="otherContribution"
                                     label="Autre apport"
                                     unit="€"
                                     error={errors.otherContribution}
+                                    rangeId={card.maxContribution === undefined ? undefined : ranges.contributionRangeId}
                                     value={values.otherContribution}
                                     onChange={(value) => handleFreeChange("otherContribution", value)}
                                 />

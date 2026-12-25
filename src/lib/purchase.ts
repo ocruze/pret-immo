@@ -25,7 +25,7 @@ export const buildContributionSteps = (maxContribution: number): number[] => {
 };
 
 // HCSF: the duration does not exceed 25 years (decision D-HCSF-2021-7).
-const MAX_DURATION_YEARS = 25;
+export const MAX_DURATION_YEARS = 25;
 
 export type PurchaseInputErrors = {
     price?: string;

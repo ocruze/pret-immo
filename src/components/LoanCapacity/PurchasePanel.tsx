@@ -2,7 +2,8 @@ import { Alert, Box, SegmentedControl, Text, Title, VisuallyHidden } from "@mant
 import type { UseFormReturnType } from "@mantine/form";
 
 import { describeErrorStatus, describePurchaseErrors, type ErrorField, type ErrorFieldName } from "../../lib/errorFields";
-import type { PurchaseInputErrors } from "../../lib/purchase";
+import { formatExactCurrency } from "../../lib/number";
+import { MAX_DURATION_YEARS, type PurchaseInputErrors } from "../../lib/purchase";
 import { describePurchaseCell, findSelectedCell, type PurchaseCard as Card, type PurchaseSelection } from "../../lib/purchaseCard";
 import { areRatesStale, describeRatesMonth, PURCHASE_RATES } from "../../lib/purchaseRates";
 import type { PurchaseSummary as Summary } from "../../lib/purchaseSummary";
@@ -21,6 +22,8 @@ const ARE_RATES_OLD = areRatesStale(PURCHASE_RATES.month, new Date());
 
 const TITLE_ID = "purchase-card-title";
 const CARD_NAME_ID = "purchase-card-name";
+const DURATION_RANGE_ID = "purchase-duration-range";
+const CONTRIBUTION_RANGE_ID = "purchase-contribution-range";
 
 const VIEW_OPTIONS: { value: PurchaseView; label: string }[] = [
     { value: "installment", label: "Mensualités" },
@@ -112,6 +115,17 @@ export default function PurchasePanel(props: PurchasePanelProps) {
                     <Box component="span" hiddenFrom="sm">
                         {VIEW_CAPTIONS[view]}
                     </Box>
+                    <span className={panelClasses.ranges}>
+                        <span id={DURATION_RANGE_ID}>«&nbsp;Autre&nbsp;durée&nbsp;»&nbsp;: de 1 à {MAX_DURATION_YEARS} ans.</span>
+                        {card.maxContribution !== undefined && (
+                            <>
+                                {" "}
+                                <span id={CONTRIBUTION_RANGE_ID}>
+                                    «&nbsp;Autre&nbsp;apport&nbsp;»&nbsp;: {formatExactCurrency(card.maxContribution)} au plus.
+                                </span>
+                            </>
+                        )}
+                    </span>
                 </Text>
                 <PurchaseCard
                     card={card}
@@ -121,6 +135,8 @@ export default function PurchasePanel(props: PurchasePanelProps) {
                     onSelectionChange={onSelectionChange}
                     view={view}
                     labelledBy={CARD_NAME_ID}
+                    durationRangeId={DURATION_RANGE_ID}
+                    contributionRangeId={CONTRIBUTION_RANGE_ID}
                 />
             </div>
 

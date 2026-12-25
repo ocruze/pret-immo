@@ -99,6 +99,11 @@
     }
 }
 
+/* The star of a mandatory field, as Mantine shows it on a label. */
+.required {
+    color: var(--mantine-color-error);
+}
+
 .rateUnit {
     display: block;
     font-weight: 400;
@@ -189,7 +194,7 @@
     }
 
     &[data-over] {
-        background-image: var(--pi-hatch);
+        background-image: linear-gradient(225deg, var(--pi-over-limit) 0 9px, transparent 9px), var(--pi-hatch);
     }
 
     /* The chosen cell keeps its frame of 3 px. */

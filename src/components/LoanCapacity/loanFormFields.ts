@@ -59,6 +59,9 @@ const isScreenField = (name: ErrorFieldName): name is ScreenFieldName => name in
 
 export const fieldId = (name: ErrorFieldName): string => (isScreenField(name) ? FIELD_IDS[name] : name);
 
+// The line of a field in the box of the errors. A field without a message under it is described by this line.
+export const errorLineId = (name: ErrorFieldName): string => `${fieldId(name)}-error-line`;
+
 // The sections of “Pour affiner”. The parent keeps the open ones.
 export const FORM_SECTIONS = { insurance: "insurance", guarantee: "guarantee", applicationFee: "application-fee" } as const;
 

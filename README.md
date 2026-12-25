@@ -47,7 +47,7 @@ Ces hypothèses sont aussi dans la section « Comment c’est calculé » du sit
 - Achat : le coût de l’achat est le prix du bien plus les frais d’achat. Le capital emprunté est le coût de l’achat, plus la garantie payée avec le prêt, moins l’apport utilisé. Si l’apport utilisé atteint le coût de l’achat, il n’y a pas d’emprunt
 - Comparaison d’un prêt : le prix du bien est le capital emprunté, moins la garantie payée avec le prêt, plus l’apport disponible, moins les frais d’achat. Pour la capacité, le capital est arrondi à l’euro inférieur : la mensualité de « Financer un achat » peut différer d’un centime
 - Achat : l’épargne conservée est l’apport disponible, moins l’apport utilisé, les frais de dossier et de courtage et la garantie payée comptant. Sans emprunt, ces frais ne sont pas déduits
-- Achat : les 5 teintes de la carte sont relatives aux intérêts les plus élevés des cases calculées. Une case au-dessus de la limite de 35 % est hachurée, sans teinte
+- Achat : les 5 teintes de la carte sont relatives aux intérêts les plus élevés des cases calculées. Une case au-dessus de la limite de 35 % est hachurée, sans teinte, avec un coin foncé
 - Achat : la carte part des taux moyens de novembre 2026 de l’Observatoire Crédit Logement/CSA (3,44 % sur 15 ans, 3,69 % sur 20 ans, 3,72 % sur 25 ans), sans assurance ni garantie. La mise à jour est manuelle. Après plus de 6 mois, l’écran demande de les vérifier
 - Remboursement anticipé : la hausse de la mensualité s’ajoute à la mensualité de crédit à partir du numéro saisi. La hausse dépend du contrat
 - Remboursement anticipé : un versement en une fois réduit le capital restant dû juste après la mensualité du numéro saisi. « Finir plus tôt » garde la mensualité de crédit
