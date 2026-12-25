@@ -22,7 +22,6 @@ import {
     validatePrincipal,
     getInterestRateWarning,
     calculateTotalCostWithFees,
-    calculateTotalPaid,
     calculateInsurancePerMonth,
     calculateLoanTotals,
     calculateMaxLoanPrincipal,
@@ -446,17 +445,6 @@ describe("guarantee fee validation", () => {
     });
 });
 
-describe("total paid", () => {
-    // 273 000 repaid, 1 000 of application fee, 2 000 of guarantee fee.
-    it("adds every fee when the guarantee is paid upfront", () => {
-        expect(calculateTotalPaid({ totalRepaid: 273000, applicationFee: 1000, guaranteeFee: 2000, isGuaranteeFinanced: false })).toBe(276000);
-    });
-
-    it("does not count a financed guarantee twice, because the loan repayments already include it", () => {
-        expect(calculateTotalPaid({ totalRepaid: 273000, applicationFee: 1000, guaranteeFee: 2000, isGuaranteeFinanced: true })).toBe(274000);
-    });
-});
-
 describe("cent residue", () => {
     // 35 % of 1 027.40 is exactly 359.59, but the floating-point difference is 5.7e-14.
     it("gives a budget of 0 when current loans equal 35 % of an income with cents", () => {
@@ -510,7 +498,7 @@ describe("insurance per month", () => {
 });
 
 describe("loan totals", () => {
-    const noFees = { applicationFee: 0, guaranteeFee: 0, isGuaranteeFinanced: false };
+    const noFees = { applicationFee: 0, guaranteeFee: 0 };
 
     // Hand-written table: 1 000 over 2 months at 1 % a month. Interest 10 then 5.10.
     const smallTable: AmortizationRow[] = [
@@ -519,13 +507,12 @@ describe("loan totals", () => {
     ];
     const smallInsurance = [1, 0.5];
 
-    it("adds the fees to the cost and counts a guarantee paid upfront in the total paid", () => {
+    it("adds the fees to the cost", () => {
         const totals = calculateLoanTotals({
             amortizationTable: smallTable,
             insurancePerMonth: smallInsurance,
             applicationFee: 100,
             guaranteeFee: 200,
-            isGuaranteeFinanced: false,
         });
 
         expect(totals.totalInterest).toBeCloseTo(15.1, 10);
@@ -533,20 +520,6 @@ describe("loan totals", () => {
         expect(totals.totalRepaid).toBeCloseTo(1016.6, 10);
         expect(totals.totalCost).toBeCloseTo(16.6, 10);
         expect(totals.totalCostIncludingFees).toBeCloseTo(316.6, 10);
-        expect(totals.totalPaidIncludingFees).toBeCloseTo(1316.6, 10);
-    });
-
-    it("does not add a financed guarantee to the total paid", () => {
-        const totals = calculateLoanTotals({
-            amortizationTable: smallTable,
-            insurancePerMonth: smallInsurance,
-            applicationFee: 100,
-            guaranteeFee: 200,
-            isGuaranteeFinanced: true,
-        });
-
-        expect(totals.totalCostIncludingFees).toBeCloseTo(316.6, 10);
-        expect(totals.totalPaidIncludingFees).toBeCloseTo(1116.6, 10);
     });
 
     it("gives zero totals for an empty table", () => {
@@ -556,7 +529,6 @@ describe("loan totals", () => {
             totalRepaid: 0,
             totalCost: 0,
             totalCostIncludingFees: 0,
-            totalPaidIncludingFees: 0,
         });
     });
 });
@@ -678,9 +650,8 @@ describe("loan simulation", () => {
         const withoutGuarantee = simulateLoan({ ...loan, guaranteeFee: 0 });
         const withGuarantee = simulateLoan({ ...loan, guaranteeFee: 200 });
 
-        // No interest: the cost is 100 + 200. The repayments of 12 000 already include the financed guarantee.
+        // No interest: the cost is 100 + 200.
         expect(withGuarantee.totals.totalCostIncludingFees).toBeCloseTo(300, 10);
-        expect(withGuarantee.totals.totalPaidIncludingFees).toBeCloseTo(12100, 10);
         expect(withGuarantee.annualEffectiveRate!).toBeGreaterThan(withoutGuarantee.annualEffectiveRate!);
     });
 
@@ -791,7 +762,7 @@ describe("loan periods", () => {
         });
 
         it("adds up to the loan totals", () => {
-            const totals = calculateLoanTotals({ ...simulation, applicationFee: 0, guaranteeFee: 0, isGuaranteeFinanced: false });
+            const totals = calculateLoanTotals({ ...simulation, applicationFee: 0, guaranteeFee: 0 });
             const sum = (key: "capital" | "interest" | "insurance" | "totalRepaid") => years.reduce((acc, year) => acc + year[key], 0);
 
             expect(sum("interest")).toBeCloseTo(totals.totalInterest, 6);

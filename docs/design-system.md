@@ -24,7 +24,7 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 | Fond d'attention                         | `#fff4dc`                                             | Fond de l'alerte « Aucune capacité »                       |
 | Texte doux sur vert                      | `#c9e0db`                                             | Libellés sur la carte de capacité                          |
 | Quadrillage                              | `#1d5c54`                                             | Fond de la carte de capacité                               |
-| Graphique : capital, intérêts, assurance | `#00897b`, `#b77900`, `#5a6ad6`                       | Barre « Vous rembourserez… », colonnes                     |
+| Graphique : capital, intérêts, assurance | `#00897b`, `#b77900`, `#5a6ad6`                       | Barres des coûts du prêt, colonnes                         |
 | Graphique : versements en une fois       | `#0a433d` (Résultat)                                  | Colonnes et légende des remboursements anticipés           |
 | Carte d’achat : intérêts, 5 teintes      | `#e6f0ed`, `#c9ded9`, `#acccc5`, `#8fbab1`, `#60a193` | Cases de la carte et légende (`interest-0` à `interest-4`) |
 | Carte d’achat : plus de 35 %             | `#fff4dc` rayé de `#ecd29a`                           | Hachures d’une case et de la légende                       |
@@ -33,15 +33,27 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 
 - La page a trois zones pleines : formulaire blanc, panneau de résultat `#eef4f2`, zone basse blanche. Un trait vert de 2 px (Action) les sépare.
 - Sur le panneau de résultat, un bouton à contour a un fond blanc.
+- Les formulaires parlent de la situation, le détail parle du prêt. Chaque information est à un seul endroit.
+- Le résultat des trois formulaires finit par le bloc « Votre prêt », puis les boutons. L’ordre des lignes est : capital emprunté, taux d’endettement, coût total, TAEG. Le bloc ne répète pas une ligne écrite plus haut dans le panneau. Un taux d’endettement qui dépend d’un revenu non saisi affiche « non calculé », avec la raison sous le libellé.
+- Sous le réglage choisi d’un achat, l’ordre est : la carte du réglage, « Votre épargne », l’alerte « Il vous manque », « Votre prêt », les boutons. Sans emprunt, il n’y a ni « Votre prêt » ni boutons.
 - Sous un résultat, et sous le réglage choisi d’un achat, « Voir ce prêt en détail » est le seul bouton plein, avec une flèche. « Simuler des remboursements anticipés » et « Comparer avec un autre apport ou une autre durée » sont à contour. Ces boutons n’ont pas de texte d’aide. Sur un écran étroit, chaque bouton prend la largeur du panneau.
-- L’écran « Votre prêt en détail » a un en-tête sur toute la largeur, au-dessus des deux zones : retour, titre, rappel du prêt et vues. Un trait vert de 2 px ferme l’en-tête quand les deux zones sont côte à côte.
-- Les vues d’un prêt sont deux liens sur un fond `#dde8e5`. La vue courante a un fond blanc, un texte vert (Action) en gras et un trait vert de 4 px en bas. Ce trait est une bordure : il reste visible en couleurs forcées.
+- L’écran « Votre prêt en détail » est une suite de zones sur toute la largeur, de haut en bas : en-tête, « Coûts du prêt », simulation, zone basse. L’en-tête a le retour, le titre et le rappel du prêt. Un trait vert de 2 px (Action) sépare les zones, à toutes les largeurs. Ce trait est une bordure : il reste visible en couleurs forcées.
+- La simulation est toujours dans le détail. Un interrupteur l’active. Désactivée, la zone n’a que l’interrupteur et sa phrase d’aide, sur fond blanc et sur toute la largeur. Les coûts, le graphique et le tableau montrent alors le prêt d’origine. La saisie est gardée.
+- Activée, la simulation a deux parties, la saisie et « Ce que vous gagnez », côte à côte à partir de 992 px et l’une sous l’autre en dessous.
+- L’interrupteur (`Switch` de Mantine) a pour libellé le titre de niveau 2 « Simuler des remboursements anticipés ». Il mesure 52 × 28 px, avec des angles droits et un curseur carré. Désactivé, il a un cadre gris (`gray-4`) et un curseur gris. Activé, il est vert plein (Action) avec un curseur blanc. Sa cible mesure au moins 44 px. En couleurs forcées, il prend les couleurs du système.
+- L’interrupteur ne change pas de place quand on l’actionne. À partir de 992 px, son titre garde la largeur de la colonne de saisie dans les deux états. Quand une saisie ou l’interrupteur change la hauteur des coûts au-dessus, la page défile de la même hauteur : le champ saisi reste au même endroit de l’écran. Sous 768 px, l’interrupteur est au bord droit.
+- La saisie a trois blocs, chacun sous un trait fin (`gray-3`) : « Début du prêt », la hausse de la mensualité et les versements en une fois. Les deux derniers ont une étiquette (« Chaque mois », « Ponctuel »), un titre de niveau 3 et une phrase d’aide.
+- Une étiquette dit quand la somme est payée. Elle est au-dessus d’un titre, sur fond doux (`#dde8e5`), en 14 px et en graisse 600. Elle n’est pas un bouton.
 - Le jaune (cote) va seulement sur un fond vert. Sur fond clair, la cote du logo est ocre.
 - Un graphique est sur fond blanc ou sur le fond du panneau (`#eef4f2`). Il a un séparateur de la couleur du fond, de 2 px. Chaque part a une étiquette et un montant écrit à l'encre.
 - Les barres des graphiques gardent leurs couleurs en mode couleurs forcées (`forced-color-adjust: none`) : les montants écrits portent l'information.
-- La barre « Vous rembourserez… » est dans la vue « Coûts du prêt », avec un titre de niveau 2.
+- La section « Coûts du prêt » a un titre de niveau 2. Une phrase donne le total remboursé. Une barre le découpe en capital, intérêts et assurance. Avec un résultat de simulation, deux barres à la même échelle comparent le prêt sans et avec la simulation.
+- Les barres des coûts sont masquées aux lecteurs d’écran : la phrase, les listes et les tableaux écrivent les montants.
+- « Ce que vous remboursez » et « Ce que le prêt coûte » sont côte à côte quand chaque colonne a 20rem. Sans simulation, chacun est une liste d’un montant par ligne. Avec un résultat de simulation, chacun est un tableau à deux colonnes, « Sans » et « Avec ».
+- Dans ces listes et ces tableaux, un carré de couleur relie une ligne à sa part de la barre. La ligne d’un total a un trait plus épais, à l’encre, et elle est en gras.
+- Un tableau des coûts étroit, de moins de 17em, place le libellé au-dessus de ses deux montants. Il ne défile pas.
 - Le graphique « Votre prêt, année par année » est dans le détail seulement, sur fond blanc, dans la zone basse, hors accordéon. Ses colonnes empilent de bas en haut le capital, les intérêts et l'assurance, avec les mêmes couleurs et le même séparateur de 2 px. Sa légende écrit les montants à l'encre, sans centimes.
-- Dans la vue « Remboursements anticipés », les colonnes empilent de bas en haut le capital des mensualités, les versements en une fois, les intérêts et l’assurance. La part des versements prend la couleur du Résultat (`--pi-chart-one-off-payment`). Elle existe seulement si un versement compte. Sans hausse ni versement compté, le graphique a les mots du prêt d’origine.
+- Avec une simulation, les colonnes empilent de bas en haut le capital des mensualités, les versements en une fois, les intérêts et l’assurance. La part des versements prend la couleur du Résultat (`--pi-chart-one-off-payment`). Elle existe seulement si un versement compte. Sans hausse ni versement compté, le graphique a les mots du prêt d’origine.
 - Une année que les remboursements anticipés font gagner est une colonne vide à bordure en pointillés (`gray-4`). Une note l’explique sous l’axe.
 - Exception : sans année choisie, ce graphique écrit les montants de la première et de la dernière année seulement. Le tableau d'amortissement donne les montants de chaque année. La note sous l’axe commence par le titre de l’axe, « Année du prêt ».
 - Le survol ou le toucher d’une colonne choisit une année. Toute la hauteur du graphique réagit. La phrase et la légende donnent alors les montants de l’année choisie. Il n’y a pas d’infobulle.

@@ -15,7 +15,7 @@ const toInput = ({ amount, installmentNumber, effect, earlyRepaymentFee }: OneOf
 
 type Loan = { principal: number; interestRate: number; durationYears: number; insurance: Insurance };
 
-// What the user entered on the screen of the early repayment, and what it changes on the loan.
+// What the user entered in the simulation of early repayments, and what it changes on the loan.
 // The screen and the chart and table under it read the same result.
 export const readEarlyRepayment = (state: EarlyRepaymentState, { principal, interestRate, durationYears, insurance }: Loan) => {
     const totalMonths = durationYears * 12;

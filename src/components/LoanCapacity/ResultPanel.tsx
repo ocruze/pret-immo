@@ -14,7 +14,8 @@ type ResultPanelProps = {
     // The level 2 title of the panel.
     title: string;
     // The message for screen readers. It stays in the page, so that every change is announced.
-    status: string;
+    // Absent when the panel itself can leave the page: its parent then has the message.
+    status?: string;
     errorFields: ErrorField[];
     // The sentence over the links to the fields in error.
     errorIntro: string;
@@ -41,7 +42,7 @@ export default function ResultPanel({ title, status, errorFields, errorIntro, bl
             </Title>
 
             {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the Mantine component renders the status role */}
-            <VisuallyHidden role="status">{status}</VisuallyHidden>
+            {status !== undefined && <VisuallyHidden role="status">{status}</VisuallyHidden>}
 
             {hasInputErrors && <ErrorAlert title={ERROR_TITLE} intro={errorIntro} errorFields={errorFields} onFocusField={onFocusField} />}
 

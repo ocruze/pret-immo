@@ -308,12 +308,6 @@ export const getAnnualEffectiveRateLabel = (params: { hasInsurance: boolean; has
 export const calculateTotalCostWithFees = (params: { totalInterest: number; totalInsurance: number; applicationFee: number; guaranteeFee: number }): number =>
     params.totalInterest + params.totalInsurance + params.applicationFee + params.guaranteeFee;
 
-// A financed guarantee fee is part of the principal, so the repayments already include it.
-export const calculateTotalPaid = (params: { totalRepaid: number; applicationFee: number; guaranteeFee: number; isGuaranteeFinanced: boolean }): number => {
-    const { totalRepaid, applicationFee, guaranteeFee, isGuaranteeFinanced } = params;
-    return totalRepaid + applicationFee + (isGuaranteeFinanced ? 0 : guaranteeFee);
-};
-
 export type Insurance = { mode: "flat"; monthlyPremium: number } | { mode: "rate"; annualRate: number; basis: InsuranceBasis };
 
 // An insurance of 0 € or 0 % counts as not entered, everywhere.
@@ -341,9 +335,8 @@ export const calculateLoanTotals = (params: {
     insurancePerMonth: number[];
     applicationFee: number;
     guaranteeFee: number;
-    isGuaranteeFinanced: boolean;
 }) => {
-    const { amortizationTable, insurancePerMonth, applicationFee, guaranteeFee, isGuaranteeFinanced } = params;
+    const { amortizationTable, insurancePerMonth, applicationFee, guaranteeFee } = params;
 
     const totalCreditRepaid = amortizationTable.reduce((sum, row) => sum + row.installment, 0);
     const totalInterest = amortizationTable.reduce((sum, row) => sum + row.interest, 0);
@@ -357,7 +350,6 @@ export const calculateLoanTotals = (params: {
         totalRepaid,
         totalCost,
         totalCostIncludingFees: calculateTotalCostWithFees({ totalInterest, totalInsurance, applicationFee, guaranteeFee }),
-        totalPaidIncludingFees: calculateTotalPaid({ totalRepaid, applicationFee, guaranteeFee, isGuaranteeFinanced }),
     };
 };
 
@@ -397,7 +389,7 @@ export const simulateLoan = (params: {
     const { principal, applicationFee, guaranteeFee, isGuaranteeFinanced } = params;
 
     const { installment, amortizationTable, insurancePerMonth } = buildLoanSchedule(params);
-    const totals = calculateLoanTotals({ amortizationTable, insurancePerMonth, applicationFee, guaranteeFee, isGuaranteeFinanced });
+    const totals = calculateLoanTotals({ amortizationTable, insurancePerMonth, applicationFee, guaranteeFee });
 
     const netProjectAmount = Math.max(principal - (isGuaranteeFinanced ? guaranteeFee : 0), 0);
 

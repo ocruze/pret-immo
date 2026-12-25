@@ -1,7 +1,8 @@
+/* The blocks of the setting keep the gap of the blocks of the panel. */
 .summary {
     display: flex;
     flex-direction: column;
-    gap: var(--mantine-spacing-md);
+    gap: 1.5rem;
 }
 
 /* A link inside a sentence: not a block of 44 px like the other external links. */

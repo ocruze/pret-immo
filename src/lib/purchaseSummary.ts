@@ -1,7 +1,8 @@
-import { DEBT_TO_INCOME_LIMIT } from "./loan";
-import { formatCardRate, formatCurrency, formatDebtRatio, formatExactCurrency, formatRate, formatWholeCurrency, formatYears } from "./number";
+import { DEBT_TO_INCOME_LIMIT, type GuaranteeType } from "./loan";
+import { buildYourLoan } from "./loanDetail";
+import { formatCardRate, formatCurrency, formatExactCurrency, formatRate, formatYears } from "./number";
 import { calculatePurchaseCost, type PurchaseInputErrors, type PurchaseInputs } from "./purchase";
-import { findSelectedCell, type PurchaseCard, type PurchaseCardParams, type PurchaseSelection } from "./purchaseCard";
+import { buildPurchaseLoan, findSelectedCell, type PurchaseCard, type PurchaseCardParams, type PurchaseSelection } from "./purchaseCard";
 import type { SummaryRow } from "./resultSummary";
 
 const frenchList = new Intl.ListFormat("fr-FR", { type: "conjunction" });
@@ -19,7 +20,7 @@ const describeMissingSetting = (selection: PurchaseSelection, inputs: PurchaseIn
 export type PurchaseSummary = NonNullable<ReturnType<typeof buildPurchaseSummary>>;
 
 // Everything that the panel says about the selected setting, under the card. Null with an error in a field of the form.
-export const buildPurchaseSummary = (params: PurchaseCardParams & { card: PurchaseCard; selection: PurchaseSelection }) => {
+export const buildPurchaseSummary = (params: PurchaseCardParams & { card: PurchaseCard; selection: PurchaseSelection; guaranteeType: GuaranteeType }) => {
     const { card, selection, inputs, errors, isFormValid, applicationFee, guaranteeFee, isGuaranteeFinanced } = params;
     if (!isFormValid) return null;
     const cell = findSelectedCell(card, selection);
@@ -40,24 +41,15 @@ export const buildPurchaseSummary = (params: PurchaseCardParams & { card: Purcha
     const deducted = [usedContribution, ...upfrontFees.map((fee) => `${formatExactCurrency(fee.amount)} ${fee.of}`)];
     const shortfall = formatExactCurrency(setting.shortfall);
 
-    const loanRows: SummaryRow[] = [
-        {
-            label: "Taux d’endettement",
-            value: formatDebtRatio(setting.debtRatio, isOverLimit),
-            note: `${formatCurrency(setting.debtRatio * monthlyIncome)} par mois sur un revenu de ${formatCurrency(monthlyIncome)}`,
-        },
-        {
-            label: "Capital emprunté",
-            value: formatExactCurrency(setting.principal),
-            note: `${formatExactCurrency(purchaseCost)} d’achat, moins ${usedContribution}${financedFee > 0 ? `, plus ${formatExactCurrency(financedFee)} de frais de garantie` : ""}`,
-        },
-        { label: "Intérêts sur toute la durée", value: formatWholeCurrency(setting.totalInterest), note: `${durationYears * 12} mensualités` },
-    ];
-    const savingsRow: SummaryRow = {
+    const savings: SummaryRow = {
         label: "Épargne conservée",
         value: formatExactCurrency(setting.keptSavings),
         note: `${formatExactCurrency(availableContribution)} disponibles, moins ${frenchList.format(deducted)}`,
     };
+    // Null without a loan.
+    const purchaseLoan = buildPurchaseLoan(params);
+    const capitalNote = `${formatExactCurrency(purchaseCost)} d’achat, moins ${usedContribution}${financedFee > 0 ? `, plus ${formatExactCurrency(financedFee)} de frais de garantie` : ""}`;
+    const income = { monthlyIncome, currentLoanInstallments: inputs.currentLoanInstallments ?? 0 };
 
     return {
         kind: "setting" as const,
@@ -70,7 +62,8 @@ export const buildPurchaseSummary = (params: PurchaseCardParams & { card: Purcha
                   isOverLimit,
               }
             : null,
-        rows: hasLoan ? [...loanRows, savingsRow] : [savingsRow],
+        savings,
+        yourLoan: purchaseLoan === null ? null : buildYourLoan(purchaseLoan, { objective: "purchase", income, capitalNote }),
         shortfall:
             setting.shortfall > 0
                 ? {

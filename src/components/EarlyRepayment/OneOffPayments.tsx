@@ -1,4 +1,5 @@
 import { Accordion, Anchor, Button, Text, VisuallyHidden } from "@mantine/core";
+import { IconPlus } from "@tabler/icons-react";
 import { useRef } from "react";
 import { flushSync } from "react-dom";
 
@@ -8,6 +9,7 @@ import { ONE_OFF_PAYMENT_LABELS, oneOffPaymentFieldName, oneOffPaymentSection, t
 import type { FirstInstallment } from "../../lib/installmentDate";
 import FrenchNumberInput from "../LoanCapacity/FrenchNumberInput";
 import EffectChoice from "./EffectChoice";
+import EntryHeader from "./EntryHeader";
 import type { EarlyRepaymentState, OneOffPaymentValues } from "./useEarlyRepayment";
 
 import formClasses from "../LoanCapacity/LoanForm.module.css";
@@ -163,14 +165,16 @@ export default function OneOffPayments({
     };
 
     return (
-        <div className={classes.payments}>
-            <h2 className={formClasses.sectionTitle}>Versements en une fois</h2>
-            {payments.length === 0 ? (
-                <Text>Aucun versement.</Text>
-            ) : (
+        <div className={`${classes.block} ${classes.payments}`}>
+            <EntryHeader
+                frequency="Ponctuel"
+                title="Versements en une fois"
+                help={"Une somme en plus, au moment de votre choix. Exemple\u00A0: 20\u202F000\u00A0€ après 5 ans."}
+            />
+            {payments.length > 0 && (
                 <Accordion
                     multiple
-                    order={3}
+                    order={4}
                     value={state.openSections}
                     onChange={state.setOpenSections}
                     classNames={{ root: classes.paymentList, item: classes.payment, control: classes.paymentControl, content: classes.paymentPanel }}
@@ -192,7 +196,13 @@ export default function OneOffPayments({
                     ))}
                 </Accordion>
             )}
-            <Button ref={addButton} variant="outline" classNames={{ root: classes.paymentButton, label: classes.paymentButtonLabel }} onClick={add}>
+            <Button
+                ref={addButton}
+                variant="outline"
+                leftSection={<IconPlus size={18} aria-hidden="true" />}
+                classNames={{ root: classes.paymentButton, label: classes.paymentButtonLabel }}
+                onClick={add}
+            >
                 Ajouter un versement
             </Button>
         </div>

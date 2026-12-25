@@ -2,34 +2,36 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import {
+    addFinancedGuarantee,
     backToLoan,
     box,
     clippedElements,
+    costLine,
+    costsZone,
     detailButton,
     detailTitle,
-    detailZones,
     doubleTextSize,
     field,
     fillFullExample,
     horizontalOverflow,
+    increaseField,
     openDetail,
     openSection,
     results,
     section,
-    addFinancedGuarantee,
+    tableButton,
 } from "./helpers";
 
-const tableButton = (page: Page) => page.getByRole("button", { name: "Tableau d’amortissement" });
 const capacity = (page: Page) => results(page).getByText("Capacité d’emprunt maximale", { exact: true }).locator("xpath=following-sibling::*[1]");
 const assumptionsButton = (page: Page) => page.getByRole("button", { name: "Comment c’est calculé" });
 // A line of a list of a zone: the term (with its note), then its value.
 const lineIn = (page: Page, zone: Locator, term: RegExp) => zone.locator("dl > div").filter({ has: page.locator("dt", { hasText: term }) });
 const line = (page: Page, term: RegExp) => lineIn(page, results(page), term);
-// On the detail, the fees are in the zone on the left.
-const feeLine = (page: Page, term: RegExp) => lineIn(page, detailZones(page).locator("> div").first(), term);
-// The line of the insurance in the list of origin has a note. The line of the chart “Vous rembourserez” has none.
+// The line of the insurance in the list of origin has a note.
 const insuranceLine = /^Assurance .+/;
 const amount = (page: Page, term: RegExp) => line(page, term).locator("dd");
+// The same on the detail, where the lists are those of the costs.
+const cost = (page: Page, term: RegExp) => costLine(page, term).locator("dd");
 
 test.beforeEach(async ({ page }) => {
     await page.goto("./");
@@ -170,35 +172,30 @@ test.describe("fees and costs", () => {
         await expect(results(page).getByText("Budget mensuel (crédit + assurance)")).toHaveCount(0);
     });
 
-    test("without fees, the list has no fee line, no total paid and no cost with fees", async ({ page }) => {
+    test("without fees, the costs have no line of fee", async ({ page }) => {
         await openDetail(page);
 
-        await expect(amount(page, /^Total remboursé/)).toHaveText("273 000 €");
-        await expect(amount(page, /^Coût total/)).toHaveText("96 936 €");
-        await expect(amount(page, /^Taux effectif hors assurance/)).toBeVisible();
-        for (const term of [/^Frais de dossier et de courtage/, /^Frais de garantie/, /^Montant net disponible/]) {
+        await expect(cost(page, /^Total remboursé/)).toHaveText("273 000 €");
+        await expect(cost(page, /^Coût total/)).toHaveText("96 936 €");
+        await expect(cost(page, /^Taux effectif hors assurance/)).toBeVisible();
+        for (const term of [/^Frais de dossier et de courtage/, /^Frais de garantie/]) {
             // oxlint-disable-next-line no-await-in-loop -- one assertion after the other keeps the failure readable
-            await expect(feeLine(page, term)).toHaveCount(0);
+            await expect(costLine(page, term)).toHaveCount(0);
         }
-        await expect(line(page, /^Total payé/)).toHaveCount(0);
-        await expect(line(page, /^Coût total avec les frais/)).toHaveCount(0);
     });
 
-    test("the full example gives the net amount, the totals, the costs and the rate without insurance", async ({ page }) => {
+    test("the full example gives the fees with the net amount, the totals and the rate without insurance", async ({ page }) => {
         await fillFullExample(page);
 
-        await expect(amount(page, /^Coût total avec les frais/)).toHaveText("59 176 €");
+        await expect(amount(page, /^Coût total/)).toHaveText("59 176 €");
         await openDetail(page);
-        await expect(feeLine(page, /^Frais de dossier et de courtage/).locator("dd")).toHaveText("500,00 €");
-        await expect(feeLine(page, /^Frais de dossier et de courtage/).locator("dt")).toContainText("payés comptant");
-        await expect(feeLine(page, /^Frais de garantie/).locator("dd")).toHaveText("2 000,00 €");
-        await expect(feeLine(page, /^Frais de garantie/).locator("dt")).toContainText("payés avec le prêt");
-        await expect(feeLine(page, /^Montant net disponible/).locator("dd")).toHaveText("102 363 €");
-        await expect(amount(page, /^Total remboursé/)).toHaveText("161 040 €");
-        await expect(amount(page, /^Total payé/)).toHaveText("161 540 €");
-        await expect(amount(page, /^Coût total(?! avec)/)).toHaveText("56 676 €");
-        await expect(amount(page, /^Coût total avec les frais/)).toHaveText("59 176 €");
-        await expect(amount(page, /^Taux effectif hors assurance/)).toHaveText("4,13 %");
+        await expect(cost(page, /^Frais de dossier et de courtage/)).toHaveText("500 €");
+        await expect(costLine(page, /^Frais de dossier et de courtage/).locator("dt")).toContainText("payés comptant");
+        await expect(cost(page, /^Frais de garantie/)).toHaveText("2 000 €");
+        await expect(costLine(page, /^Frais de garantie/).locator("dt")).toContainText("payés avec le prêt : il vous reste 102 363 € pour votre projet");
+        await expect(cost(page, /^Total remboursé/)).toHaveText("161 040 €");
+        await expect(cost(page, /^Coût total/)).toHaveText("59 176 €");
+        await expect(cost(page, /^Taux effectif hors assurance/)).toHaveText("4,13 %");
     });
 
     test("a hidden guarantee paid with the loan, without guarantee, shows no net amount", async ({ page }) => {
@@ -206,8 +203,8 @@ test.describe("fees and costs", () => {
         await page.getByRole("radio", { name: "aucune" }).check();
         await openDetail(page);
 
-        await expect(feeLine(page, /^Montant net disponible/)).toHaveCount(0);
-        await expect(feeLine(page, /^Frais de garantie/)).toHaveCount(0);
+        await expect(costsZone(page).getByText(/il vous reste/)).toHaveCount(0);
+        await expect(costLine(page, /^Frais de garantie/)).toHaveCount(0);
     });
 
     test("fees that reach the capacity give “—” for both rates, and a sentence that says why", async ({ page }) => {
@@ -222,13 +219,11 @@ test.describe("fees and costs", () => {
         await expect(amount(page, /^TAEG/)).toHaveText("—");
         await expect(results(page).getByText(reason, { exact: true })).toBeVisible();
         await openDetail(page);
-        await expect(page.getByRole("heading", { level: 2, name: /^Vous rembourserez/ })).toBeVisible();
-        await expect(feeLine(page, /^Montant net disponible/).locator("dd")).toHaveText("0 €");
-        await expect(amount(page, /^TAEG/)).toHaveText("—");
-        await expect(amount(page, /^Taux effectif hors assurance/)).toHaveText("—");
-        await expect(detailZones(page).getByText(reason, { exact: true })).toBeVisible();
-        // The sentence of the fees stays under the chart: it is still true.
-        await expect(detailZones(page).getByText(/^Sans les frais|payés avec le prêt, sont dans le capital/)).toHaveCount(1);
+        await expect(costsZone(page).getByText(/^Vous rembourserez/)).toBeVisible();
+        await expect(costLine(page, /^Frais de garantie/).locator("dt")).toContainText("il vous reste 0 € pour votre projet");
+        await expect(cost(page, /^TAEG/)).toHaveText("—");
+        await expect(cost(page, /^Taux effectif hors assurance/)).toHaveText("—");
+        await expect(costsZone(page).getByText(reason, { exact: true })).toBeVisible();
     });
 });
 
@@ -241,7 +236,7 @@ test.describe("result card", () => {
             await page.setViewportSize({ width: 1280, height: 500 });
             await page.goto(path);
             const card = results(page).locator("[data-surface=result]");
-            if (path !== "./") await field(page, "Augmenter ma mensualité de").fill("100");
+            if (path !== "./") await increaseField(page).fill("100");
             await page.evaluate(() => window.scrollTo(0, 0));
             const start = (await box(card)).y;
 
@@ -643,7 +638,7 @@ test.describe("page quality of the panel", () => {
                 await prepare(page);
 
                 const isDetail = (await detailTitle(page).count()) > 0;
-                expect(await clippedElements(isDetail ? detailZones(page) : results(page))).toEqual([]);
+                expect(await clippedElements(isDetail ? costsZone(page) : results(page))).toEqual([]);
                 expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
             });
         }

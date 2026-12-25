@@ -3,14 +3,182 @@
     overflow-wrap: anywhere;
 }
 
-.intro {
-    display: flex;
-    flex-direction: column;
-    gap: var(--mantine-spacing-md);
+/* The zone of the simulation starts under a green line. */
+.zone {
+    border-top: 2px solid var(--mantine-primary-color-filled);
 }
 
-.increase > h2 {
-    margin-bottom: var(--mantine-spacing-md);
+/* The title of the switch, which is its label, then its help. */
+.switchHeader {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mantine-spacing-xs);
+
+    @media (min-width: $mantine-breakpoint-sm) {
+        gap: var(--mantine-spacing-md);
+    }
+}
+
+/* On a narrow screen, the switch is at the right edge and the title wraps. A much larger text puts the switch under the title. */
+.switchRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--mantine-spacing-lg);
+
+    /* The target of 44 px goes over the room above and under the line of the title. */
+    @media (min-width: $mantine-breakpoint-sm) {
+        margin-block: min(0px, (1.625rem - 44px) / 2);
+    }
+}
+
+/* Off, the zone takes all the width. The row keeps the width that it has when the zone is in two columns: the title wraps the same way. */
+.closed .switchRow {
+    @media (min-width: $mantine-breakpoint-md) {
+        max-width: calc((100% + 2 * var(--mantine-spacing-2xl)) * 11 / 21 - 2 * var(--mantine-spacing-2xl));
+    }
+}
+
+.switchTitle {
+    flex: 1 1 10rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    @media (min-width: $mantine-breakpoint-sm) {
+        flex: 0 1 auto;
+    }
+
+    label {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        cursor: pointer;
+    }
+}
+
+/* A square switch of 52 × 28 px, which grows with the text. */
+.switch {
+    flex: none;
+    --switch-width: 3.25rem;
+    --switch-height: 1.75rem;
+    --switch-thumb-size: 1rem;
+    --switch-track-label-padding: 0.25rem;
+}
+
+/* A target of 44 px around the track. */
+.switchBody {
+    align-items: center;
+    min-height: 44px;
+}
+
+/* The input covers the target, over the track. */
+.switchInput {
+    z-index: 1;
+    cursor: pointer;
+}
+
+.switch .track {
+    background-color: var(--mantine-color-white);
+    border: 2px solid var(--mantine-color-gray-4);
+}
+
+.switch .thumb {
+    background-color: var(--mantine-color-gray-4);
+}
+
+/* The switch has no text in its track. Empty, the block of Mantine still goes beyond the track. */
+.switch .trackLabel {
+    display: none;
+}
+
+.switch .switchInput:checked + .track {
+    background-color: var(--mantine-primary-color-filled);
+    border-color: var(--mantine-primary-color-filled);
+}
+
+.switch .switchInput:checked + .track .thumb {
+    background-color: var(--mantine-color-white);
+}
+
+.switch .switchInput:focus-visible + .track {
+    outline: 3px solid var(--mantine-color-black);
+    outline-offset: 2px;
+}
+
+/* In forced colors, the backgrounds go away: the thumb and the state take the colors of the system. */
+@media (forced-colors: active) {
+    .switch .track {
+        forced-color-adjust: none;
+        background-color: Canvas;
+        border-color: CanvasText;
+    }
+
+    .switch .thumb {
+        background-color: CanvasText;
+    }
+
+    .switch .switchInput:checked + .track {
+        background-color: Highlight;
+        border-color: Highlight;
+    }
+
+    .switch .switchInput:checked + .track .thumb {
+        background-color: HighlightText;
+    }
+
+    .switch .switchInput:focus-visible + .track {
+        outline-color: Highlight;
+    }
+}
+
+/* Off, the zone has only the switch and its help, with less room under them. */
+.zone .closed {
+    padding-bottom: var(--mantine-spacing-lg);
+
+    @media (min-width: $mantine-breakpoint-sm) {
+        padding-bottom: 1.75rem;
+    }
+
+    @media (min-width: $mantine-breakpoint-md) {
+        padding-bottom: var(--mantine-spacing-xl);
+    }
+}
+
+/* The switch, then the three blocks of the entries. */
+.zone .entries,
+.form {
+    gap: 1.75rem;
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* A block of the entries, under a thin line. */
+.block {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--mantine-color-gray-3);
+}
+
+.entryHeader {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--mantine-spacing-sm);
+}
+
+/* When the money is paid: a label over the title of the block. */
+.frequency {
+    padding: 2px var(--mantine-spacing-sm);
+    background-color: var(--mantine-color-gray-1);
+    font-size: var(--mantine-font-size-sm);
+    font-weight: 600;
 }
 
 .increaseAmount {
@@ -45,14 +213,7 @@
 }
 
 .payments {
-    display: flex;
-    flex-direction: column;
     align-items: flex-start;
-    gap: var(--mantine-spacing-md);
-}
-
-.payments > h2 {
-    margin-bottom: 0;
 }
 
 .paymentList {
@@ -133,9 +294,15 @@
     border: 0;
 }
 
-.legend {
+.legend,
+.startLegend {
     padding: 0 0 var(--mantine-spacing-sm);
     font-weight: 600;
+}
+
+/* The help is close under the legend. */
+.startLegend {
+    padding-bottom: var(--mantine-spacing-xs);
 }
 
 .effectOptions {
@@ -195,83 +362,4 @@
     align-self: flex-start;
     min-height: 44px;
     text-align: start;
-}
-
-.comparisonBlock {
-    container-type: inline-size;
-}
-
-.comparison {
-    width: 100%;
-    border-collapse: collapse;
-
-    th,
-    td {
-        padding: 10px 0;
-        text-align: end;
-        vertical-align: baseline;
-    }
-
-    thead th,
-    thead td {
-        border-bottom: 2px solid var(--mantine-color-text);
-        font-weight: 600;
-    }
-
-    tbody th,
-    tbody td {
-        border-bottom: 1px solid var(--mantine-color-gray-3);
-    }
-
-    tbody th {
-        font-weight: 400;
-        text-align: start;
-    }
-
-    td + td,
-    th + th,
-    th + td {
-        padding-inline-start: var(--mantine-spacing-sm);
-    }
-
-    tbody td:last-child {
-        font-weight: 700;
-    }
-
-    /* Too narrow for three columns, as at a large text size on a phone: the label goes over its two values. The width is in em. */
-    @container (max-width: 17em) {
-        &,
-        thead,
-        tbody {
-            display: block;
-        }
-
-        tr {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            column-gap: 8px;
-        }
-
-        /* Two amounts over 1 000 € fit side by side, and do not touch. */
-        td {
-            font-size: 0.85em;
-        }
-
-        thead td {
-            display: none;
-        }
-
-        /* The two values take the whole width. */
-        td + td,
-        th + th,
-        th + td {
-            padding-inline-start: 0;
-        }
-
-        tbody th {
-            grid-column: 1 / -1;
-            padding-bottom: 0;
-            border-bottom: 0;
-        }
-    }
 }

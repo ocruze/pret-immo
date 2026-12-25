@@ -1,11 +1,11 @@
-import { Alert, Text } from "@mantine/core";
+import { Alert, Text, Title } from "@mantine/core";
 import { IconAlertCircle } from "@tabler/icons-react";
 
-import type { LoanView } from "../../lib/objective";
 import type { PurchaseSummary as Summary } from "../../lib/purchaseSummary";
 import CapacityCard from "./CapacityCard";
 import LoanActions from "./LoanActions";
 import SummaryList from "./SummaryList";
+import YourLoanBlock from "./YourLoanBlock";
 
 import cardClasses from "./CapacityCard.module.css";
 import classes from "./LoanCapacity.module.css";
@@ -13,14 +13,14 @@ import panelClasses from "./PurchasePanel.module.css";
 
 type PurchaseSummaryProps = {
     summary: Summary;
-    onOpenView: (view: LoanView) => void;
+    onOpenDetail: (screen: "detail" | "simulation") => void;
 };
 
-// The selected setting, under the card: the installment and its verdict, the amounts that explain them, then the way to the whole loan.
-export default function PurchaseSummary({ summary, onOpenView }: PurchaseSummaryProps) {
+// The selected setting, under the card: the installment and its verdict, the savings, the loan, then the way to its detail.
+export default function PurchaseSummary({ summary, onOpenDetail }: PurchaseSummaryProps) {
     if (summary.kind === "unavailable") return <Text fw={600}>{summary.message}</Text>;
 
-    const { context, loan, rows, shortfall } = summary;
+    const { context, loan, savings, yourLoan, shortfall } = summary;
 
     return (
         <section className={panelClasses.summary} aria-label="Réglage choisi">
@@ -41,7 +41,12 @@ export default function PurchaseSummary({ summary, onOpenView }: PurchaseSummary
                 />
             )}
 
-            <SummaryList rows={rows} />
+            <div className={classes.block}>
+                <Title order={3} className={classes.blockTitle}>
+                    Votre épargne
+                </Title>
+                <SummaryList rows={[savings]} />
+            </div>
 
             {shortfall !== null && (
                 <Alert
@@ -56,7 +61,9 @@ export default function PurchaseSummary({ summary, onOpenView }: PurchaseSummary
                 </Alert>
             )}
 
-            {loan !== null && <LoanActions onOpenView={onOpenView} onCompare={null} />}
+            {yourLoan !== null && <YourLoanBlock yourLoan={yourLoan} />}
+
+            {loan !== null && <LoanActions onOpenDetail={onOpenDetail} onCompare={null} />}
         </section>
     );
 }

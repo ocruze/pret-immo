@@ -156,7 +156,7 @@ const ONE_OFF_PAYMENT_ERROR_LABELS: Record<OneOffPaymentField, string> = {
 };
 
 export const INSTALLMENT_INCREASE_LABELS: Record<InstallmentIncreaseField, string> = {
-    amount: "Augmenter ma mensualité de",
+    amount: "Montant de la hausse",
     installmentNumber: "À partir de la mensualité n°",
 };
 

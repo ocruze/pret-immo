@@ -7,7 +7,9 @@ import {
     chooseInsuranceRate,
     clippedElements,
     detailButton,
-    detailZones,
+    costLine,
+    costsList,
+    costsZone,
     field,
     header,
     horizontalOverflow,
@@ -410,11 +412,11 @@ test.describe("the six boards", () => {
                 await expect(amount(page, /^Dépassement/)).toHaveText("373,71 €");
 
                 await openDetail(page);
-                await expect(amount(page, /^Total remboursé/)).toHaveText("325 114 €");
-                await expect(amount(page, /^Coût total/)).toHaveText("125 114 €");
-                await expect(amount(page, /^TAEG partiel/)).toHaveText("4,34 %");
-                await expect(line(page, /^TAEG partiel/).locator("dt")).toContainText("frais de dossier et de courtage non saisis");
-                await expect(amount(page, /^Taux effectif hors assurance/)).toHaveText("3,87 %");
+                await expect(costLine(page, /^Total remboursé/).locator("dd")).toHaveText("325 114 €");
+                await expect(costLine(page, /^Coût total/).locator("dd")).toHaveText("125 114 €");
+                await expect(costLine(page, /^TAEG partiel/).locator("dd")).toHaveText("4,34 %");
+                await expect(costLine(page, /^TAEG partiel/).locator("dt")).toContainText("frais de dossier et de courtage non saisis");
+                await expect(costLine(page, /^Taux effectif hors assurance/).locator("dd")).toHaveText("3,87 %");
             });
 
             test("“credits”: current loans of 910 € give 74,8 %, a capacity of 0 € and the sentence of the blocker", async ({ page }) => {
@@ -462,9 +464,9 @@ test.describe("the six boards", () => {
                 await expect(results(page).getByText("Capacité d’emprunt maximale", { exact: true }).locator("xpath=following-sibling::*[1]")).toHaveText(
                     "176 064 €"
                 );
-                await expect(results(page).getByRole("heading", { level: 3 })).toHaveText(["D’où vient ce montant", "Ce que ce prêt coûte"]);
+                await expect(results(page).getByRole("heading", { level: 3 })).toHaveText(["D’où vient ce montant", "Votre prêt"]);
                 await expect(gauge(page)).toHaveCount(0);
-                // The rate is in the block of the costs.
+                // The rate is in “Votre prêt”.
                 await expect(line(page, /^TAEG/)).toBeVisible();
             });
 
@@ -475,7 +477,7 @@ test.describe("the six boards", () => {
                 await openDetail(page);
 
                 expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-                expect(await clippedElements(detailZones(page))).toEqual([]);
+                expect(await clippedElements(costsZone(page))).toEqual([]);
             });
         });
     }
@@ -486,20 +488,20 @@ test.describe("panel of the amount", () => {
         await gotoAmount(page);
     });
 
-    test("the blocks come in this order: the way back, the origin, the costs", async ({ page }) => {
-        await expect(results(page).getByRole("heading", { level: 3 })).toHaveText(["Pour rester à 35 %", "D’où vient ce taux", "Ce que ce prêt coûte"]);
+    test("the blocks come in this order: the way back, the origin, the loan", async ({ page }) => {
+        await expect(results(page).getByRole("heading", { level: 3 })).toHaveText(["Pour rester à 35 %", "D’où vient ce taux", "Votre prêt"]);
     });
 
     test("under the limit, the way back is not in the panel", async ({ page }) => {
         await principalField(page).fill("150000");
 
-        await expect(results(page).getByRole("heading", { level: 3 })).toHaveText(["D’où vient ce taux", "Ce que ce prêt coûte"]);
+        await expect(results(page).getByRole("heading", { level: 3 })).toHaveText(["D’où vient ce taux", "Votre prêt"]);
     });
 
-    test("the TAEG is not in the list of origin: it is in the block of the costs", async ({ page }) => {
+    test("the TAEG is not in the list of origin: it is in “Votre prêt”", async ({ page }) => {
         const origin = blockTitle(page, "D’où vient ce taux").locator("xpath=..");
         await expect(origin.locator("dt", { hasText: /^TAEG/ })).toHaveCount(0);
-        await expect(blockTitle(page, "Ce que ce prêt coûte").locator("xpath=..").locator("dt", { hasText: /^TAEG/ })).toBeVisible();
+        await expect(blockTitle(page, "Votre prêt").locator("xpath=..").locator("dt", { hasText: /^TAEG/ })).toBeVisible();
     });
 
     test("the sentence of the fees says “le capital à emprunter”, not the capacity", async ({ page }) => {
@@ -514,10 +516,9 @@ test.describe("panel of the amount", () => {
         await expect(results(page).getByText(/la capacité d’emprunt/)).toHaveCount(0);
     });
 
-    test("the repayment chart, the yearly chart and the amortization table show the capital that was entered", async ({ page }) => {
+    test("the costs, the yearly chart and the amortization table show the capital that was entered", async ({ page }) => {
         await openDetail(page);
-        const legend = page.getByRole("heading", { level: 2, name: /^Vous rembourserez/ }).locator("xpath=..");
-        await expect(legend.locator("dl > div").first()).toContainText("200 000 €");
+        await expect(costsList(page, "Ce que vous remboursez").first()).toContainText("200 000 €");
         await expect(page.getByRole("heading", { name: "Votre prêt, année par année" })).toBeVisible();
         await expect(page.getByText("4 889 € la première année")).toBeVisible();
         await expect(page.getByRole("button", { name: "Tableau d’amortissement" })).toBeVisible();
@@ -553,10 +554,10 @@ test.describe("gauge", () => {
             gauge(page)
                 .locator(`[data-part="${key}"]`)
                 .evaluate((element) => getComputedStyle(element).backgroundColor);
-        // The repayment chart has its own “Assurance” line: the list is the one under the title “D’où vient ce taux”.
+        // The list is the one under the title “D’où vient ce taux”.
         const origin = blockTitle(page, "D’où vient ce taux").locator("xpath=..");
         const swatchColor = (term: RegExp) =>
-            origin.locator("dt", { hasText: term }).evaluate((element) => getComputedStyle(element, "::before").backgroundColor);
+            origin.locator("dt > [data-swatch]", { hasText: term }).evaluate((element) => getComputedStyle(element, "::before").backgroundColor);
 
         expect(await swatchColor(/^Crédits en cours/)).toBe(await partColor("currentLoans"));
         expect(await swatchColor(/^Mensualité de crédit/)).toBe(await partColor("installment"));

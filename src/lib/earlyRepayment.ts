@@ -145,7 +145,7 @@ const buildMonths = (params: EarlyRepaymentParams, originalInstallment: number) 
 };
 
 const totalsOf = (amortizationTable: AmortizationRow[], insurancePerMonth: number[]) => {
-    const totals = calculateLoanTotals({ amortizationTable, insurancePerMonth, applicationFee: 0, guaranteeFee: 0, isGuaranteeFinanced: false });
+    const totals = calculateLoanTotals({ amortizationTable, insurancePerMonth, applicationFee: 0, guaranteeFee: 0 });
     return { durationMonths: amortizationTable.length, interest: totals.totalInterest, insurance: totals.totalInsurance };
 };
 

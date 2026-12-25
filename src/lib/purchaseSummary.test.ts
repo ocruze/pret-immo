@@ -42,6 +42,7 @@ const summaryOf = (options: Options = {}) => {
         applicationFee: options.applicationFee ?? 1000,
         guaranteeFee: options.guaranteeFee ?? 0,
         isGuaranteeFinanced: options.isGuaranteeFinanced ?? false,
+        guaranteeType: (options.guaranteeFee ?? 0) > 0 ? ("caution" as const) : ("none" as const),
     };
     return buildPurchaseSummary({ ...params, card: buildPurchaseCard(params), selection: options.selection ?? { row: 40000, column: 20 } });
 };
@@ -52,25 +53,19 @@ const setting = (options?: Options) => {
     if (summary === null || summary.kind !== "setting") throw new Error("The setting is not calculated.");
     return plain(summary) as typeof summary;
 };
-const values = (options?: Options) => Object.fromEntries(setting(options).rows.map((row) => [row.label, row.value]));
-const notes = (options?: Options) => Object.fromEntries(setting(options).rows.map((row) => [row.label, row.note]));
+// The lines of “Votre prêt”, then the savings.
+const lines = (options?: Options) => {
+    const { yourLoan, savings } = setting(options);
+    return [...(yourLoan?.rows ?? []), savings];
+};
+const values = (options?: Options) => Object.fromEntries(lines(options).map((row) => [row.label, row.value]));
+const notes = (options?: Options) => Object.fromEntries(lines(options).map((row) => [row.label, row.note]));
 
 describe("buildPurchaseSummary", () => {
     it("says the example of the issue: 1 000,05 € a month, under the limit at 27,8 %", () => {
         expect(setting().context).toBe("40 000 € d’apport, sur 20 ans au taux de 3,27 %");
         expect(setting().loan).toEqual({ installment: "1 000,05 €", verdict: "Sous la limite de 35 %", isOverLimit: false });
-        expect(values()).toEqual({
-            "Taux d’endettement": "27,8 %",
-            "Capital emprunté": "176 000 €",
-            "Intérêts sur toute la durée": "64 012 €",
-            "Épargne conservée": "19 000 €",
-        });
-        expect(notes()).toEqual({
-            "Taux d’endettement": "1 000,05 € par mois sur un revenu de 3 600,00 €",
-            "Capital emprunté": "216 000 € d’achat, moins 40 000 € d’apport",
-            "Intérêts sur toute la durée": "240 mensualités",
-            "Épargne conservée": "60 000 € disponibles, moins 40 000 € d’apport et 1 000 € de frais de dossier et de courtage",
-        });
+        expect(values()).toMatchObject({ "Capital emprunté": "176 000 €", "Taux d’endettement": "27,8 %", "Épargne conservée": "19 000 €" });
     });
 
     it("counts the insurance in the debt ratio: 29,0 % with 0,30 % of the initial capital", () => {
@@ -94,7 +89,7 @@ describe("buildPurchaseSummary", () => {
             title: "Il vous manque 1 000 €",
             message: "L’apport utilisé et les frais de dossier et de courtage dépassent votre apport disponible de 1 000 €.",
         });
-        expect(Object.fromEntries(summary.rows.map((row) => [row.label, row.value]))["Épargne conservée"]).toBe("-1 000 €");
+        expect(summary.savings.value).toBe("-1 000 €");
         expect(setting().shortfall).toBeNull();
     });
 
@@ -127,8 +122,33 @@ describe("buildPurchaseSummary", () => {
 
         expect(summary.context).toBe("216 000 € d’apport");
         expect(summary.loan).toBeNull();
-        expect(summary.rows).toEqual([{ label: "Épargne conservée", value: "14 000 €", note: "230 000 € disponibles, moins 216 000 € d’apport" }]);
+        expect(summary.yourLoan).toBeNull();
+        expect(summary.savings).toEqual({ label: "Épargne conservée", value: "14 000 €", note: "230 000 € disponibles, moins 216 000 € d’apport" });
         expect(summary.shortfall).toBeNull();
+    });
+});
+
+describe("the loan and the savings of a setting", () => {
+    // The purchase of the block “Votre prêt”: 176 000 € over 20 years at 3.69 %, 1 000 € of application fee.
+    const rates = { 15: 3.44, 20: 3.69, 25: 3.72 };
+
+    it("gives the lines of the loan as in “Votre prêt”, apart from the savings", () => {
+        const summary = setting({ inputs: { rates } });
+
+        expect(summary.yourLoan).toEqual({
+            rows: [
+                { label: "Capital emprunté", value: "176 000 €", note: "216 000 € d’achat, moins 40 000 € d’apport" },
+                { label: "Taux d’endettement", value: "28,8 %", note: "1 038,00 € par mois sur un revenu de 3 600,00 €" },
+                { label: "Coût total", value: "74 119 €", note: "intérêts, assurance et frais" },
+                { label: "TAEG partiel", value: "3,82 %", note: "assurance non saisie" },
+            ],
+            warning: null,
+        });
+        expect(summary.savings).toEqual({
+            label: "Épargne conservée",
+            value: "19 000 €",
+            note: "60 000 € disponibles, moins 40 000 € d’apport et 1 000 € de frais de dossier et de courtage",
+        });
     });
 });
 

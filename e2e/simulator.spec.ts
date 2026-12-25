@@ -1,6 +1,19 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { clippedElements, doubleTextSize, expectOpened, field, footer, header, horizontalOverflow, openDetail, openSection, results, section } from "./helpers";
+import {
+    clippedElements,
+    costLine,
+    doubleTextSize,
+    expectOpened,
+    field,
+    footer,
+    header,
+    horizontalOverflow,
+    openDetail,
+    openSection,
+    results,
+    section,
+} from "./helpers";
 
 const CURRENT_LOANS_FIELD = /^Crédits en cours$/;
 const MONTHLY_BUDGET_FIELD = /^Budget mensuel$/;
@@ -10,12 +23,6 @@ const GUARANTEE_FEE_FIELD = /^Frais de garantie$/;
 
 // The capacity card shows its label, then its amount in the next element.
 const card = (page: Page, label: string) => results(page).getByText(label, { exact: true }).locator("xpath=following-sibling::*[1]");
-// A line of a list of the screen: the term, then its value.
-const amount = (page: Page, term: RegExp) =>
-    page
-        .locator("#loan-capacity dl > div")
-        .filter({ has: page.locator("dt", { hasText: term }) })
-        .locator("dd");
 test.beforeEach(async ({ page }) => {
     await page.goto("./");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -42,7 +49,7 @@ test.describe("loan capacity at 3.8 % over 25 years", () => {
         await expect(page.getByRole("status")).toHaveText("Capacité d’emprunt : 193 477 €. Sans assurance, sur 25 ans.");
     });
 
-    // The interest and insurance totals of this case (92 463 € and 12 596 €) are in the chart “Vous rembourserez…”, which has its own tests.
+    // The interest and insurance totals of this case (92 463 € and 12 596 €) are in the costs of the detail, which have their own tests.
     test("an insurance rate of 0.30 % of the initial capital gives a capacity of 167 941 €, with the insurance included", async ({ page }) => {
         await openSection(page, "Assurance emprunteur");
         await page.getByRole("radio", { name: "le taux annuel" }).check();
@@ -60,7 +67,7 @@ test.describe("loan capacity at 3.8 % over 25 years", () => {
         await page.getByRole("radio", { name: "avec le prêt" }).check();
         await openDetail(page);
 
-        await expect(amount(page, /^Montant net disponible/)).toHaveText("174 064 €");
+        await expect(costLine(page, /^Frais de garantie/).locator("dt")).toContainText("il vous reste 174 064 € pour votre projet");
     });
 });
 

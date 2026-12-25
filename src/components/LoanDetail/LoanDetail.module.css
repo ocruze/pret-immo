@@ -1,8 +1,8 @@
-/* Over the two zones, full width: the way back, the title, the loan and the views. A green line closes it when the zones are side by side. */
+/* Over the full width: the way back, the title and the loan. */
 .header {
     display: flex;
     flex-direction: column;
-    gap: var(--mantine-spacing-lg);
+    gap: var(--mantine-spacing-sm);
     min-width: 0;
     padding: var(--mantine-spacing-md) 16px 1.5rem;
 
@@ -12,14 +12,7 @@
 
     @media (min-width: $mantine-breakpoint-md) {
         padding: var(--mantine-spacing-xl) var(--mantine-spacing-2xl) 1.75rem;
-        border-bottom: 2px solid var(--mantine-primary-color-filled);
     }
-}
-
-.heading {
-    display: flex;
-    flex-direction: column;
-    gap: var(--mantine-spacing-sm);
 }
 
 /* At a large text size on a narrow screen, a long word of the title is wider than the screen: it breaks. */
@@ -36,50 +29,192 @@
     min-height: 44px;
 }
 
-/* The two views of the loan, on a soft background. The current one is white, with a green line under it. At a large text size, they go one over the other. */
-.views {
+/* The section of the costs, under a green line, on all the width. */
+.costs {
     display: flex;
-    flex-wrap: wrap;
-    padding: 4px;
-    background-color: var(--mantine-color-gray-1);
+    flex-direction: column;
+    gap: var(--mantine-spacing-lg);
+    min-width: 0;
+    padding: var(--mantine-spacing-lg) 16px 1.75rem;
+    border-top: 2px solid var(--mantine-primary-color-filled);
 
     @media (min-width: $mantine-breakpoint-sm) {
-        align-self: flex-start;
+        padding: 1.75rem 2.5rem var(--mantine-spacing-xl);
+    }
+
+    @media (min-width: $mantine-breakpoint-md) {
+        padding: var(--mantine-spacing-xl) var(--mantine-spacing-2xl) 2.5rem;
     }
 }
 
-.view {
+.bars {
     display: flex;
-    flex: 1 1 0;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    max-width: 100%;
-    min-height: 48px;
-    padding: 4px 8px;
-    color: var(--mantine-color-text);
-    font-weight: 600;
-    line-height: 1.25;
-    text-align: center;
-    text-decoration: none;
-    overflow-wrap: break-word;
+    flex-direction: column;
+    gap: 14px;
+}
 
-    /* The outline goes over the link at its side. */
-    &:focus-visible {
-        z-index: 1;
+.bar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+/* The parts of the bar are 2 px apart: the background is the separator. */
+.stack {
+    display: flex;
+    gap: 2px;
+    height: 28px;
+}
+
+.barLegend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--mantine-spacing-md);
+
+    /* A long label wraps beside its amount. A much larger text puts the amount under it. */
+    span {
+        flex: 1 1 8rem;
+        min-width: 0;
     }
 
-    /* A border, not a shadow: a forced palette (Windows high contrast) erases the shadows. It takes the place of the bottom padding. */
-    &[aria-current] {
-        padding-bottom: 0;
-        border-bottom: 4px solid var(--mantine-primary-color-filled);
-        background-color: var(--mantine-color-white);
-        color: var(--mantine-primary-color-filled);
+    strong {
+        margin-left: auto;
+        white-space: nowrap;
+    }
+}
+
+/* Two columns when each one has 20rem, as at 768 px. The width is in rem: a larger text gives one column. */
+.tables {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    align-items: start;
+    gap: 1.5rem var(--mantine-spacing-xl);
+
+    @media (min-width: $mantine-breakpoint-md) {
+        column-gap: var(--mantine-spacing-2xl);
+    }
+}
+
+.costColumn {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    min-width: 0;
+}
+
+.costTable {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    container-type: inline-size;
+}
+
+/* A label, then the amounts without and with the simulation. */
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+
+    @media (min-width: $mantine-breakpoint-sm) {
+        font-size: var(--mantine-font-size-md);
+    }
+
+    th,
+    td {
+        padding: 10px 0 10px var(--mantine-spacing-md);
+        text-align: right;
+        vertical-align: baseline;
+    }
+
+    td {
+        white-space: nowrap;
+    }
+
+    /* The amount with the simulation is the news. */
+    tbody td:last-child {
         font-weight: 700;
     }
 
-    @media (min-width: $mantine-breakpoint-sm) {
-        flex-basis: auto;
-        padding-inline: 24px;
+    thead th {
+        padding-block: 0 var(--mantine-spacing-sm);
+        font-weight: 700;
+    }
+
+    thead tr > * {
+        border-bottom: 2px solid var(--mantine-color-text);
+    }
+
+    tbody th {
+        padding-left: 0;
+        font-weight: 400;
+        text-align: left;
+    }
+
+    tbody tr + tr > * {
+        border-top: 1px solid var(--mantine-color-gray-3);
+    }
+
+    /* A total: a heavier line above, and in bold. */
+    tbody tr[data-emphasized] > * {
+        border-top: 2px solid var(--mantine-color-text);
+        font-weight: 700;
+    }
+
+    /* Too narrow for three columns, as at a large text size on a phone: the label goes over its two values. The width is in em. */
+    @container (max-width: 17em) {
+        &,
+        thead,
+        tbody {
+            display: block;
+        }
+
+        tr {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            column-gap: var(--mantine-spacing-sm);
+        }
+
+        thead tr {
+            border-bottom: 2px solid var(--mantine-color-text);
+        }
+
+        /* The line is under the whole row, not under each cell. */
+        thead tr > *,
+        tbody tr > *,
+        tbody tr + tr > *,
+        tbody tr[data-emphasized] > * {
+            border: 0;
+        }
+
+        tbody tr + tr {
+            border-top: 1px solid var(--mantine-color-gray-3);
+        }
+
+        tbody tr[data-emphasized] {
+            border-top: 2px solid var(--mantine-color-text);
+        }
+
+        /* Two amounts over 1 000 € fit side by side, and do not touch. */
+        td {
+            padding-block: 0 10px;
+            padding-left: 0;
+            font-size: 0.85em;
+        }
+
+        thead th {
+            padding-left: 0;
+        }
+
+        thead td {
+            display: none;
+        }
+
+        tbody th {
+            grid-column: 1 / -1;
+            padding-bottom: 0;
+        }
     }
 }

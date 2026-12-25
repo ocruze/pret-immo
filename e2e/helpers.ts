@@ -6,22 +6,48 @@ export const results = (page: Page) => page.getByRole("region", { name: "Résult
 export const field = (page: Page, name: string | RegExp) => page.getByRole("textbox", { name, exact: true });
 // The title of a section of “Pour affiner” starts the name of its button, which ends with the value of the section.
 export const section = (page: Page, name: string) => page.getByRole("button", { name: new RegExp(`^${name}\\s`) });
-// The three zones of the simulator: on the detail, its header, its two zones and the bottom zone.
+// The zones of the detail, from top to bottom: its header, the costs, the simulation when it is on, then the bottom zone.
 export const detailHeader = (page: Page) => page.locator("#loan-capacity > div").first();
-export const detailZones = (page: Page) => page.locator("#loan-capacity > div").nth(1);
+export const costsZone = (page: Page) => page.getByRole("region", { name: "Coûts du prêt", exact: true });
+export const simulationZone = (page: Page) => page.locator("#simulation");
+export const simulationSwitch = (page: Page) => page.getByRole("switch", { name: "Simuler des remboursements anticipés", exact: true });
 export const detailTitle = (page: Page) => page.getByRole("heading", { level: 1, name: "Votre prêt en détail" });
-export const viewLink = (page: Page, name: "Coûts du prêt" | "Remboursements anticipés") =>
-    page.getByRole("navigation", { name: "Vues du prêt" }).getByRole("link", { name });
+// A table of the costs without simulation is a list under its title. With one, it is a table with that name.
+type CostsTitle = "Ce que vous remboursez" | "Ce que le prêt coûte";
+export const costsList = (page: Page, title: CostsTitle) =>
+    costsZone(page).getByRole("heading", { level: 3, name: title, exact: true }).locator("xpath=..").locator("dl > div");
+export const costsTable = (page: Page, title: CostsTitle) => costsZone(page).getByRole("table", { name: title, exact: true });
+// A line of any list of the costs, the rates included: the term (with its note), then its value.
+export const costLine = (page: Page, term: RegExp) =>
+    costsZone(page)
+        .locator("dl > div")
+        .filter({ has: page.locator("dt", { hasText: term }) });
 export const detailButton = (page: Page) => results(page).getByRole("button", { name: "Voir ce prêt en détail" });
 export const earlyRepaymentButton = (page: Page) => results(page).getByRole("button", { name: "Simuler des remboursements anticipés" });
 export const compareButton = (page: Page) => results(page).getByRole("button", { name: "Comparer avec un autre apport ou une autre durée", exact: true });
+// The entries of the simulation. A payment is a section of an accordion, with its rank.
+export const increaseField = (page: Page) => field(page, "Montant de la hausse");
+export const addButton = (page: Page) => page.getByRole("button", { name: "Ajouter un versement" });
+export const paymentButton = (page: Page, rank: number) => page.getByRole("button", { name: new RegExp(`^Versement ${rank}(?!\\d)`) });
+export const payment = (page: Page, rank: number) => page.getByRole("region", { name: new RegExp(`^Versement ${rank}(?!\\d)`) });
+export const amountField = (page: Page, rank: number) => payment(page, rank).getByRole("textbox", { name: "Montant", exact: true });
+export const numberField = (page: Page, rank: number) => payment(page, rank).getByRole("textbox", { name: "Avec la mensualité n°", exact: true });
+export const addPayment = async (page: Page, amount: string, installmentNumber: string) => {
+    const rank = (await page.getByRole("button", { name: /^Versement \d/ }).count()) + 1;
+    await addButton(page).click();
+    await amountField(page, rank).fill(amount);
+    await numberField(page, rank).fill(installmentNumber);
+};
+// What the simulation changes in the page.
+export const repaidSentence = (page: Page) => costsZone(page).getByText(/^Vous rembourserez/);
+export const tableButton = (page: Page) => page.getByRole("button", { name: "Tableau d’amortissement" });
 // The form is on the screen of the loan, and the chart and the table are in the detail: goes back, changes the loan, opens the detail again.
 export const onLoan = async (page: Page, change: () => Promise<unknown>) => {
     await backToLoan(page);
     await change();
     await openDetail(page);
 };
-// The view of the costs of the loan of the result, then the way back to it.
+// The detail of the loan of the result, then the way back to it.
 export const openDetail = async (page: Page) => {
     await detailButton(page).click();
     await expect(detailTitle(page)).toBeVisible();

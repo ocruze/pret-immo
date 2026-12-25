@@ -134,7 +134,7 @@ test.describe("how it is calculated", () => {
             "L’économie finale est égale aux intérêts en moins, plus l’assurance en moins, moins les indemnités.",
         ],
         Arrondis: [
-            "La capacité et le montant net disponible sont affichés à l’euro inférieur, pour ne jamais dépasser le budget.",
+            "La capacité et la somme qui reste pour votre projet sont affichées à l’euro inférieur, pour ne jamais dépasser le budget.",
             "Le taux d’endettement est arrondi au dixième le plus proche, sans contredire le verdict",
             "au-dessus de la limite il vaut au moins 35,1 %, sous la limite au plus 35,0 %",
             "Le revenu nécessaire est affiché à l’euro supérieur.",

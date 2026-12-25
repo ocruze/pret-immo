@@ -342,7 +342,7 @@ test.describe("neighbouring fields", () => {
                 await page.getByRole("button", { name: "Ajouter un versement" }).click();
 
                 await expectAligned(numberField(page, "Montant"), numberField(page, "Avec la mensualité n°"));
-                await expectAligned(numberField(page, "Augmenter ma mensualité de"), numberField(page, "À partir de la mensualité n°"));
+                await expectAligned(numberField(page, "Montant de la hausse"), numberField(page, "À partir de la mensualité n°"));
             });
         });
     }

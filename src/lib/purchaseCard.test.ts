@@ -377,13 +377,12 @@ describe("buildPurchaseLoan", () => {
 
         expect(loan).toMatchObject({ principal: 176000, interestRate: 3.69, durationYears: 20, applicationFee: 1000 });
         expect(formatCurrency(loan.simulation.installment).replace(/[\u00A0\u202F]/g, " ")).toBe("1 038,00 €");
-        const { repayment, costRows } = buildLoanDetail(loan);
-        expect(plain(repayment.title)).toBe("Vous rembourserez 249 119 €");
-        expect(costRows.map((row) => [row.label, plain(row.value)])).toEqual([
-            ["Total remboursé", "249 119 €"],
-            ["Total payé", "250 119 €"],
-            ["Coût total", "73 119 €"],
-            ["Coût total avec les frais", "74 119 €"],
+        const { sentence, costRows, rateRows } = buildLoanDetail(loan);
+        expect(plain(sentence)).toBe("Vous rembourserez 249 119 €.");
+        expect([...costRows, ...rateRows].map((row) => [row.label, plain(row.value)])).toEqual([
+            ["Intérêts", "73 119 €"],
+            ["Frais de dossier et de courtage", "1 000 €"],
+            ["Coût total", "74 119 €"],
             ["TAEG partiel", "3,82 %"],
             ["Taux effectif hors assurance", "3,82 %"],
         ]);
@@ -401,7 +400,7 @@ describe("buildPurchaseLoan", () => {
     it("names the capital as the screen does, when the fees reach it", () => {
         const loan = loanOf({ inputs: { price: 1000, purchaseFees: 0, availableContribution: 0 }, selection: { row: "first", column: 20 } })!;
 
-        expect(buildLoanDetail(loan).costWarning).toBe(
+        expect(buildLoanDetail(loan).warning).toBe(
             "Les frais atteignent ou dépassent le capital emprunté : le TAEG et le taux effectif hors assurance ne sont pas calculables."
         );
     });
