@@ -1,0 +1,62 @@
+/* The display bar: a `SegmentedControl` of Mantine, which changes what is on screen only. The classes go through the theme. */
+
+/* The focus outline of an option goes beyond the bar. */
+.root {
+    overflow: visible;
+}
+
+/* The radio button covers its option: a click anywhere on the option reaches it. */
+.root .input {
+    inset: 0;
+    /* Over the text of the option, which Mantine puts at 2. */
+    z-index: 3;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    cursor: pointer;
+}
+
+/* The outline of the radio button, which is not visible, goes around the option. */
+.root .input:focus-visible + .label {
+    outline: 3px solid var(--mantine-color-black);
+    outline-offset: 2px;
+}
+
+/* The text of an option goes on several lines rather than being cut. */
+.root .label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 100%;
+    min-height: 44px;
+    padding: 4px 10px;
+    overflow: visible;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    white-space: normal;
+    overflow-wrap: anywhere;
+
+    &:not([data-active]) {
+        color: var(--mantine-color-black);
+    }
+}
+
+.root .control {
+    min-width: 0;
+}
+
+/* The border of the cursor has its color. In forced colors, the background goes away and the border stays. */
+.root .indicator,
+.root .label[data-active]::before {
+    box-sizing: border-box;
+    border: 2px solid var(--mantine-primary-color-filled);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .root .control,
+    .root .label,
+    .root .indicator {
+        transition: none;
+    }
+}

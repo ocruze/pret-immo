@@ -14,9 +14,9 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 | Résultat                                 | `#0a433d`                                             | Carte de capacité, pied de page                            |
 | Cote                                     | `#ffdf5e`                                             | Ligne de cote sous le montant, détails sur fond vert       |
 | Cote du logo clair                       | `#b77900`                                             | Ligne de cote du logo sur fond clair                       |
-| Fond du panneau de résultat              | `#eef4f2`                                             | Panneau à droite du formulaire (`gray-0`)                  |
-| Fond doux                                | `#dde8e5`                                             | Barres de choix                                            |
-| Bordure de champ et de bouton radio      | `#74837f`                                             | Champs, boutons radio, colonnes en pointillés (`gray-4`)   |
+| Fond du panneau de résultat              | `#eef4f2`                                             | Panneau à droite du formulaire, tuile choisie (`gray-0`)   |
+| Fond doux                                | `#dde8e5`                                             | Barre d’affichage, étiquettes (`gray-1`)                   |
+| Bordure de champ et de tuile             | `#74837f`                                             | Champs, tuiles radio, colonnes en pointillés (`gray-4`)    |
 | Séparateurs et cadres                    | `#cfdad7`                                             | Cadres, séparateurs, tableaux, accordéons (`gray-3`)       |
 | Erreur                                   | `#a8201a`                                             | Erreurs de champ, alerte de saisie (`red-6`)               |
 | Fond d'erreur                            | `#fdeeec`                                             | Fond de l'alerte de saisie                                 |
@@ -78,9 +78,42 @@ Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleur
 - Un versement en une fois est un accordéon encadré (`gray-4`) : c’est un bloc de saisie, pas une ligne d’une liste.
 - Un champ qui refuse une valeur vide porte un astérisque. Une phrase l'explique avant le premier champ.
 - Quand deux champs sont sur la même ligne, leurs libellés, leurs contrôles et leurs textes d’aide sont à la même hauteur.
-- Les angles sont droits. Seuls les boutons radio restent ronds.
+- Les angles sont droits. Seul le cercle d’un bouton radio est rond.
 - Le contour de focus fait 3 px : encre sur fond clair, blanc sur fond vert. Aucun parent ne le coupe.
 - Les montants utilisent des chiffres de même largeur (`tnum`).
+
+## Choix
+
+Une situation a un seul composant, sur tous les écrans.
+
+| Besoin                                          | Composant                   |
+| ----------------------------------------------- | --------------------------- |
+| Choisir entre 2 ou 3 options courtes            | Boutons radio en tuiles     |
+| Choisir entre 2 options à expliquer             | Tuiles avec une explication |
+| Changer l’affichage d’un tableau ou de la carte | Barre d’affichage           |
+
+### Boutons radio en tuiles
+
+- Un choix dans un formulaire change la saisie ou le calcul. Utilise `ChoiceTiles`.
+- Chaque tuile a un cercle à gauche. La tuile choisie a une coche dans un cercle vert plein, un cadre vert de 2 px et un fond `#eef4f2`. Le texte ne bouge pas.
+- L’explication d’une option est sous son nom, en 14 px et en texte secondaire.
+- Une tuile mesure au moins 44 px de haut. Toute la tuile est cliquable.
+- Les tuiles passent à la ligne sans déborder. Les tuiles avec une explication forment des colonnes d’au moins 12rem.
+
+### Barre d’affichage
+
+- Un choix d’affichage change ce que l’on voit, jamais la saisie ni le calcul. Il ne change jamais d’écran.
+- La barre est le composant `SegmentedControl` de Mantine. Le thème porte ses réglages et ses styles.
+- La barre a un fond doux (`#dde8e5`). Un curseur vert plein, avec un texte blanc, glisse sous l’option choisie.
+- Une option mesure au moins 44 px de haut. Le texte d’une option passe à la ligne.
+
+### Pour les deux
+
+- Chaque groupe a un nom, à 8 px au-dessus du choix. Le nom est visible ou réservé aux lecteurs d’écran.
+- Les flèches du clavier changent l’option. Le contour de focus entoure la tuile ou l’option.
+- En couleurs forcées, la tuile choisie garde sa coche et son cadre de 2 px. L’option choisie de la barre garde un cadre de 2 px.
+- Si l’utilisateur demande moins de mouvement, les tuiles et la barre changent sans animation.
+- Le thème n’active pas `respectReducedMotion`. Avec ce réglage, un accordéon n’annonce plus la fin de son ouverture, et le champ visé ne prend pas le focus.
 
 ## Contrastes
 
@@ -102,6 +135,7 @@ Axe ne contrôle ni les composants, ni un texte sur le quadrillage. Si tu change
 | Encre sur la teinte 5         | 5,6     |
 | Encre sur les rayures         | 11,4    |
 | Bordure de champ sur panneau  | 3,6     |
+| Curseur vert sur fond doux    | 6,4     |
 | Capital sur fond du panneau   | 3,9     |
 | Intérêts sur fond du panneau  | 3,3     |
 | Assurance sur fond du panneau | 4,2     |

@@ -13,6 +13,11 @@
     }
 }
 
+.choiceName {
+    padding-bottom: var(--mantine-spacing-sm);
+    font-weight: 600;
+}
+
 /* The table scrolls here, and the keyboard reaches it. The margins of the accordion leave room for the outline, outside: the first column would hide an inner one. */
 /* `clip`: the zone scrolls to the right only, so the column headers stick to the screen. Firefox and older versions of Safari read `hidden`: there, the headers leave the screen. */
 .scroller {

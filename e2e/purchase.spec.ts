@@ -1010,7 +1010,7 @@ test.describe("small screen", () => {
         await gotoPurchase(page, 320);
         await rate(page, 20).fill("3,27");
         const target = cell(page, "40 000 € d’apport, 20 ans");
-        const views = results(page).getByRole("group", { name: "Valeur affichée dans la carte" });
+        const views = results(page).getByRole("radiogroup", { name: "Valeur affichée dans la carte" });
 
         await expect(views.getByRole("radio", { name: "Mensualités" })).toBeChecked();
         expect(await shownText(target)).toBe("1 000,05");
@@ -1027,7 +1027,7 @@ test.describe("small screen", () => {
             await gotoPurchase(page, width);
             await rate(page, 20).fill("3,27");
 
-            await expect(results(page).getByRole("group", { name: "Valeur affichée dans la carte" })).toBeHidden();
+            await expect(results(page).getByRole("radiogroup", { name: "Valeur affichée dans la carte" })).toBeHidden();
             expect(await shownText(cell(page, "40 000 € d’apport, 20 ans"))).toBe("1 000,05 €64 012 €");
             await expect(results(page).getByText("Dans chaque case : la mensualité de crédit, puis les intérêts sur toute la durée.")).toBeVisible();
             expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);

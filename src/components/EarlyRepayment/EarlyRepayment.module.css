@@ -286,7 +286,6 @@
     padding-block: var(--mantine-spacing-sm);
 }
 
-.effects,
 .firstInstallment {
     min-width: 0;
     margin: 0;
@@ -294,60 +293,10 @@
     border: 0;
 }
 
-.legend,
-.startLegend {
-    padding: 0 0 var(--mantine-spacing-sm);
-    font-weight: 600;
-}
-
 /* The help is close under the legend. */
 .startLegend {
-    padding-bottom: var(--mantine-spacing-xs);
-}
-
-.effectOptions {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-    gap: var(--mantine-spacing-md);
-}
-
-.effect {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--mantine-spacing-md);
-    padding: var(--mantine-spacing-md);
-    border: 1px solid var(--mantine-color-gray-4);
-    cursor: pointer;
-
-    /* The chosen option has a thicker green frame, and its radio button is filled. */
-    &[data-checked] {
-        border-color: var(--mantine-primary-color-filled);
-        box-shadow: inset 0 0 0 1px var(--mantine-primary-color-filled);
-    }
-
-    input {
-        flex: none;
-        width: 20px;
-        height: 20px;
-        margin: 2px 0 0;
-        accent-color: var(--mantine-primary-color-filled);
-    }
-}
-
-.effectText {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.effectTitle {
-    display: block;
+    padding: 0 0 var(--mantine-spacing-xs);
     font-weight: 600;
-}
-
-.effectHelp {
-    display: block;
-    color: var(--mantine-color-dimmed);
-    font-size: var(--mantine-font-size-sm);
 }
 
 .fee {

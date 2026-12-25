@@ -8,10 +8,10 @@ import type { Objective } from "../../lib/objective";
 import { formatYears } from "../../lib/number";
 import { GUARANTEES_URL, INSURANCE_URL } from "../../sources";
 import AccordionTitle from "../Accordion/AccordionTitle";
+import ChoiceTiles from "../ChoiceTiles/ChoiceTiles";
 import ExternalLink from "../ExternalLink/ExternalLink";
 import FrenchNumberInput from "./FrenchNumberInput";
 import { FIELD_IDS, FORM_SECTIONS, MAX_LOAN_DURATION_YEARS, MIN_LOAN_DURATION_YEARS, type LoanFormValues } from "./loanFormFields";
-import SegmentedRadio from "./SegmentedRadio";
 
 import numberInputClasses from "./FrenchNumberInput.module.css";
 import classes from "./LoanForm.module.css";
@@ -135,7 +135,7 @@ export default function LoanForm({
                             error={errors.principal}
                         />
                     ) : (
-                        <SegmentedRadio
+                        <ChoiceTiles
                             legend="Partir de"
                             options={[
                                 { value: "income", label: "mon revenu" },
@@ -221,7 +221,7 @@ export default function LoanForm({
                         hasError={errors.insurance !== undefined}
                         onOpened={onSectionOpened}
                     >
-                        <SegmentedRadio
+                        <ChoiceTiles
                             legend="Vous connaissez"
                             options={[
                                 { value: "flat", label: "la prime mensuelle" },
@@ -251,7 +251,7 @@ export default function LoanForm({
                                     {...form.getInputProps("insuranceRateAnnual")}
                                     error={errors.insurance}
                                 />
-                                <SegmentedRadio
+                                <ChoiceTiles
                                     legend="Le taux s’applique au"
                                     options={[
                                         { value: "initial", label: "capital initial" },
@@ -275,7 +275,7 @@ export default function LoanForm({
                         hasError={errors.guaranteeFee !== undefined}
                         onOpened={onSectionOpened}
                     >
-                        <SegmentedRadio
+                        <ChoiceTiles
                             legend="Type de garantie"
                             options={[
                                 { value: "none", label: "aucune" },
@@ -298,7 +298,7 @@ export default function LoanForm({
                                     {...form.getInputProps("guaranteeFee")}
                                     error={errors.guaranteeFee}
                                 />
-                                <SegmentedRadio
+                                <ChoiceTiles
                                     legend="Ces frais sont payés"
                                     options={[
                                         { value: "upfront", label: "comptant" },

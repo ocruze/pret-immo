@@ -7,11 +7,13 @@ import {
     createTheme,
     NativeSelect,
     rem,
+    SegmentedControl,
     type CSSVariablesResolver,
     type MantineColorsTuple,
 } from "@mantine/core";
 
 import accordion from "./components/Accordion/Accordion.module.css";
+import displayBar from "./components/DisplayBar/DisplayBar.module.css";
 
 // The only place where a color is written. Components and CSS files use variables.
 // Roles and rules of use: docs/design-system.md.
@@ -91,6 +93,22 @@ export const theme = createTheme({
         // A link inside a text is underlined, so that its color is not the only cue.
         Anchor: Anchor.extend({ defaultProps: { underline: "always" } }),
         Alert: Alert.extend({ styles: { root: { borderColor: "currentColor" } } }),
+        SegmentedControl: SegmentedControl.extend({
+            defaultProps: {
+                color: "action",
+                fullWidth: true,
+                withItemsBorders: false,
+                transitionDuration: 220,
+                transitionTimingFunction: "cubic-bezier(0.3, 0.9, 0.4, 1)",
+            },
+            classNames: {
+                root: displayBar.root,
+                control: displayBar.control,
+                input: displayBar.input,
+                label: displayBar.label,
+                indicator: displayBar.indicator,
+            },
+        }),
     },
 });
 

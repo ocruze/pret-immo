@@ -1,9 +1,9 @@
-import { Accordion, Table } from "@mantine/core";
+import { Accordion, SegmentedControl, Table } from "@mantine/core";
+import { useId } from "react";
 
 import type { PeriodRow } from "../../lib/loan";
 import { formatCurrency } from "../../lib/number";
 import AccordionTitle from "../Accordion/AccordionTitle";
-import SegmentedRadio from "./SegmentedRadio";
 
 import classes from "./AmortizationTable.module.css";
 
@@ -31,6 +31,7 @@ const PERIOD_HEADERS: Record<TableView, string> = { years: "Année", months: "Mo
 // The two views have the same columns: only the rows change.
 export default function AmortizationTable({ years, months, hasInsurance, opened, onOpenedChange, view, onViewChange }: AmortizationTableProps) {
     const rows = view === "years" ? years : months;
+    const choiceNameId = useId();
     // Only the early repayment has one-off payments.
     const hasOneOffPayment = years.some((year) => year.oneOffPayment > 0);
 
@@ -43,7 +44,10 @@ export default function AmortizationTable({ years, months, hasInsurance, opened,
                 <Accordion.Panel>
                     <div className={classes.content}>
                         <div className={classes.choice}>
-                            <SegmentedRadio legend="Afficher" options={VIEW_OPTIONS} value={view} onChange={onViewChange} />
+                            <div id={choiceNameId} className={classes.choiceName}>
+                                Afficher
+                            </div>
+                            <SegmentedControl aria-labelledby={choiceNameId} data={VIEW_OPTIONS} value={view} onChange={onViewChange} />
                         </div>
                         <section
                             className={classes.scroller}

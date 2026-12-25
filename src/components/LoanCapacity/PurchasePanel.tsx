@@ -1,4 +1,4 @@
-import { Alert, Box, Text, Title, VisuallyHidden } from "@mantine/core";
+import { Alert, Box, SegmentedControl, Text, Title, VisuallyHidden } from "@mantine/core";
 import type { UseFormReturnType } from "@mantine/form";
 import { IconAlertCircle } from "@tabler/icons-react";
 
@@ -13,7 +13,6 @@ import type { LoanFormValues } from "./loanFormFields";
 import PurchaseCard, { type PurchaseView } from "./PurchaseCard";
 import PurchaseLegend from "./PurchaseLegend";
 import PurchaseSummary from "./PurchaseSummary";
-import SegmentedRadio from "./SegmentedRadio";
 
 import classes from "./LoanCapacity.module.css";
 import panelClasses from "./PurchasePanel.module.css";
@@ -77,7 +76,7 @@ export default function PurchasePanel(props: PurchasePanelProps) {
             <VisuallyHidden role="status">{getStatus()}</VisuallyHidden>
 
             <Box hiddenFrom="sm">
-                <SegmentedRadio legend="Valeur affichée dans la carte" isLegendHidden options={VIEW_OPTIONS} value={view} onChange={onViewChange} />
+                <SegmentedControl aria-label="Valeur affichée dans la carte" data={VIEW_OPTIONS} value={view} onChange={onViewChange} />
             </Box>
 
             <Text size="sm" c="dimmed">

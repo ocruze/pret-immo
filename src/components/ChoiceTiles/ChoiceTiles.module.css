@@ -1,0 +1,122 @@
+.group {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.legend {
+    padding: 0 0 var(--mantine-spacing-sm);
+    font-weight: 600;
+}
+
+.tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mantine-spacing-sm);
+
+    /* Options with an explanation have columns of the same width. */
+    &[data-with-help] {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+        gap: var(--mantine-spacing-lg);
+    }
+}
+
+.tile {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    gap: 10px;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 1px solid var(--mantine-color-gray-4);
+    background-color: var(--mantine-color-white);
+    cursor: pointer;
+    transition:
+        background-color 0.15s,
+        box-shadow 0.15s;
+
+    /* The radio button covers the tile: a click anywhere on the tile reaches it. */
+    input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    /* A frame of 2 px: the border and an inner shadow, so that the text does not move. */
+    &:has(input:checked) {
+        border-color: var(--mantine-primary-color-filled);
+        background-color: var(--mantine-color-gray-0);
+        box-shadow: inset 0 0 0 1px var(--mantine-primary-color-filled);
+    }
+
+    /* The outline of the radio button, which is not visible, goes around the tile. */
+    &:has(input:focus-visible) {
+        outline: 3px solid var(--mantine-color-black);
+        outline-offset: 2px;
+    }
+}
+
+.circle {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    border: 2px solid var(--mantine-color-gray-4);
+    border-radius: 50%;
+    background-color: var(--mantine-color-white);
+    color: var(--mantine-color-white);
+    transition: background-color 0.15s;
+
+    svg {
+        transform: scale(0);
+        transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.6, 1);
+    }
+}
+
+.tile input:checked ~ .circle {
+    border-color: var(--mantine-primary-color-filled);
+    background-color: var(--mantine-primary-color-filled);
+
+    svg {
+        transform: scale(1);
+    }
+}
+
+.text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.help {
+    display: block;
+    color: var(--mantine-color-dimmed);
+    font-size: var(--mantine-font-size-sm);
+}
+
+/* In forced colors, the shadow goes away: the border makes the frame, and the padding keeps the text at its place. */
+@media (forced-colors: active) {
+    .tile:has(input:checked) {
+        padding: 9px 11px;
+        border-width: 2px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tile,
+    .circle,
+    .tile .circle svg {
+        transition: none;
+    }
+}

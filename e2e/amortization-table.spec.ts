@@ -5,7 +5,7 @@ import { box, chooseInsuranceRate, doubleTextSize, expectOpened, horizontalOverf
 
 const tableButton = (page: Page) => page.getByRole("button", { name: "Tableau d’amortissement" });
 const table = (page: Page) => page.getByRole("table", { name: "Tableau d’amortissement" });
-const choice = (page: Page) => page.getByRole("group", { name: "Afficher" });
+const choice = (page: Page) => page.getByRole("radiogroup", { name: "Afficher" });
 const byYear = (page: Page) => choice(page).getByRole("radio", { name: "par année" });
 const byMonth = (page: Page) => choice(page).getByRole("radio", { name: "mois par mois" });
 const scroller = (page: Page) => page.getByRole("region", { name: "Zone de défilement du tableau d’amortissement" });
@@ -359,7 +359,8 @@ test.describe("the column headers", () => {
         await page.keyboard.press("Shift+Tab");
         await expect(byMonth(page)).toBeFocused();
         await expect(choice(page)).toBeInViewport();
-        expect(await uncovered(choice(page).getByText("mois par mois"))).toEqual([true]);
+        // The radio button covers its option: nothing is over it.
+        expect(await uncovered(byMonth(page))).toEqual([true]);
     });
 });
 

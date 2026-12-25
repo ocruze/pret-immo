@@ -125,9 +125,11 @@ test.describe("visual identity", () => {
         });
 
     const INK = "rgb(20, 32, 30)";
-    const focusTargets: Record<string, { getTarget: (page: Page) => Locator; color: string }> = {
+    // The outline of a radio button goes around its tile, which the radio button covers without being visible.
+    const tileOf = (target: Locator) => target.locator("xpath=ancestor::label");
+    const focusTargets: Record<string, { getTarget: (page: Page) => Locator; getOutlined?: (target: Locator) => Locator; color: string }> = {
         "a text field": { getTarget: (page) => field(page, INTEREST_RATE_FIELD), color: INK },
-        "a radio button": { getTarget: (page) => page.getByRole("radio", { name: "mon revenu" }), color: INK },
+        "a radio button": { getTarget: (page) => page.getByRole("radio", { name: "mon revenu" }), getOutlined: tileOf, color: INK },
         "the duration slider": { getTarget: (page) => page.getByRole("slider", { name: "Durée du prêt" }), color: INK },
         "a footer link": { getTarget: (page) => footer(page).getByRole("link", { name: "Mentions légales" }), color: "rgb(255, 255, 255)" },
     };
@@ -139,12 +141,12 @@ test.describe("visual identity", () => {
         expect(await isOutlineClipped(target)).toBe(false);
     };
 
-    for (const [name, { getTarget, color }] of Object.entries(focusTargets)) {
+    for (const [name, { getTarget, getOutlined = (target: Locator) => target, color }] of Object.entries(focusTargets)) {
         test(`${name} shows a 3 px outline when the keyboard reaches it`, async ({ page }) => {
             const target = getTarget(page);
             await tabTo(page, target);
 
-            await expectFocusOutline(target, color);
+            await expectFocusOutline(getOutlined(target), color);
         });
     }
 
