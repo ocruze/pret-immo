@@ -9,6 +9,10 @@ export type AmortizationRow = {
 
 export type InsuranceBasis = "initial" | "remaining";
 
+export const MIN_LOAN_DURATION_YEARS = 1;
+// HCSF: the duration does not exceed 25 years (decision D-HCSF-2021-7).
+export const MAX_LOAN_DURATION_YEARS = 25;
+
 // HCSF: all loans together may not exceed 35 % of net income (decision D-HCSF-2021-7).
 export const DEBT_TO_INCOME_LIMIT = 0.35;
 

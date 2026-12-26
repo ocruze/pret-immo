@@ -1,5 +1,5 @@
 import { calculateDebtRatio } from "./debtRatio";
-import { buildLoanSchedule, calculateLoanTotals, HALF_CENT, validateBudgetInputs, validateInterestRate, type Insurance } from "./loan";
+import { MAX_LOAN_DURATION_YEARS, buildLoanSchedule, calculateLoanTotals, HALF_CENT, validateBudgetInputs, validateInterestRate, type Insurance } from "./loan";
 import { formatExactCurrency, removeResidue } from "./number";
 import { PURCHASE_DURATIONS, type PurchaseDuration } from "./purchaseRates";
 
@@ -23,9 +23,6 @@ export const buildContributionSteps = (maxContribution: number): number[] => {
 
     return [maxContribution, ...Array.from({ length: count }, (_, index) => (count - 1 - index) * step)];
 };
-
-// HCSF: the duration does not exceed 25 years (decision D-HCSF-2021-7).
-export const MAX_DURATION_YEARS = 25;
 
 export type PurchaseInputErrors = {
     price?: string;
@@ -77,8 +74,8 @@ export const validatePurchaseInputs = (params: PurchaseInputs): PurchaseInputErr
 
     // The free column and the free row: an empty field is not an error.
     const { otherDuration, otherRate } = params;
-    if (otherDuration !== undefined && !(Number.isInteger(otherDuration) && otherDuration >= 1 && otherDuration <= MAX_DURATION_YEARS)) {
-        errors.otherDuration = `La durée doit être comprise entre 1 et ${MAX_DURATION_YEARS} ans`;
+    if (otherDuration !== undefined && !(Number.isInteger(otherDuration) && otherDuration >= 1 && otherDuration <= MAX_LOAN_DURATION_YEARS)) {
+        errors.otherDuration = `La durée doit être comprise entre 1 et ${MAX_LOAN_DURATION_YEARS} ans`;
     }
     const otherRateError = otherRate === undefined ? undefined : validateInterestRate(otherRate);
     if (otherRateError !== undefined) errors.otherRate = otherRateError;

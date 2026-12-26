@@ -30,17 +30,10 @@ import { buildYourLoan, type Loan } from "../../lib/loanDetail";
 import { formatCurrency, formatExactCurrency, numberFromInput } from "../../lib/number";
 import { objectiveSearch, type Objective, type Screen } from "../../lib/objective";
 import { validatePurchaseInputs, type PurchaseInputs } from "../../lib/purchase";
-import {
-    buildPurchaseCard,
-    buildPurchaseComparison,
-    buildPurchaseLoan,
-    describeHighRates,
-    INITIAL_PURCHASE_SELECTION,
-    keepSelection,
-} from "../../lib/purchaseCard";
-import { PURCHASE_RATES } from "../../lib/purchaseRates";
+import { buildPurchaseCard, buildPurchaseComparison, buildPurchaseLoan, describeHighRates, keepSelection } from "../../lib/purchaseCard";
 import { buildPurchaseSummary } from "../../lib/purchaseSummary";
 import { buildResultSummary } from "../../lib/resultSummary";
+import { getInitialInputs, serializeInputs, type Inputs, type LoanFormValues } from "../../lib/savedInputs";
 import { buildYearlyChart } from "../../lib/yearlyChart";
 import { Assumptions } from "../Assumptions/Assumptions";
 import EarlyRepaymentZone from "../EarlyRepayment/EarlyRepaymentZone";
@@ -51,24 +44,19 @@ import AmortizationTable, { type TableView } from "./AmortizationTable";
 import CapacityCard from "./CapacityCard";
 import CapacityResult from "./CapacityResult";
 import DebtResult from "./DebtResult";
+import { readStoredInputs, storeInputs } from "./inputStorage";
 import LoanActions from "./LoanActions";
 import LoanForm from "./LoanForm";
-import type { LoanFormValues } from "./loanFormFields";
 import type { PurchaseView } from "./PurchaseCard";
 import PurchasePanel from "./PurchasePanel";
+import ResetInputs from "./ResetInputs";
 import ResultPanel, { BLOCKED_TITLE, ERROR_TITLE } from "./ResultPanel";
 import { useFieldFocus } from "./useFieldFocus";
+import { RESET_MESSAGE, useResetInputs } from "./useResetInputs";
 import YearlyChart from "./YearlyChart";
 import YourLoanBlock from "./YourLoanBlock";
 
 import classes from "./LoanCapacity.module.css";
-
-const DEFAULT_RATE = 3.8;
-const DEFAULT_INSURANCE_RATE = 0.3;
-const DEFAULT_PRINCIPAL = 200000;
-const DEFAULT_PRICE = 200000;
-const DEFAULT_PURCHASE_FEES = 16000;
-const DEFAULT_CONTRIBUTION = 60000;
 
 const PAGE_TITLES: Record<Objective, string> = {
     capacity: "Combien pouvez-vous emprunter ?",
@@ -93,8 +81,11 @@ export default function LoanCapacity(props: LoanCapacityProps) {
     const { objective, screen, isFromHistory, onObjectiveSelect, onScreenReplace, onScreenUnavailable } = props;
     const isAmount = objective === "amount";
     const isPurchase = objective === "purchase";
+    // Read once, so that the first render already has the inputs of before a reload: the screen of the loan in detail needs them.
+    // oxlint-disable-next-line react/hook-use-state -- no setter: the value never changes
+    const [initialInputs] = useState(() => readStoredInputs() ?? getInitialInputs(new Date()));
     // The selected cell and the shown value are kept here, with the form: the Back button finds them again.
-    const [purchaseSelection, setPurchaseSelection] = useState(INITIAL_PURCHASE_SELECTION);
+    const [purchaseSelection, setPurchaseSelection] = useState(initialInputs.purchaseSelection);
     const [purchaseView, setPurchaseView] = useState<PurchaseView>("installment");
     // The open sections are kept here: the content of the panel goes away during an error, and the table with it.
     const [amortizationOpened, setAmortizationOpened] = useState(false);
@@ -105,37 +96,9 @@ export default function LoanCapacity(props: LoanCapacityProps) {
     const pageTitle = useRef<HTMLHeadingElement>(null);
     const simulationSwitch = useRef<HTMLInputElement>(null);
     // The inputs of the early repayment are kept here: they stay when the screen changes.
-    const earlyRepayment = useEarlyRepayment();
+    const earlyRepayment = useEarlyRepayment(initialInputs.earlyRepayment);
 
-    const form = useForm<LoanFormValues>({
-        mode: "controlled",
-        initialValues: {
-            principal: DEFAULT_PRINCIPAL,
-            inputMode: "income",
-            monthlyIncome: 2600,
-            currentLoanInstallments: 0,
-            monthlyBudget: calculateMonthlyBudget(2600, 0),
-            applicationFee: 0,
-            insuranceMode: "flat",
-            insuranceMonthly: 0,
-            insuranceRateAnnual: DEFAULT_INSURANCE_RATE,
-            insuranceBasis: "initial",
-            guaranteeType: "none",
-            guaranteeFee: 0,
-            guaranteePayment: "upfront",
-            interestRate: DEFAULT_RATE,
-            durationYears: 25,
-            price: DEFAULT_PRICE,
-            purchaseFees: DEFAULT_PURCHASE_FEES,
-            availableContribution: DEFAULT_CONTRIBUTION,
-            rate15: PURCHASE_RATES.rates[15],
-            rate20: PURCHASE_RATES.rates[20],
-            rate25: PURCHASE_RATES.rates[25],
-            otherContribution: "",
-            otherDuration: "",
-            otherRate: "",
-        },
-    });
+    const form = useForm<LoanFormValues>({ mode: "controlled", initialValues: initialInputs.form });
 
     const { values, setFieldValue } = form;
 
@@ -227,6 +190,19 @@ export default function LoanCapacity(props: LoanCapacityProps) {
         if (!isFromHistory) return;
         pageTitle.current?.focus({ preventScroll: true });
     }, [isFromHistory, objective, screen]);
+
+    // The form is not reset: its own initial values are the inputs of before a reload.
+    const replaceInputs = (inputs: Inputs) => {
+        form.setValues(inputs.form);
+        setPurchaseSelection(inputs.purchaseSelection);
+        earlyRepayment.replaceValues(inputs.earlyRepayment);
+    };
+
+    // The inputs are kept for a reload of the page. What only changes the display is not.
+    const inputs: Inputs = { form: values, purchaseSelection, earlyRepayment: earlyRepayment.values };
+    const { isReset, isSentenceShown, resetInputs, undoReset, endResetOnTyping } = useResetInputs(inputs, replaceInputs);
+    const savedInputs = serializeInputs(inputs);
+    useEffect(() => storeInputs(savedInputs), [savedInputs]);
 
     // Derived state
     const totalMonths = durationYears * 12;
@@ -346,7 +322,7 @@ export default function LoanCapacity(props: LoanCapacityProps) {
     }, [isScreenUnavailable, onScreenUnavailable]);
 
     const detailLoan = screen === "loan" ? null : loan;
-    const reading = screen === "simulation" && detailLoan !== null ? readEarlyRepayment(earlyRepayment, detailLoan) : null;
+    const reading = screen === "simulation" && detailLoan !== null ? readEarlyRepayment(earlyRepayment.values, detailLoan) : null;
     // The simulation that changes the costs, the chart and the table: only one with a result. Without it, they show the loan.
     const simulated = reading !== null && reading.simulation !== null && hasEarlyRepayment(reading.simulation) ? reading.simulation : null;
     // The loan of the chart and the table, on the detail only.
@@ -368,6 +344,8 @@ export default function LoanCapacity(props: LoanCapacityProps) {
         return `Capacité d’emprunt : ${summary.capacity}. ${summary.capacityNote}.${missingRates}${warning}`;
     };
     const resultStatus = getResultStatus();
+    // The message of each panel starts with it until the next entry. It does not leave with the sentence: screen readers would say the result again.
+    const resetMessage = isReset ? RESET_MESSAGE : undefined;
 
     const getResultCard = () => {
         if (debtSummary !== null) {
@@ -401,7 +379,7 @@ export default function LoanCapacity(props: LoanCapacityProps) {
     };
 
     return (
-        <div id="loan-capacity">
+        <div id="loan-capacity" onInput={endResetOnTyping}>
             {detailLoan === null ? (
                 <div className={classes.zones}>
                     <div className={classes.formZone}>
@@ -418,7 +396,9 @@ export default function LoanCapacity(props: LoanCapacityProps) {
                             onOpenSectionsChange={setOpenFormSections}
                             onInputModeChange={handleInputModeChange}
                             onSectionOpened={handleSectionTransitionEnd}
-                        />
+                        >
+                            <ResetInputs isReset={isReset} isSentenceShown={isSentenceShown} onReset={resetInputs} onUndo={undoReset} />
+                        </LoanForm>
                     </div>
 
                     {isPurchase ? (
@@ -433,13 +413,14 @@ export default function LoanCapacity(props: LoanCapacityProps) {
                             onSelectionChange={setPurchaseSelection}
                             view={purchaseView}
                             onViewChange={setPurchaseView}
+                            resetMessage={resetMessage}
                             onFocusField={focusField}
                             onOpenDetail={openDetail}
                         />
                     ) : (
                         <ResultPanel
                             title={isAmount ? "Votre taux d’endettement" : "Votre capacité d’emprunt"}
-                            status={resultStatus}
+                            status={[resetMessage, resultStatus].filter(Boolean).join(" ")}
                             errorFields={errorFields}
                             errorIntro={isAmount ? debtRatioErrorIntro(errorFields.length) : "Corrigez ces champs pour voir votre capacité d’emprunt :"}
                             blockerMessage={blockerMessage}

@@ -156,8 +156,10 @@ Une situation a un seul composant, sur tous les écrans.
 | Le résultat demande une décision                    | Encadré ocre : aucune capacité, somme qui manque, taux anciens |
 | Une section fermée contient un problème             | Texte rouge « à corriger » ou message ocre dans son titre      |
 | Il manque une saisie ou un choix pour calculer      | Phrase simple de 18 px dans le panneau, sans couleur           |
+| Une action a remplacé des saisies                   | Phrase sous le bouton, et bouton « Revenir en arrière » à côté |
 | Un montant a une précision                          | Note de 14 px sous le libellé, en texte secondaire, sans icône |
 
+- « Revenir en arrière » est un bouton à contour. Il remet les saisies et reste jusqu’à la saisie suivante. La phrase disparaît après 6 secondes.
 - Le message rouge et le message ocre ont une icône de 20 px, masquée aux lecteurs d’écran. Le texte est en 14 px et en graisse 600, à 6 px de l’icône.
 - Le message ocre est le composant `Warning`. Le calcul continue et le résultat reste affiché.
 - Sous un champ, le message est entre le champ et son aide. Le message décrit le champ pour les lecteurs d’écran. `FrenchNumberInput` a la propriété `warning` pour cela.
@@ -173,8 +175,10 @@ Une situation a un seul composant, sur tous les écrans.
 | L’action principale d’un bloc     | Bouton plein, un seul par bloc               |
 | Une autre action                  | Bouton à contour                             |
 | Retirer une saisie                | Bouton à contour rouge, à la fin de son bloc |
+| Réinitialiser toutes les saisies  | Bouton de suppression                        |
 | Remettre une valeur dans un champ | Lien sous le champ                           |
 
+- « Réinitialiser » est à la fin de chaque formulaire. Il remet les trois formulaires et la simulation. Si toutes les saisies ont leur valeur de départ, un clic ne fait rien.
 - Tous les boutons ont un texte de 16 px, une marge intérieure de 20 px sur les côtés et une hauteur de 48 px au moins.
 - Le thème porte ces réglages. Un composant ne choisit pas la taille d’un bouton.
 - Le libellé d’un bouton passe à la ligne quand la place manque. Le bouton grandit.

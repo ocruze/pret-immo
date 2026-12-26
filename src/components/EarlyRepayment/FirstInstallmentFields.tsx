@@ -30,11 +30,17 @@ export default function FirstInstallmentFields({ state, yearError }: FirstInstal
                 <NativeSelect
                     label="Mois"
                     data={MONTHS}
-                    value={state.firstMonth}
-                    onChange={(event) => state.setFirstMonth(event.currentTarget.value)}
+                    value={state.values.firstMonth}
+                    onChange={(event) => state.change({ firstMonth: event.currentTarget.value })}
                     classNames={{ label: inputClasses.label, input: inputClasses.input }}
                 />
-                <FrenchNumberInput label="Année" description={FIRST_YEAR_HELP} value={state.firstYear} onChange={state.setFirstYear} error={yearError} />
+                <FrenchNumberInput
+                    label="Année"
+                    description={FIRST_YEAR_HELP}
+                    value={state.values.firstYear}
+                    onChange={(firstYear) => state.change({ firstYear })}
+                    error={yearError}
+                />
             </div>
         </fieldset>
     );

@@ -15,8 +15,12 @@ import {
     header,
     horizontalOverflow,
     openSection,
+    purchaseTable as table,
+    rate,
+    reminder,
     results,
     section,
+    selectedCell as selected,
 } from "./helpers";
 
 const WIDTHS = [320, 768, 1280];
@@ -33,15 +37,11 @@ const amountLink = (page: Page) => objectiveLink(page, /^(Un montant précis|Mon
 const capacityLink = (page: Page) => objectiveLink(page, /^(Ma capacité maximale|Capacité)$/);
 
 const zone = (page: Page) => results(page).getByRole("region", { name: "Carte de l’apport et de la durée" });
-const table = (page: Page) => results(page).getByRole("table", { name: "Carte de l’apport et de la durée" });
 // The rows of the steps, then the free row.
 const rows = (page: Page) => table(page).locator("tbody tr");
 const rowHeaders = (page: Page) => rows(page).locator("th");
 // The button of a cell, by the start of its name: “40 000 € d’apport, 20 ans”.
 const cell = (page: Page, name: string) => table(page).getByRole("button", { name: spaced(name) });
-const selected = (page: Page) => table(page).getByRole("button", { pressed: true });
-// The figures of the examples need their own rates: these tests type them over the pre-filled rates.
-const rate = (page: Page, years: number) => field(page, `Taux d’intérêt sur ${years} ans, en % par an`);
 const otherRate = (page: Page) => field(page, "Taux d’intérêt sur l’autre durée, en % par an");
 const otherDuration = (page: Page) => field(page, "Autre durée");
 const otherContribution = (page: Page) => field(page, "Autre apport");
@@ -732,7 +732,6 @@ test.describe("summary of the selected setting", () => {
 
 // The buttons of the selected setting, then the detail that they open.
 const backLink = (page: Page) => page.getByRole("link", { name: "Revenir à votre achat" });
-const reminder = (page: Page) => page.getByText(/^Votre prêt\s:/);
 const DETAIL_ADDRESS = /\/pret-immo\/\?objectif=achat&ecran=detail$/;
 const EARLY_REPAYMENT_ADDRESS = /\/pret-immo\/\?objectif=achat&ecran=remboursements$/;
 const PURCHASE_ADDRESS = /\/pret-immo\/\?objectif=achat$/;
@@ -1002,7 +1001,7 @@ test.describe("purchase without a loan to show", () => {
         ["detail", DETAIL_ADDRESS],
         ["remboursements", EARLY_REPAYMENT_ADDRESS],
     ] as const) {
-        // A reload loses the inputs: the loan is the one of the first row over 20 years, with the values of the first visit.
+        // Nothing is entered: the loan is the one of the first row over 20 years, with the values of the first visit, kept by the reload.
         test(`?objectif=achat&ecran=${screen} opens again after a reload`, async ({ page }) => {
             await page.goto(`./?objectif=achat&ecran=${screen}`);
             await page.reload();

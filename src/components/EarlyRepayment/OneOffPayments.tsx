@@ -7,11 +7,12 @@ import type { OneOffPaymentErrors, OneOffPaymentInput, OneOffPaymentOutcome } fr
 import { describeEarlyRepaymentFee, describeInstallmentNumber, describeOneOffPayment, describeRefusableAmount } from "../../lib/earlyRepaymentSummary";
 import { ONE_OFF_PAYMENT_LABELS, oneOffPaymentFieldName, oneOffPaymentSection, type ErrorFieldName } from "../../lib/errorFields";
 import type { FirstInstallment } from "../../lib/installmentDate";
+import type { OneOffPaymentValues } from "../../lib/savedInputs";
 import FrenchNumberInput from "../LoanCapacity/FrenchNumberInput";
 import Warning from "../Warning/Warning";
 import EffectChoice from "./EffectChoice";
 import EntryHeader from "./EntryHeader";
-import type { EarlyRepaymentState, OneOffPaymentValues } from "./useEarlyRepayment";
+import type { EarlyRepaymentState } from "./useEarlyRepayment";
 
 import formClasses from "../LoanCapacity/LoanForm.module.css";
 import classes from "./EarlyRepayment.module.css";

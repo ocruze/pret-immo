@@ -181,7 +181,7 @@ test.describe("objectives in the header", () => {
         await expect(results(page).getByText("Capacité d’emprunt maximale", { exact: true })).toBeVisible();
     });
 
-    test("the inputs stay when the objective changes, and go away after a reload", async ({ page }) => {
+    test("the inputs stay when the objective changes, and after a reload", async ({ page }) => {
         await page.goto("./");
         await field(page, "Revenu mensuel").fill("3000");
         await field(page, "Taux d’intérêt").fill("4,1");
@@ -199,9 +199,9 @@ test.describe("objectives in the header", () => {
         await expect(principalField(page)).toHaveValue("150000");
 
         await page.reload();
-        await expect(principalField(page)).toHaveValue("200000");
-        await expect(field(page, "Revenu mensuel")).toHaveValue("2600");
-        await expect(field(page, "Taux d’intérêt")).toHaveValue("3,8");
+        await expect(principalField(page)).toHaveValue("150000");
+        await expect(field(page, "Revenu mensuel")).toHaveValue("3000");
+        await expect(field(page, "Taux d’intérêt")).toHaveValue("4,1");
     });
 
     test("a choice of “mon budget” stays for the capacity, while the amount asks for the income", async ({ page }) => {

@@ -250,6 +250,9 @@ test.describe("result card", () => {
     test("the Tab key goes through the buttons of the panel in their order, and shows each one", async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 500 });
         await section(page, "Frais de dossier et de courtage").focus();
+        // The last button of the form comes before those of the panel.
+        await page.keyboard.press("Tab");
+        await expect(page.getByRole("button", { name: "Réinitialiser" })).toBeFocused();
 
         /* oxlint-disable no-await-in-loop -- the keys must go one after the other */
         for (const name of ["Voir ce prêt en détail", "Simuler des remboursements anticipés", "Comparer avec un autre apport ou une autre durée"]) {

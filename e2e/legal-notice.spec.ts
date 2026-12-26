@@ -27,7 +27,7 @@ test.describe("legal notice", () => {
             "Ce site est édité à titre non professionnel par un particulier, sous le pseudonyme ocruze (article 1-1 de la loi n° 2004-575 du 21 juin 2004).",
             "GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.",
             "Ce simulateur est éducatif. Ses résultats sont des estimations. Ils ne sont ni une offre de crédit, ni un conseil. L’éditeur n’est ni prêteur, ni intermédiaire de crédit.",
-            "Vos saisies restent dans votre navigateur. Le site n’utilise pas de cookies. L’hébergeur peut enregistrer des données techniques, comme votre adresse IP.",
+            "Vos saisies restent dans votre navigateur, jusqu’à la fermeture de l’onglet. Votre navigateur peut les retrouver si vous rouvrez cet onglet. Le site n’utilise pas de cookies. L’hébergeur peut enregistrer des données techniques, comme votre adresse IP.",
         ]);
     });
 

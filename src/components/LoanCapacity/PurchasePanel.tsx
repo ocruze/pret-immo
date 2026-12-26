@@ -2,14 +2,15 @@ import { Alert, Box, SegmentedControl, Text, Title, VisuallyHidden } from "@mant
 import type { UseFormReturnType } from "@mantine/form";
 
 import { describeErrorStatus, describePurchaseErrors, type ErrorField, type ErrorFieldName } from "../../lib/errorFields";
+import { MAX_LOAN_DURATION_YEARS } from "../../lib/loan";
 import { formatExactCurrency } from "../../lib/number";
-import { MAX_DURATION_YEARS, type PurchaseInputErrors } from "../../lib/purchase";
+import type { PurchaseInputErrors } from "../../lib/purchase";
 import { describePurchaseCell, findSelectedCell, type PurchaseCard as Card, type PurchaseSelection } from "../../lib/purchaseCard";
 import { areRatesStale, describeRatesMonth, PURCHASE_RATES } from "../../lib/purchaseRates";
 import type { PurchaseSummary as Summary } from "../../lib/purchaseSummary";
+import type { LoanFormValues } from "../../lib/savedInputs";
 import ExternalLink from "../ExternalLink/ExternalLink";
 import ErrorAlert from "./ErrorAlert";
-import type { LoanFormValues } from "./loanFormFields";
 import PurchaseCard, { type PurchaseView } from "./PurchaseCard";
 import PurchaseLegend from "./PurchaseLegend";
 import PurchaseSummary from "./PurchaseSummary";
@@ -53,11 +54,14 @@ type PurchasePanelProps = {
     onViewChange: (view: PurchaseView) => void;
     onFocusField: (name: ErrorFieldName) => void;
     onOpenDetail: (screen: "detail" | "simulation") => void;
+    // Says that all the inputs were reset. It starts the message for screen readers.
+    resetMessage: string | undefined;
 };
 
 // The panel of the purchase: the card that compares the contributions and the durations, then the selected setting.
 export default function PurchasePanel(props: PurchasePanelProps) {
-    const { card, summary, errors, errorFields, highRates, form, selection, onSelectionChange, view, onViewChange, onFocusField, onOpenDetail } = props;
+    const { card, summary, errors, errorFields, highRates, form, selection, onSelectionChange, view, onViewChange, onFocusField, onOpenDetail, resetMessage } =
+        props;
     const errorSummary = errorFields.length === 0 ? null : describePurchaseErrors(errorFields);
     const selectedCell = findSelectedCell(card, selection);
 
@@ -79,7 +83,7 @@ export default function PurchasePanel(props: PurchasePanelProps) {
             </Title>
 
             {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the Mantine component renders the status role */}
-            <VisuallyHidden role="status">{getStatus()}</VisuallyHidden>
+            <VisuallyHidden role="status">{[resetMessage, getStatus()].filter(Boolean).join(" ")}</VisuallyHidden>
 
             <Box hiddenFrom="sm">
                 <SegmentedControl aria-label="Valeur affichée dans la carte" data={VIEW_OPTIONS} value={view} onChange={onViewChange} />
@@ -116,7 +120,7 @@ export default function PurchasePanel(props: PurchasePanelProps) {
                         {VIEW_CAPTIONS[view]}
                     </Box>
                     <span className={panelClasses.ranges}>
-                        <span id={DURATION_RANGE_ID}>«&nbsp;Autre&nbsp;durée&nbsp;»&nbsp;: de 1 à {MAX_DURATION_YEARS} ans.</span>
+                        <span id={DURATION_RANGE_ID}>«&nbsp;Autre&nbsp;durée&nbsp;»&nbsp;: de 1 à {MAX_LOAN_DURATION_YEARS} ans.</span>
                         {card.maxContribution !== undefined && (
                             <>
                                 {" "}

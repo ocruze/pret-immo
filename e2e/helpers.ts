@@ -20,6 +20,14 @@ export const results = (page: Page) => page.getByRole("region", { name: "Résult
 export const field = (page: Page, name: string | RegExp) => page.getByRole("textbox", { name, exact: true });
 // The title of a section of “Pour affiner” starts the name of its button, which ends with the value of the section.
 export const section = (page: Page, name: string) => page.getByRole("button", { name: new RegExp(`^${name}\\s`) });
+export const income = (page: Page) => field(page, "Revenu mensuel");
+export const resultCard = (page: Page) => results(page).locator("[data-surface=result]").first();
+// The sentence that describes the loan, in the header of the detail.
+export const reminder = (page: Page) => page.getByText(/^Votre prêt\s:/);
+// The card of the purchase: its table, the selected cell, then the rate of a duration.
+export const purchaseTable = (page: Page) => results(page).getByRole("table", { name: "Carte de l’apport et de la durée" });
+export const selectedCell = (page: Page) => purchaseTable(page).getByRole("button", { pressed: true });
+export const rate = (page: Page, years: number) => field(page, `Taux d’intérêt sur ${years} ans, en % par an`);
 // The zones of the detail, from top to bottom: its header, the costs, the simulation when it is on, then the bottom zone.
 export const detailHeader = (page: Page) => page.locator("#loan-capacity > div").first();
 export const costsZone = (page: Page) => page.getByRole("region", { name: "Coûts du prêt", exact: true });
@@ -47,6 +55,7 @@ export const paymentButton = (page: Page, rank: number) => page.getByRole("butto
 export const payment = (page: Page, rank: number) => page.getByRole("region", { name: new RegExp(`^Versement ${rank}(?!\\d)`) });
 export const amountField = (page: Page, rank: number) => payment(page, rank).getByRole("textbox", { name: "Montant", exact: true });
 export const numberField = (page: Page, rank: number) => payment(page, rank).getByRole("textbox", { name: "Avec la mensualité n°", exact: true });
+export const feeField = (page: Page, rank: number) => payment(page, rank).getByRole("textbox", { name: "Indemnités de remboursement anticipé", exact: true });
 export const addPayment = async (page: Page, amount: string, installmentNumber: string) => {
     const rank = (await page.getByRole("button", { name: /^Versement \d/ }).count()) + 1;
     await addButton(page).click();
