@@ -200,7 +200,7 @@ export default function LoanCapacity(props: LoanCapacityProps) {
 
     // The inputs are kept for a reload of the page. What only changes the display is not.
     const inputs: Inputs = { form: values, purchaseSelection, earlyRepayment: earlyRepayment.values };
-    const { isReset, resetInputs, undoReset, endResetOnTyping } = useResetInputs(inputs, replaceInputs);
+    const { isReset, isSentenceShown, resetInputs, undoReset, endResetOnTyping } = useResetInputs(inputs, replaceInputs);
     const savedInputs = serializeInputs(inputs);
     useEffect(() => storeInputs(savedInputs), [savedInputs]);
 
@@ -344,7 +344,7 @@ export default function LoanCapacity(props: LoanCapacityProps) {
         return `Capacité d’emprunt : ${summary.capacity}. ${summary.capacityNote}.${missingRates}${warning}`;
     };
     const resultStatus = getResultStatus();
-    // The message of each panel starts with it, as long as the form shows the sentence.
+    // The message of each panel starts with it until the next entry. It does not leave with the sentence: screen readers would say the result again.
     const resetMessage = isReset ? RESET_MESSAGE : undefined;
 
     const getResultCard = () => {
@@ -397,7 +397,7 @@ export default function LoanCapacity(props: LoanCapacityProps) {
                             onInputModeChange={handleInputModeChange}
                             onSectionOpened={handleSectionTransitionEnd}
                         >
-                            <ResetInputs isReset={isReset} onReset={resetInputs} onUndo={undoReset} />
+                            <ResetInputs isReset={isReset} isSentenceShown={isSentenceShown} onReset={resetInputs} onUndo={undoReset} />
                         </LoanForm>
                     </div>
 

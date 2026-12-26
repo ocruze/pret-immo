@@ -34,7 +34,12 @@ const objectiveLink = (page: Page, name: string) =>
     header(page).getByRole("navigation", { name: "Que voulez-vous calculer ?" }).getByRole("link", { name, exact: true });
 const monthField = (page: Page) => page.getByRole("combobox", { name: "Mois" });
 const sentence = (page: Page) => page.locator("form").getByText("Toutes les saisies sont réinitialisées.", { exact: true });
-const undoLink = (page: Page) => page.getByRole("button", { name: "Annuler", exact: true });
+const undoButton = (page: Page) => page.getByRole("button", { name: "Revenir en arrière", exact: true });
+// The reset does something only when an input has changed.
+const changeAndReset = async (page: Page) => {
+    await income(page).fill("3000");
+    await resetButton(page).click();
+};
 
 test.beforeEach(async ({ page }) => {
     await page.goto("./");
@@ -132,23 +137,81 @@ test.describe("what the reset changes", () => {
     });
 });
 
-test.describe("sentence and “Annuler”", () => {
-    test("show under the button after the click, which keeps the focus, and not before", async ({ page }) => {
+test.describe("sentence and “Revenir en arrière”", () => {
+    test("show after the click, which keeps the focus, and not before", async ({ page }) => {
         await expect(sentence(page)).toHaveCount(0);
-        await expect(undoLink(page)).toHaveCount(0);
+        await expect(undoButton(page)).toHaveCount(0);
 
-        await resetButton(page).click();
+        await changeAndReset(page);
 
         await expect(sentence(page)).toBeVisible();
-        await expect(undoLink(page)).toBeVisible();
+        await expect(undoButton(page)).toBeVisible();
         await expect(resetButton(page)).toBeFocused();
         // Not a second message for screen readers.
         await expect(sentence(page).locator("xpath=ancestor-or-self::*[@role='status']")).toHaveCount(0);
     });
+
+    test("the sentence leaves 6 s after the click, the button stays where it is and still works", async ({ page }) => {
+        await page.clock.install();
+        await page.goto("./");
+        await income(page).fill("3000");
+        await resetButton(page).click();
+        await page.clock.runFor(5900);
+        await expect(sentence(page)).toBeVisible();
+        const before = await box(undoButton(page));
+        const message = (await page.getByRole("status").textContent())!;
+
+        await page.clock.runFor(200);
+
+        await expect(sentence(page)).toHaveCount(0);
+        expect(await box(undoButton(page))).toEqual(before);
+        // A change of the message would make screen readers say the result again.
+        await expect(page.getByRole("status")).toHaveText(message, { useInnerText: false });
+        await undoButton(page).click();
+        await expect(income(page)).toHaveValue("3000");
+        await expect(undoButton(page)).toHaveCount(0);
+    });
+
+    test("with nothing to reset, a click shows nothing on the first visit", async ({ page }) => {
+        await resetButton(page).click();
+
+        await expect(resetButton(page)).toBeFocused();
+        await expect(sentence(page)).toHaveCount(0);
+        await expect(undoButton(page)).toHaveCount(0);
+        await expect(page.getByRole("status")).not.toContainText("Toutes les saisies");
+    });
+
+    test("a second click does not show the sentence again, and keeps the way back", async ({ page }) => {
+        await page.clock.install();
+        await page.goto("./");
+        await changeAndReset(page);
+        await page.clock.runFor(6100);
+        await expect(sentence(page)).toHaveCount(0);
+
+        await resetButton(page).click();
+
+        await expect(undoButton(page)).toBeVisible();
+        await expect(sentence(page)).toHaveCount(0);
+        await undoButton(page).click();
+        await expect(income(page)).toHaveValue("3000");
+    });
+
+    test("the sentence does not come back with the form, after 6 s in the detail", async ({ page }) => {
+        await page.clock.install();
+        await page.goto("./");
+        await changeAndReset(page);
+        await openDetail(page);
+        await page.clock.runFor(6100);
+
+        await backToLoan(page);
+
+        await expect(undoButton(page)).toBeVisible();
+        await expect(sentence(page)).toHaveCount(0);
+    });
 });
 
-test.describe("“Annuler”", () => {
-    test("brings back all the inputs of before the first of two clicks, then leaves with the sentence", async ({ page }) => {
+test.describe("“Revenir en arrière”", () => {
+    test("brings back all the inputs of before the click, even after a second one, then leaves with the sentence", async ({ page }) => {
         await income(page).fill("3000");
         await openSimulation(page);
         await monthField(page).selectOption("mars");
@@ -166,10 +229,10 @@ test.describe("“Annuler”", () => {
 
         await resetButton(page).click();
         await resetButton(page).click();
-        await undoLink(page).click();
+        await undoButton(page).click();
 
         await expect(sentence(page)).toHaveCount(0);
-        await expect(undoLink(page)).toHaveCount(0);
+        await expect(undoButton(page)).toHaveCount(0);
         await expect(resetButton(page)).toBeFocused();
         await expect(income(page)).toHaveValue("3000");
         await expect(rate(page, 20)).toHaveValue("5");
@@ -183,12 +246,12 @@ test.describe("“Annuler”", () => {
         await expect(payments(page)).toContainText(/20\s000\s€, mensualité n° 60/);
     });
 
-    test("a payment added after “Annuler” has a new identifier and changes no other payment", async ({ page }) => {
+    test("a payment added after “Revenir en arrière” has a new identifier and changes no other payment", async ({ page }) => {
         await openSimulation(page);
         await addPayment(page, "20000", "60");
         await backToLoan(page);
         await resetButton(page).click();
-        await undoLink(page).click();
+        await undoButton(page).click();
         await openSimulation(page);
 
         await addPayment(page, "5000", "120");
@@ -201,15 +264,15 @@ test.describe("“Annuler”", () => {
 test.describe("next entry after the reset", () => {
     const expectGone = async (page: Page) => {
         await expect(sentence(page)).toHaveCount(0);
-        await expect(undoLink(page)).toHaveCount(0);
+        await expect(undoButton(page)).toHaveCount(0);
     };
 
     test.beforeEach(async ({ page }) => {
-        await resetButton(page).click();
-        await expect(sentence(page)).toBeVisible();
+        await changeAndReset(page);
+        await expect(undoButton(page)).toBeVisible();
     });
 
-    test("removes the sentence, which does not come back with the value of the start", async ({ page }) => {
+    test("removes the sentence and the button, which do not come back with the value of the start", async ({ page }) => {
         await income(page).fill("3000");
         await expectGone(page);
 
@@ -232,7 +295,7 @@ test.describe("next entry after the reset", () => {
         await page.getByRole("radio", { name: "Intérêts" }).check({ force: true });
 
         await expect(page.getByRole("radio", { name: "Intérêts" })).toBeChecked();
-        await expect(sentence(page)).toBeVisible();
+        await expect(undoButton(page)).toBeVisible();
     });
 
     test("a choice is an entry", async ({ page }) => {
@@ -243,7 +306,7 @@ test.describe("next entry after the reset", () => {
 
     test("a cell of the card is an entry", async ({ page }) => {
         await objectiveLink(page, "Financer un achat").click();
-        await expect(sentence(page)).toBeVisible();
+        await expect(undoButton(page)).toBeVisible();
 
         await results(page)
             .getByRole("table")
@@ -273,13 +336,13 @@ test.describe("next entry after the reset", () => {
             // oxlint-disable-next-line no-await-in-loop -- one objective after the other
             await objectiveLink(page, name).click();
             // oxlint-disable-next-line no-await-in-loop
-            await expect(sentence(page)).toBeVisible();
+            await expect(undoButton(page)).toBeVisible();
         }
 
         await openDetail(page);
         await backToLoan(page);
 
-        await expect(sentence(page)).toBeVisible();
+        await expect(undoButton(page)).toBeVisible();
     });
 
     // A number field can give back its value as a text when it loses the focus.
@@ -299,7 +362,7 @@ test.describe("next entry after the reset", () => {
                 await page.keyboard.press("Tab");
             }
 
-            await expect(sentence(page)).toBeVisible();
+            await expect(undoButton(page)).toBeVisible();
         });
     }
 
@@ -314,10 +377,10 @@ test.describe("next entry after the reset", () => {
 
         await backToLoan(page);
 
-        await expect(sentence(page)).toBeVisible();
+        await expect(undoButton(page)).toBeVisible();
     });
 
-    test("after a reload, the sentence and “Annuler” do not come back", async ({ page }) => {
+    test("after a reload, the sentence and “Revenir en arrière” do not come back", async ({ page }) => {
         await page.reload();
         await expect(income(page)).toHaveValue("2600");
 
@@ -339,7 +402,7 @@ test.describe("message for screen readers", () => {
             await expect(status(page)).toHaveText(result);
             const before = (await status(page).textContent())!;
 
-            await resetButton(page).click();
+            await changeAndReset(page);
 
             await expect(status(page)).toHaveCount(1);
             await expect(status(page)).toHaveText(`${MESSAGE} ${before}`, { useInnerText: false });
@@ -349,9 +412,9 @@ test.describe("message for screen readers", () => {
     }
 });
 
-test.describe("button, sentence and “Annuler” on the screen", () => {
+test.describe("button, sentence and “Revenir en arrière” on the screen", () => {
     for (const objective of ["Ma capacité maximale", "Un montant précis", "Financer un achat"]) {
-        test(`in “${objective}”, the outlined red button is the end of the form, aligned to the left`, async ({ page }) => {
+        test(`in “${objective}”, the outlined red button is at the end of the form, aligned to the left`, async ({ page }) => {
             await objectiveLink(page, objective).click();
             const form = await box(page.locator("form"));
             const button = await box(resetButton(page));
@@ -374,18 +437,31 @@ test.describe("button, sentence and “Annuler” on the screen", () => {
         await expect(resetButton(page)).toHaveCount(0);
     });
 
-    test("the sentence is 8 px under the button, and “Annuler” 12 px after it, with a height of 44 px", async ({ page }) => {
-        await resetButton(page).click();
+    test("“Revenir en arrière” is an outlined green button 12 px after the red one, and the sentence is 8 px under both", async ({ page }) => {
+        await changeAndReset(page);
 
-        const button = await box(resetButton(page));
-        const line = await box(sentence(page).locator("xpath=.."));
+        const reset = await box(resetButton(page));
+        const undo = await box(undoButton(page));
         const text = await box(sentence(page));
-        const link = await box(undoLink(page));
 
-        expect(line.y - (button.y + button.height)).toBeCloseTo(8, 0);
-        expect(link.x - (text.x + text.width)).toBeCloseTo(12, 0);
-        expect(link.height).toBeGreaterThanOrEqual(44);
-        expect(text.y + text.height / 2).toBeCloseTo(link.y + link.height / 2, 0);
+        await expect(undoButton(page)).toHaveCSS("color", COLORS.action);
+        await expect(undoButton(page)).toHaveCSS("border-top-color", COLORS.action);
+        expect(undo.x - (reset.x + reset.width)).toBeCloseTo(12, 0);
+        expect(undo.y).toBeCloseTo(reset.y, 0);
+        expect(undo.height).toBeCloseTo(reset.height, 0);
+        expect(text.x).toBeCloseTo(reset.x, 0);
+        expect(text.y - (reset.y + reset.height)).toBeCloseTo(8, 0);
+    });
+
+    test("at 320 px, “Revenir en arrière” is 8 px under “Réinitialiser”", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 800 });
+        await changeAndReset(page);
+
+        const reset = await box(resetButton(page));
+        const undo = await box(undoButton(page));
+
+        expect(undo.x).toBeCloseTo(reset.x, 0);
+        expect(undo.y - (reset.y + reset.height)).toBeCloseTo(8, 0);
     });
 
     for (const [objective, address] of [
@@ -395,7 +471,7 @@ test.describe("button, sentence and “Annuler” on the screen", () => {
     ]) {
         test(`axe finds no defect in “${objective}” with the sentence`, async ({ page }) => {
             await page.goto(address);
-            await resetButton(page).click();
+            await changeAndReset(page);
             await expect(sentence(page)).toBeVisible();
 
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -406,7 +482,7 @@ test.describe("button, sentence and “Annuler” on the screen", () => {
             await doubleTextSize(page);
             // On a narrow screen, the objectives of the header have shorter names.
             await page.goto(address);
-            await resetButton(page).click();
+            await changeAndReset(page);
             await expect(sentence(page)).toBeVisible();
 
             expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);

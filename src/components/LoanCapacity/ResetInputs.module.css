@@ -1,4 +1,4 @@
-/* The button, then the sentence of the reset with the way back. */
+/* The button and the way back, then the sentence of the reset. */
 .reset {
     display: flex;
     flex-direction: column;
@@ -6,13 +6,8 @@
     gap: var(--mantine-spacing-sm);
 }
 
-.done {
+.buttons {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    column-gap: var(--mantine-spacing-md);
-}
-
-.undo {
-    min-height: 44px;
+    gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
 }
