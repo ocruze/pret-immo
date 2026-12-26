@@ -8,7 +8,7 @@ type Pending = { name: ErrorFieldName; section: string };
 
 const scrollToField = (element: HTMLElement) => element.scrollIntoView({ block: "center" });
 
-const isOnScreen = (element: HTMLElement): boolean => {
+export const isOnScreen = (element: HTMLElement): boolean => {
     const { top, bottom } = element.getBoundingClientRect();
     return top >= 0 && bottom <= window.innerHeight;
 };
