@@ -902,9 +902,9 @@ test.describe("detail of the selected setting", () => {
         await expect(field(page, "Taux d’intérêt")).toHaveValue("3,8");
     });
 
-    for (const [name, goBack] of [
-        ["the link", (page: Page) => backLink(page).click()],
-        ["the Back button", (page: Page) => page.goBack()],
+    for (const [name, goBack, focused] of [
+        ["the link", (page: Page) => backLink(page).click(), selected],
+        ["the Back button", (page: Page) => page.goBack(), (page: Page) => page.getByRole("heading", { level: 1, name: TITLE })],
     ] as const) {
         test(`${name} returns to the card, with all its inputs and the same cell`, async ({ page }) => {
             await field(page, "Prix du bien").fill("210000");
@@ -915,10 +915,55 @@ test.describe("detail of the selected setting", () => {
             await goBack(page);
 
             await expect(page).toHaveURL(PURCHASE_ADDRESS);
-            await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeFocused();
+            await expect(focused(page)).toBeFocused();
             await expect(field(page, "Prix du bien")).toHaveValue("210000");
             await expect(otherContribution(page)).toHaveValue("42500");
             await expect(selected(page)).toHaveAccessibleName(spaced("40 000 € d’apport, 20 ans"));
+        });
+    }
+
+    for (const [width, height] of [
+        [320, 640],
+        [768, 1024],
+    ]) {
+        test(`at ${width} × ${height} px, the link arrives at the selected cell, in the middle of the screen`, async ({ page }) => {
+            await page.setViewportSize({ width, height });
+            await detailButton(page).click();
+
+            await backLink(page).click();
+
+            await expect(selected(page)).toBeFocused();
+            const cellBox = await box(selected(page));
+            expect(Math.abs(cellBox.y + cellBox.height / 2 - height / 2)).toBeLessThanOrEqual(1);
+        });
+    }
+
+    test("at 1280 × 900 px, the link arrives at the top of the page, where the selected cell is already on the screen", async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await detailButton(page).click();
+
+        await backLink(page).click();
+
+        await expect(selected(page)).toBeFocused();
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        await expect(selected(page)).toBeInViewport({ ratio: 1 });
+    });
+
+    // At 320 px, the page and the card scroll. At 992 px, only the card does.
+    for (const [width, height] of [
+        [320, 640],
+        [992, 900],
+    ]) {
+        test(`at ${width} px, the link shows the whole cell of “Autre durée”, at the end of the card`, async ({ page }) => {
+            await page.setViewportSize({ width, height });
+            await fillFreeSetting(page);
+            await detailButton(page).click();
+
+            await backLink(page).click();
+
+            await expect(selected(page)).toHaveAccessibleName(spaced("42 500 € d’apport, 22 ans"));
+            await expect(selected(page)).toBeFocused();
+            await expect(selected(page)).toBeInViewport({ ratio: 1 });
         });
     }
 

@@ -23,6 +23,9 @@ export const FIELD_IDS = {
     otherRate: "other-rate",
 } as const;
 
+// The selected cell of the purchase: the way back from the detail puts the focus on it.
+export const SELECTED_CELL_ID = "selected-cell";
+
 // The fields of the early repayment are not in the list: their name is also their id.
 const isScreenField = (name: ErrorFieldName): name is ScreenFieldName => name in FIELD_IDS;
 

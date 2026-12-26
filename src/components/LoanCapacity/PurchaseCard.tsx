@@ -17,7 +17,7 @@ import { PURCHASE_DURATIONS } from "../../lib/purchaseRates";
 import type { LoanFormValues } from "../../lib/savedInputs";
 import { formatExactCurrency, formatPlainAmount, formatYears, numberFromInput } from "../../lib/number";
 import FrenchNumberInput from "./FrenchNumberInput";
-import { errorLineId, FIELD_IDS } from "./loanFormFields";
+import { errorLineId, FIELD_IDS, SELECTED_CELL_ID } from "./loanFormFields";
 
 import classes from "./PurchaseCard.module.css";
 
@@ -124,6 +124,7 @@ function ValueCell({ cell, column, isSelected, view, onSelect }: CellProps) {
         <Table.Td className={classes.valueCell} data-free={column === "other" || undefined}>
             {/* The name of the button is its content: the visible amounts, with the words that the screen readers need around them. */}
             <UnstyledButton
+                id={isSelected ? SELECTED_CELL_ID : undefined}
                 className={classes.cell}
                 data-shade={cell.shade ?? undefined}
                 data-over={cell.isOverLimit || undefined}

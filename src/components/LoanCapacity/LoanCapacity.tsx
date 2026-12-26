@@ -47,11 +47,12 @@ import DebtResult from "./DebtResult";
 import { readStoredInputs, storeInputs } from "./inputStorage";
 import LoanActions from "./LoanActions";
 import LoanForm from "./LoanForm";
+import { SELECTED_CELL_ID } from "./loanFormFields";
 import type { PurchaseView } from "./PurchaseCard";
 import PurchasePanel from "./PurchasePanel";
 import ResetInputs from "./ResetInputs";
 import ResultPanel, { BLOCKED_TITLE, ERROR_TITLE } from "./ResultPanel";
-import { useFieldFocus } from "./useFieldFocus";
+import { isOnScreen, useFieldFocus } from "./useFieldFocus";
 import { RESET_MESSAGE, useResetInputs } from "./useResetInputs";
 import YearlyChart from "./YearlyChart";
 import YourLoanBlock from "./YourLoanBlock";
@@ -183,6 +184,16 @@ export default function LoanCapacity(props: LoanCapacityProps) {
         flushSync(change);
         window.scrollTo(0, 0);
         pageTitle.current?.focus({ preventScroll: true });
+    };
+
+    // From the detail of a purchase, the page arrives at the selected cell, which takes the focus.
+    const returnToPurchase = () => {
+        openScreen(() => onObjectiveSelect("purchase"));
+        const cell = document.getElementById(SELECTED_CELL_ID);
+        if (cell === null) return;
+        cell.focus({ preventScroll: true });
+        // A cell already on the screen leaves the page at its top: only the card scrolls, to its column.
+        cell.scrollIntoView({ block: isOnScreen(cell) ? "nearest" : "center" });
     };
 
     // The field or the button that had the focus is gone. The browser restores the scroll: the focus does not change it.
@@ -446,7 +457,7 @@ export default function LoanCapacity(props: LoanCapacityProps) {
                         back={{
                             href: `${import.meta.env.BASE_URL}${objectiveSearch(objective)}`,
                             label: isPurchase ? "Revenir à votre achat" : "Modifier ce prêt",
-                            onBack: () => openScreen(() => onObjectiveSelect(objective)),
+                            onBack: isPurchase ? returnToPurchase : () => openScreen(() => onObjectiveSelect(objective)),
                         }}
                         simulation={simulated}
                     />
