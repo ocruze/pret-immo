@@ -4,6 +4,8 @@ Cette page décrit l'identité visuelle du simulateur. Les valeurs vivent dans `
 
 Exception : `public/favicon.svg` est un fichier statique. Il recopie les couleurs du thème.
 
+Le site charge seulement les styles des composants Mantine qu'il utilise. Si tu ajoutes un composant Mantine, ajoute aussi ses styles dans `src/mantine.css`.
+
 ## Couleurs
 
 | Rôle                                     | Valeur                                                | Où                                                         |
