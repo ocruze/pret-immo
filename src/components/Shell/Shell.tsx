@@ -1,5 +1,5 @@
 // The styles of Mantine come first, so that the styles of the components win.
-import "@mantine/core/styles.css";
+import "../../mantine.css";
 import "../../styles.css";
 
 import { Anchor, Box, Flex, MantineProvider } from "@mantine/core";
