@@ -29,9 +29,12 @@ type FrenchNumberInputProps = NumberInputProps & {
 export default function FrenchNumberInput({ unit, warning, description, error, ...props }: FrenchNumberInputProps) {
     // NumberInput inserts the pasted text too. Stop the event before it, or the number is inserted twice.
     const handlePasteCapture = (event: ClipboardEvent<HTMLInputElement>) => {
-        event.preventDefault();
         event.stopPropagation();
-        insertNumber(event.clipboardData.getData("text"));
+        // Without text, there is nothing to insert: leave the event to the browser.
+        const text = event.nativeEvent.clipboardData?.getData("text");
+        if (!text) return;
+        event.preventDefault();
+        insertNumber(text);
     };
 
     // A dropped number replaces the whole value.

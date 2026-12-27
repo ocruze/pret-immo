@@ -85,6 +85,15 @@ test.describe("number field", () => {
         await expect(interestRate).toHaveValue("3,8");
     });
 
+    // Lighthouse sends this event to find the fields that block pasting.
+    test("a paste without text is not blocked and keeps the value", async ({ page }) => {
+        const interestRate = field(page, INTEREST_RATE_FIELD);
+        const isBlocked = await interestRate.evaluate((input) => !input.dispatchEvent(new ClipboardEvent("paste", { cancelable: true })));
+
+        expect(isBlocked).toBe(false);
+        await expect(interestRate).toHaveValue("3,8");
+    });
+
     test("Page Down in a number field scrolls the page and keeps the value", async ({ page }) => {
         const currentLoans = field(page, CURRENT_LOANS_FIELD);
         await currentLoans.focus();
